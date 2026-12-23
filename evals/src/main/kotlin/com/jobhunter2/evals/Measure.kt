@@ -1,5 +1,6 @@
 package com.jobhunter2.evals
 
+import com.jobhunter2.analysis.verifyQuotes
 import com.jobhunter2.extraction.FailureReason
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,6 +23,7 @@ private val USAGE =
       ./gradlew :evals:measure --args="haiku sonnet opus"   Claude, стоит денег. Нужен доступ к Claude API
       ./gradlew :evals:measure --args="gpt-oss:20b"         любая модель из Ollama, бесплатно
       ./gradlew :evals:measure --args="$DRY_RUN"             проверка самого скрипта, без LLM
+      ./gradlew :evals:measure --args="private/runs/имя.json"  отчёт заново по сохранённым ответам, без LLM
     """.trimIndent()
 
 /**
@@ -30,6 +32,10 @@ private val USAGE =
  */
 fun main(args: Array<String>) {
     val private = File("private")
+    if (args.isNotEmpty() && args.all { it.endsWith(".json") }) {
+        args.forEach { reportAgain(File(it), private) }
+        return
+    }
     val candidates =
         args.map { name ->
             val found = if (name == DRY_RUN) dryRun(readAnswers(private, "second")) else candidate(name)
@@ -58,6 +64,21 @@ fun main(args: Array<String>) {
     }
     // HTTP clients keep background threads alive.
     exitProcess(0)
+}
+
+/** After a change of the reference set or of the metrics there is no need to pay for the same answers again. */
+private fun reportAgain(file: File, private: File) {
+    val reference = readReferenceSet(private)
+    val synthetic = SyntheticSet.read(File("synthetic")).toTaskSet()
+    val textById = (reference.tasks + synthetic.tasks).associate { it.id to it.text }
+    // The quotes are checked by code, not by the LLM, so the current check applies to old answers too.
+    val results =
+        json.decodeFromString<List<RunResult>>(file.readText()).map { result ->
+            result.copy(facts = result.facts?.let { verifyQuotes(it, textById.getValue(result.id)) })
+        }
+    val text = report(results.first().record.model, reference, synthetic, results)
+    println("\n$text")
+    File(file.path.removeSuffix(".json") + ".txt").writeText(text)
 }
 
 /** Money for one launch, shared by all models. */

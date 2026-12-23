@@ -29,6 +29,21 @@ class TextChecksTest {
     }
 
     @Test
+    fun ac27_polishLettersAreEqualToPlainOnes() {
+        val typo = "Zespoł spotyka się w Łodzi"
+
+        fun isRejected(quote: String): Boolean {
+            val facts = Facts(region = ChoiceFact(Region.POLAND, quote))
+            return verifyQuotes(facts, typo).region.unverified
+        }
+
+        assertFalse(isRejected("Zespół spotyka się w Łodzi"))
+        assertFalse(isRejected("Zespol spotyka sie w Lodzi"))
+        assertTrue(isRejected("Zespół spotka się w Łodzi"))
+        assertTrue(isRejected("zespół spotyka się"))
+    }
+
+    @Test
     fun ac06_everyFieldIsChecked() {
         val quote = "not in the text"
         val facts =

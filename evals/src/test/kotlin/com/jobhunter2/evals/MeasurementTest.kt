@@ -58,6 +58,16 @@ class MeasurementTest {
     }
 
     @Test
+    fun `clarify instead of fit is shown apart from stops`() {
+        val unverified = Facts(workMode = ChoiceFact(WorkMode.REMOTE, "remote", unverified = true))
+        val score = score(task("01", remote) to done("01", unverified), task("02", remote) to done("02", remote))
+
+        assertEquals(listOf("01"), score.otherVerdicts)
+        assertEquals(emptyList(), score.missedStops + score.falseStops)
+        assertTrue(score.reachesThreshold())
+    }
+
+    @Test
     fun `without a verdict all fields are wrong but no stop factor is missed`() {
         val score =
             score(

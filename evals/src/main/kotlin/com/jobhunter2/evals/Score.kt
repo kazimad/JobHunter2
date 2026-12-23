@@ -80,6 +80,13 @@ class Score(
     val falseStops: List<String> =
         vacancies.filter { it.expected != Verdict.STOP && it.actual == Verdict.STOP }.map { it.task.id }
 
+    /** "Clarify" instead of "fit" or the reverse: the user gets an extra question or misses one. */
+    val otherVerdicts: List<String> =
+        vacancies
+            .filter { it.expected != Verdict.STOP && it.actual != null && it.actual != Verdict.STOP }
+            .filter { it.expected != it.actual }
+            .map { it.task.id }
+
     val withoutVerdict: List<String> = vacancies.filter { it.actual == null }.map { it.task.id }
 
     /** Fields that differ, only for vacancies that have facts. */

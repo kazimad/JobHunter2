@@ -25,6 +25,7 @@ fun report(model: String, reference: TaskSet, synthetic: TaskSet, results: List<
         }
         appendLine("Пропущенные стоп-факторы: ${main.missedStops.withCount()}")
         appendLine("Ложные стопы: ${main.falseStops.withCount()}")
+        appendLine("Путаница fit и clarify: ${main.otherVerdicts.withCount()}")
         appendLine("Без вердикта: ${main.withoutVerdict.withCount()}")
         appendLine()
         appendLine("%-15s %14s %14s %14s".format("Верные ответы", "все", "01-10", "11-30"))
@@ -46,6 +47,7 @@ fun report(model: String, reference: TaskSet, synthetic: TaskSet, results: List<
         appendLine("  неверный тип текста: ${extra.wrongKind.map { it.id }.withCount()}")
         appendLine("  пропущенные стоп-факторы: ${extra.missedStops.withCount()}")
         appendLine("  ложные стопы: ${extra.falseStops.withCount()}")
+        appendLine("  путаница fit и clarify: ${extra.otherVerdicts.withCount()}")
         appendMistakes("  Ошибки в полях", extra, synthetic, results)
 
         appendLine()

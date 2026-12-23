@@ -90,3 +90,29 @@
   - The Claude API can pass a refused request to another model (`fallbacks`). It is off: each record must show one model and its
     price, and Haiku 5.5 does not support it. A refusal gives the status `failed` (FR-15).
 - **Consequences:** one more module. The measured code and the code on the server are the same.
+
+## ADR-007: Sonnet 5.6 and the price limit of one analysis
+- **Status:** accepted by the owner, 2026-12-23. Closes T11.
+- **Context:** T10 measured three Claude models on 30 real and 17 invented texts. ADR-005 says that the cheapest model that reaches
+  the threshold wins. The numbers are in `docs/specs/001-plan.md`.
+- **Options:**
+
+  | Model | Threshold | Missed stop factors | Wrong fields of 240 | One analysis | 600 real vacancies a month |
+  |---|---|---|---|---|---|
+  | Haiku 5.5 | not reached | 2 | 14 | $0.0008 | about $0.5 |
+  | Sonnet 5.6 | reached | 0 | 8 | $0.0136 | about $9 |
+  | Opus 5.6 | reached | 0 | 3 | $0.0244 | about $16 |
+
+- **Decision:**
+  - The server uses Sonnet 5.6.
+  - NFR-2: one analysis costs $0.02 on average and $0.06 at most, the repeated call included.
+  - Stage 2 may start.
+- **Why this limit:** a real vacancy costs $0.015 on average, the most expensive one with a repeated call cost $0.037. The longest
+  allowed text (20,000 characters) with a repeated call should cost about $0.056. This last number is an estimate.
+- **Against:**
+  - The margin is small: on vacancies 11–30 `work_mode` is right in 18 of 20 cases, exactly 90%.
+  - Sonnet 5.6 and Opus 5.6 labelled the reference set, so their score is too high.
+  - The limit is a target. The code does not stop an expensive answer: one call may return up to 8,000 tokens. The journal (T17)
+    shows it and the daily limit (T19) bounds the total.
+- **Consequences:** a new prompt, model or reference set needs a new measurement, about $0.65 for Sonnet. If it misses a stop factor
+  or a key field falls below 90%, fix the prompt or switch to Opus: only the model name changes, but the average price breaks NFR-2.

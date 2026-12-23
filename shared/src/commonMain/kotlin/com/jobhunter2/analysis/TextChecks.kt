@@ -26,10 +26,10 @@ fun checkVacancyText(text: String): TextError? {
 
 /** Marks every stated fact whose quote is not in [text] word for word (FR-3, FR-4). */
 fun verifyQuotes(facts: Facts, text: String): Facts {
-    val source = text.squashSpaces()
+    val source = text.comparable()
 
     fun isMissing(fact: Fact): Boolean =
-        fact.isStated && !(fact.quote.isNotBlank() && fact.quote.squashSpaces() in source)
+        fact.isStated && !(fact.quote.isNotBlank() && fact.quote.comparable() in source)
 
     return with(facts) {
         copy(
@@ -45,5 +45,15 @@ fun verifyQuotes(facts: Facts, text: String): Facts {
     }
 }
 
-/** Spaces, line breaks and non-breaking spaces are equal: a page and a copied text often differ in them. */
-private fun String.squashSpaces(): String = split(Regex("[\\s\\u00A0]+")).filter { it.isNotEmpty() }.joinToString(" ")
+/**
+ * Spaces, line breaks and non-breaking spaces are equal: a page and a copied text often differ in them.
+ * Polish letters are equal to plain ones: LLMs silently correct a typo such as "Zespoł" when they quote.
+ */
+private fun String.comparable(): String =
+    split(Regex("[\\s\\u00A0]+"))
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
+        .map { PLAIN_LETTERS[it] ?: it }
+        .joinToString("")
+
+private val PLAIN_LETTERS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ".zip("acelnoszzACELNOSZZ").toMap()

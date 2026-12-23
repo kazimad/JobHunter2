@@ -7,8 +7,10 @@ Personal learning and portfolio project. Not related to the code of the older Py
 
 ## Status
 
-Stage 1 of the brief. Done: fact models and stop-factor rules, labels for 30 vacancies (see [evals/README.md](evals/README.md)),
-fact extraction with an LLM, 17 invented test texts, the measurement script. Next: run it with real models.
+Stage 1 of the brief is done: fact models and stop-factor rules, labels for 30 vacancies (see [evals/README.md](evals/README.md)),
+fact extraction with an LLM, 17 invented test texts, the measurement script. Sonnet 5.6 and Opus 5.6 reach the stage 1
+threshold, Haiku 5.5 does not (see [the plan](docs/specs/001-plan.md)). The server will use Sonnet 5.6 (ADR-007).
+Next: stage 2, the backend.
 
 ## Build
 
