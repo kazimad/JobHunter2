@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "fields": [
+    {
+      "id": "work_mode",
+      "title": "Формат работы",
+      "type": "choice",
+      "options": {
+        "remote": "Полностью удалённо",
+        "remote_with_visits": "Удалённо, офис реже раза в неделю",
+        "hybrid": "Гибрид, офис каждую неделю",
+        "office": "Офис",
+        "not_stated": "Нет в тексте"
+      }
+    },
+    {
+      "id": "region",
+      "title": "Откуда можно работать",
+      "type": "choice",
+      "options": {
+        "worldwide": "Из любой страны",
+        "europe": "Европа / ЕС",
+        "poland": "Польша",
+        "other_only": "Только другие страны",
+        "not_stated": "Нет в тексте"
+      }
+    },
+    {
+      "id": "contract",
+      "title": "Контракт",
+      "type": "multi",
+      "options": {
+        "b2b": "B2B / contractor",
+        "employment": "Трудовой договор (UoP)",
+        "other": "Другой",
+        "not_stated": "Нет в тексте"
+      }
+    },
+    {
+      "id": "polish",
+      "title": "Польский язык",
+      "type": "choice",
+      "options": {
+        "c1_plus": "C1 и выше",
+        "b2": "B2",
+        "up_to_b1": "До B1",
+        "required_no_level": "Нужен, уровень не указан",
+        "nice_to_have": "Желателен",
+        "not_stated": "Нет в тексте"
+      }
+    },
+    {
+      "id": "english",
+      "title": "Английский язык",
+      "type": "choice",
+      "options": {
+        "c1_plus": "C1 и выше",
+        "b2": "B2",
+        "up_to_b1": "До B1",
+        "required_no_level": "Нужен, уровень не указан",
+        "nice_to_have": "Желателен",
+        "not_stated": "Нет в тексте"
+      }
+    },
+    {
+      "id": "workload",
+      "title": "Занятость",
+      "type": "choice",
+      "options": {
+        "full_time": "Полная",
+        "part_time": "Частичная",
+        "either": "Можно и так, и так",
+        "not_stated": "Нет в тексте"
+      },
+      "extras": [
+        { "id": "hours_min", "title": "часов в неделю от", "type": "number" },
+        { "id": "hours_max", "title": "до", "type": "number" }
+      ]
+    },
+    {
+      "id": "rate",
+      "title": "Ставка",
+      "type": "choice",
+      "options": {
+        "stated": "Указана",
+        "not_stated": "Нет в тексте"
+      },
+      "extras_required": ["currency", "period"],
+      "extras": [
+        { "id": "min", "title": "от", "type": "number" },
+        { "id": "max", "title": "до", "type": "number" },
+        { "id": "currency", "title": "валюта", "type": "select", "options": ["PLN", "EUR", "USD", "GBP", "other"] },
+        { "id": "period", "title": "за", "type": "select", "options": ["hour", "day", "month", "year"] }
+      ]
+    },
+    {
+      "id": "exclusivity",
+      "title": "Другая работа параллельно",
+      "type": "choice",
+      "options": {
+        "restricted": "Запрещена или нужно согласие",
+        "allowed": "Прямо разрешена",
+        "not_stated": "Нет в тексте"
+      }
+    }
+  ],
+  "verdict": {
+    "title": "Ты бы откликнулся?",
+    "options": { "fit": "Да", "stop": "Нет, есть стоп-фактор", "unsure": "Не уверен" }
+  }
+}

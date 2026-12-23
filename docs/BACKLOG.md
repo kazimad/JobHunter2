@@ -1,0 +1,13 @@
+# Backlog
+
+Work outside the first version. One item = one section. Newest ideas go to the bottom of their priority group.
+
+**Statuses:** `todo` · `in progress` · `done` · `dropped`
+**Priority:** P1 (next) · P2 (soon) · P3 (someday)
+
+| ID | Title | Priority | Status |
+|---|---|---|---|
+| B-001 | iOS screen on top of the shared module | P2 | todo |
+| B-002 | Agent with tools: company research, reminders | P2 | todo |
+| B-003 | Import applications from `~/job-hunter` | P3 | todo |
+| B-004 | Time zone and required working-hours overlap as a fact field | P2 | todo |

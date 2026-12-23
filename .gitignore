@@ -1,0 +1,29 @@
+# Private data — never commit
+evals/private/
+*.env
+.env*
+
+# Gradle / Kotlin
+.gradle/
+build/
+**/build/
+.kotlin/
+local.properties
+*.hprof
+
+# IDE
+.idea/
+*.iml
+.fleet/
+.vscode/
+
+# Xcode / iOS
+**/xcuserdata/
+**/DerivedData/
+
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
