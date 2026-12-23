@@ -11,3 +11,4 @@ Work outside the first version. One item = one section. Newest ideas go to the b
 | B-002 | Agent with tools: company research, reminders | P2 | todo |
 | B-003 | Import applications from `~/job-hunter` | P3 | todo |
 | B-004 | Time zone and required working-hours overlap as a fact field | P2 | todo |
+| B-005 | Update exchange rates automatically (now fixed: NBP, 2026-12-23) | P3 | todo |
