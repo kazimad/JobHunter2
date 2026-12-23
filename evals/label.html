@@ -15,6 +15,8 @@
   #list button { min-width: 32px; padding: 2px 4px; }
   #list .done { background: var(--accent); color: light-dark(#fff, #10201b); }
   #list .started { border-color: var(--accent); }
+  #list .draft { border-style: dashed; border-color: var(--accent); }
+  .hint { margin: 0 0 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
   #list [aria-current=true] { outline: 2px solid currentColor; outline-offset: 1px; }
   #state { margin-left: auto; }
   main { display: grid; grid-template-columns: 1fr minmax(360px, 44%); min-height: 0; }
@@ -34,6 +36,7 @@
   .quote { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; font-size: 14px; }
   .quote span { overflow-wrap: anywhere; }
   .missing { color: var(--bad); }
+  .found { cursor: pointer; text-decoration: underline dotted; }
   mark { background: var(--mark); color: inherit; }
   @media (max-width: 760px) { body { height: auto; } main { grid-template-columns: 1fr; } form { border-left: 0; }
     #text { max-height: 55vh; padding-bottom: 20px; border-bottom: 1px solid var(--line); } }
@@ -69,14 +72,15 @@ const stated = a => a && a.value !== null && ![a.value].flat().includes("not_sta
 function stage(l) {
   if (!l) return "";
   const answers = schema.fields.map(f => l.fields[f.id]);
-  const complete = f => {
-    const a = l.fields[f.id];
-    if (!a || a.value === null) return false;
-    return !stated(a) || a.quote && (f.extras_required || []).every(x => a[x] !== undefined);
-  };
-  const done = l.verdict && schema.fields.every(complete);
+  const done = (!l.draft || l.checked) && !missing(l).length;
+  if (l.draft && !done) return "draft";
   return done ? "done" : l.verdict || l.note || answers.some(a => a && a.value !== null) ? "started" : "";
 }
+
+const missing = l => [...schema.fields.filter(f => {
+  const a = l.fields[f.id];
+  return !a || a.value === null || stated(a) && (!a.quote || (f.extras_required || []).some(x => a[x] === undefined));
+}).map(f => f.title), ...(l.verdict ? [] : [schema.verdict.title])];
 
 function renderList() {
   $("list").replaceChildren(...ids().map(id => {
@@ -152,6 +156,10 @@ function takeQuote(field) {
   changed();
 }
 
+function jump(quote) {
+  [...document.querySelectorAll("#text mark")].find(m => m.textContent === quote)?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
 function renderField(field) {
   const a = answer(field.id);
   const box = el("fieldset", {}, el("legend", { textContent: field.title }),
@@ -160,7 +168,7 @@ function renderField(field) {
   if (field.extras) box.append(el("div", { className: "extras" }, ...field.extras.map(x => extra(field, x))));
   const take = el("button", { type: "button", textContent: "Взять цитату", onclick: () => takeQuote(field) });
   box.append(el("div", { className: "quote" }, take,
-    el("span", { textContent: a.quote ? `«${a.quote}»` : "нужна цитата", className: a.quote ? "" : "missing" })));
+    el("span", { textContent: a.quote ? `«${a.quote}»` : "нужна цитата", className: a.quote ? "found" : "missing", onclick: () => jump(a.quote) })));
   return box;
 }
 
@@ -170,13 +178,22 @@ function renderForm() {
     for (const f of schema.fields) if (answer(f.id).value === null) answer(f.id).value = f.type === "multi" ? ["not_stated"] : "not_stated";
     changed();
   } });
-  const next = ids()[ids().indexOf(current) + 1];
+  const hint = l.draft
+    ? (l.checked ? "Черновик проверен." : "Это черновик. Сверь каждый ответ с текстом, поправь и нажми «Проверено».")
+      + (l.doubt ? ` Сомнение: ${l.doubt}` : "")
+    : l.blind ? "Без черновика: разметь с нуля. По таким вакансиям видно, насколько черновик расходится с тобой." : "";
   const verdict = el("fieldset", {}, el("legend", { textContent: schema.verdict.title }),
     choice(schema.verdict.options, v => l.verdict === v, v => { l.verdict = l.verdict === v ? null : v; changed(); }));
   const note = el("textarea", { rows: 2, value: l.note || "", oninput: e => { l.note = e.target.value; changed(false); } });
-  $("form").replaceChildren(...schema.fields.map(renderField), el("fieldset", {}, rest), verdict,
-    el("fieldset", {}, el("legend", { textContent: "Заметка, если есть сомнения" }), note));
-  if (next) $("form").append(el("button", { type: "button", textContent: "Следующая вакансия", onclick: () => show(next) }));
+  const finish = el("button", { type: "button", textContent: l.draft ? "Проверено, дальше" : "Готово, дальше", onclick: () => {
+    l.checked = true;
+    if (stage(l) !== "done") { l.checked = false; return progress(`Не заполнено: ${missing(l).join(", ")}`); }
+    changed();
+    const rest = [...ids().slice(ids().indexOf(current) + 1), ...ids()].find(id => stage(labels[id]) !== "done");
+    if (rest) show(rest);
+  } });
+  $("form").replaceChildren(...(hint ? [el("p", { className: "hint", textContent: hint })] : []), ...schema.fields.map(renderField),
+    el("fieldset", {}, rest), verdict, el("fieldset", {}, el("legend", { textContent: "Заметка, если есть сомнения" }), note), finish);
 }
 
 function changed(redraw = true) {
