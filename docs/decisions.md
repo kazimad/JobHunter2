@@ -16,8 +16,13 @@
   contract, Polish, English, workload, rate, exclusivity. Every stated fact has a quote; `not_stated` is a normal answer.
   The label also holds the owner's own verdict, to check the stop-factor rules separately from the extraction.
 - **Why region was added:** it is not in the brief, but "remote, US only" is a frequent reason to reject a vacancy.
-- **Labelling (changed 2026-12-23 at the owner's request):** an LLM drafts the answers, the owner checks every vacancy. Five
-  vacancies are labelled from scratch to measure how far the draft is from the owner.
+- **Labelling (changed twice on 2026-12-23 at the owner's request):** two LLMs of different models label all 30 vacancies
+  independently. The owner decides only the fields where the two differ, and gives the verdict ("Would you apply?").
+  Before that, the owner was to check every draft and label five vacancies from scratch.
+- **Result:** the two labellings differ in 1 of 240 fields. The owner decided it, and corrected one more field where both agreed.
+- **Limit of this labelling:** both models are from the Claude family and had the same rules. If both make the same mistake,
+  nobody notices it. High agreement is not proof of accuracy, and a Claude model will score too high on this set. Say so next to
+  every published number.
 - **Known gap:** a keyword search over 6,049 developer vacancies found exclusivity wording at only 2 companies. This field needs
   synthetic test texts, and the app cannot rely on the vacancy text for it.
 
@@ -36,3 +41,52 @@
 - **Decision:** (a).
 - **Consequences:** stage 1 now includes the Gradle project, `:shared` with the rules and their tests. The LLM interface is written
   once and reused by `:server`. The sample builder and the labelling form stay in Python: they do not use the rules.
+
+## ADR-005: LLM provider and model
+- **Status:** accepted by the owner, 2026-12-23. T10 picks the model.
+- **Context:** the server needs one call per vacancy: text in, 8 facts with quotes out, in a strict schema. It must read English and
+  Polish. At stage 4 the same provider also gets the owner's CV. The brief requires one interface that hides the provider.
+- **Options** (list prices of 2026-12-23, USD per million tokens, input / output):
+
+  | Model | Price | One analysis | 600 a month |
+  |---|---|---|---|
+  | Claude Haiku 5.5 | 0.10 / 0.50 | 0.001 | 0.7 |
+  | Claude Sonnet 5.6 | 2 / 10 | 0.022 | 13 |
+  | Claude Opus 5.6 | 4 / 20 | 0.044 | 26 |
+  | OpenAI gpt-6-luna | 0.10 / 0.50 | 0.001 | 0.7 |
+  | OpenAI gpt-6.2-sol | 2 / 10 | 0.022 | 13 |
+  | Gemini 3.5 Flash-Lite | 0.30 / 2.50 | 0.005 | 3 |
+  | gpt-oss:20b on the owner's Mac (Ollama) | free | 0 | 0 |
+
+  The cost is an estimate, not a measurement: 3,500 input tokens and 1,500 output tokens, thinking included. T10 measures it.
+- **Decision:**
+  - The server calls Claude through the API, with the official Java SDK.
+  - T10 runs Haiku 5.5, Sonnet 5.6 and Opus 5.6 on the same set. The cheapest one that reaches the threshold of stage 1 wins.
+  - T10 also runs `gpt-oss:20b` locally. It is a control for the measurement only, not a candidate for the server.
+- **Why:** the price does not separate the providers: OpenAI has the same price at both levels. The Claude API has strict JSON
+  schemas on all three models and an official JVM SDK, and does not train on API data by default. OpenAI and Google were compared
+  by price only.
+- **Against:** Opus and Sonnet labelled the reference set (ADR-002), so their score on it will be too high. Haiku did not take
+  part, but it is from the same family. The invented vacancies (T9) do not have this problem, because their answers are known in
+  advance. The local model is from another family, so its answers show how much to trust the set.
+- **Why no free model on the server:** a local model needs 14 GB of memory and a machine that is always on, and Haiku costs about
+  $0.7 a month. The free tier of Gemini does not allow apps for users in the EU. Mistral has no free API.
+- **Consequences:** there is no EU-only option. The model runs in `global` or `us`, and data at rest is stored in the US. This
+  applies to the vacancy text and later to the CV. Opus 5.6 also requires 30-day data retention. The privacy policy (T39) must say this.
+- **Sources:** platform.claude.com (pricing, data residency, API and data retention, structured outputs), privacy.claude.com,
+  developers.openai.com (pricing), aistudio.google.com (pricing, terms), docs.mistral.ai (tiers), ollama.com (gpt-oss).
+
+## ADR-006: Fact extraction lives in its own module
+- **Status:** accepted 2026-12-23, during T8.
+- **Context:** both the quality check (`:evals`, now) and the server (`:server`, stage 2) need the prompt, the schema and the LLM
+  client. `:shared` goes into the Android app and must have no server dependencies.
+- **Options:** (a) keep it in `:shared`: the app would carry the prompt and the SDK; (b) keep it in `:evals` and move it later;
+  (c) a new JVM module `:extraction`.
+- **Decision:** (c). `:extraction` depends on `:shared`. `:evals` and `:server` depend on `:extraction`.
+- **Details:**
+  - `LlmClient` is the interface that hides the provider. `ClaudeClient` is the only class that knows the Anthropic SDK.
+  - The JSON schema is built from the Kotlin types of `:shared`. A new field without a schema does not compile.
+  - The prompt version is a hash of the prompt and the schema, so nobody can forget to change it.
+  - The Claude API can pass a refused request to another model (`fallbacks`). It is off: each record must show one model and its
+    price, and Haiku 5.5 does not support it. A refusal gives the status `failed` (FR-15).
+- **Consequences:** one more module. The measured code and the code on the server are the same.
