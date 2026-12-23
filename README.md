@@ -7,11 +7,22 @@ Personal learning and portfolio project. Not related to the code of the older Py
 
 ## Status
 
-Stage 1 of the brief: 30 vacancies are ready for manual labelling (see [evals/README.md](evals/README.md)).
-Next step: the extraction script.
+Stage 1 of the brief. Done: fact models, stop-factor rules and their tests in `:shared`.
+In progress: manual labels for 30 vacancies (see [evals/README.md](evals/README.md)). Next: fact extraction with an LLM.
+
+## Build
+
+```bash
+./gradlew build
+```
+
+- `:shared` — fact models and rules, Kotlin Multiplatform, no LLM and no network.
+- `:evals` — quality check, Kotlin/JVM.
 
 ## Docs
 
 - [docs/AGENT_PROMPT.md](docs/AGENT_PROMPT.md) — implementation brief (requirements, architecture, stages).
+- [docs/ROADMAP.md](docs/ROADMAP.md) — tasks of every stage: backend, Android, launch.
+- [docs/specs/](docs/specs/README.md) — feature specs and their status.
 - [docs/decisions.md](docs/decisions.md) — architecture decision records.
 - [docs/BACKLOG.md](docs/BACKLOG.md) — work outside the first version.
