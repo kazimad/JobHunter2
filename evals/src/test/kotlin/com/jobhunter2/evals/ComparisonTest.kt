@@ -40,7 +40,7 @@ class ComparisonTest {
     }
 
     @Test
-    fun `only answers are compared with the draft`() {
+    fun `only answers are compared, not quotes`() {
         val hours = """, "workload": {"value": "part_time", "quote": "a", "hours_min": 20}"""
         val sameHours = """, "workload": {"value": "part_time", "quote": "b", "hours_min": 20.0, "hours_max": null}"""
         val otherHours = """, "workload": {"value": "part_time", "quote": "a", "hours_min": 28}"""
@@ -48,16 +48,27 @@ class ComparisonTest {
         val labels =
             mapOf("1" to label("remote", sameHours), "2" to label("hybrid", otherHours), "3" to label("remote"))
         assertEquals(
-            listOf(DraftDifference("2", Field.WORK_MODE), DraftDifference("2", Field.WORKLOAD)),
-            compareWithDraft(labels, drafts),
+            listOf(Difference("2", Field.WORK_MODE), Difference("2", Field.WORKLOAD)),
+            compareAnswers(labels, drafts),
         )
+    }
+
+    @Test
+    fun `the order of contract types does not matter`() {
+        fun contract(types: String) =
+            mapOf(
+                "1" to label("remote", """, "contract": {"value": [$types], "quote": "q"}"""),
+            )
+        val both = contract(""""b2b", "employment"""")
+        assertEquals(emptyList(), compareAnswers(both, contract(""""employment", "b2b"""")))
+        assertEquals(listOf(Difference("1", Field.CONTRACT)), compareAnswers(both, contract(""""b2b"""")))
     }
 
     @Test
     fun `an unfinished label can be read`() {
         val label =
             json.decodeFromString<Label>(
-                """{"fields": {"work_mode": {"value": null, "quote": ""}}, "blind": true}""",
+                """{"fields": {"work_mode": {"value": null, "quote": ""}}}""",
             )
         assertEquals(false, label.checked)
         assertEquals(null, label.verdict)

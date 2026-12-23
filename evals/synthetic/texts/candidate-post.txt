@@ -1,0 +1,15 @@
+Hi all! After six good years my project has ended, and I am looking for a new team.
+
+Who I am: an Android developer with nine years of experience, the last four as a lead. I have shipped a banking app, an app for runners and a small game that my kids still play.
+
+What I know well: Kotlin, Compose, coroutines, modular architecture, tests, release automation. I have also written a backend in Ktor.
+
+What I am looking for:
+- fully remote work, I live in Lublin
+- a B2B contract, full-time
+- 160 PLN net per hour or more
+- a team that speaks English, mine is C1
+
+What I am not looking for: gambling, crypto and offers that start with "Dear Sir or Madam".
+
+If you know somebody who needs an Android developer, please share this post. I can start in January.

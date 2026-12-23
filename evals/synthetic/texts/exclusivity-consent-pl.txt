@@ -1,0 +1,23 @@
+Programista Android (Kotlin)
+Praca w pełni zdalna z terenu Polski
+
+Tworzymy aplikację dla przychodni weterynaryjnych. Lekarze umawiają w niej wizyty, prowadzą kartę zwierzęcia i wysyłają przypomnienia o szczepieniach.
+
+Twoje zadania
+- rozwój aplikacji mobilnej w Kotlinie
+- współpraca z zespołem backendu przy projektowaniu API
+- dbanie o testy i automatyczne wydania
+
+Nasze wymagania
+- co najmniej 4 lata pracy z Androidem
+- znajomość Jetpack Compose i architektury MVI
+- angielski na poziomie B2, bo dokumentację piszemy po angielsku
+
+Oferujemy
+- kontrakt B2B, 40 godzin tygodniowo
+- stawkę 140-170 PLN netto za godzinę
+- 20 płatnych dni wolnych w roku
+- prywatną opiekę medyczną
+
+Zasady współpracy
+Rozliczamy się raz w miesiącu na podstawie faktury. Podjęcie dodatkowego zlecenia u innego klienta wymaga naszej pisemnej zgody. Okres wypowiedzenia wynosi jeden miesiąc.

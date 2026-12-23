@@ -1,0 +1,18 @@
+Android Contractor, part-time
+Remote, worldwide
+
+We run a language school for sailors. Yes, really. The app has lessons that work without internet for weeks.
+
+We need an experienced Android developer for 20 hours a week. You choose the hours yourself, we only ask for one call on Mondays.
+
+What matters to us
+- Kotlin and Compose
+- Experience with offline-first apps
+- C1 English, because you will edit texts for learners
+
+Terms
+- You work as a contractor and send an invoice twice a month
+- 45 EUR per hour
+- The first contract is for six months
+
+You are free to work for other clients at the same time. Most of our contractors do.

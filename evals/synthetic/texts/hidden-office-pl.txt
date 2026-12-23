@@ -1,0 +1,23 @@
+Android Developer | 100% zdalnie
+B2B: 150-180 PLN netto za godzinę
+Umowa o pracę: 19 000-23 000 PLN brutto miesięcznie
+
+Szukamy osoby, która rozwinie aplikację do rezerwacji kortów i boisk. Korzysta z niej ponad dwieście klubów sportowych w całym kraju.
+
+Czym się zajmiesz
+- nowe funkcje w kalendarzu rezerwacji
+- płatności i zwroty
+- integracja z zegarkami
+
+Czego oczekujemy
+- 3 lata doświadczenia w Kotlinie
+- komunikatywny polski, bo rozmawiasz z klubami
+- dobry angielski w czytaniu dokumentacji
+
+Co dajemy
+- umowę o pracę albo kontrakt B2B, do wyboru
+- pełny etat i elastyczny start dnia
+- kartę sportową
+
+Jak wygląda tydzień
+W poniedziałki planujemy sprint na wideorozmowie. W każdy wtorek i czwartek pracujemy razem w biurze we Wrocławiu. W piątki po południu nie robimy spotkań.

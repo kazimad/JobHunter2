@@ -7,8 +7,8 @@ Personal learning and portfolio project. Not related to the code of the older Py
 
 ## Status
 
-Stage 1 of the brief. Done: fact models, stop-factor rules and their tests in `:shared`.
-In progress: manual labels for 30 vacancies (see [evals/README.md](evals/README.md)). Next: fact extraction with an LLM.
+Stage 1 of the brief. Done: fact models and stop-factor rules, labels for 30 vacancies (see [evals/README.md](evals/README.md)),
+fact extraction with an LLM, 17 invented test texts, the measurement script. Next: run it with real models.
 
 ## Build
 
@@ -17,6 +17,7 @@ In progress: manual labels for 30 vacancies (see [evals/README.md](evals/README.
 ```
 
 - `:shared` — fact models and rules, Kotlin Multiplatform, no LLM and no network.
+- `:extraction` — prompt, JSON schema and the LLM client, Kotlin/JVM.
 - `:evals` — quality check, Kotlin/JVM.
 
 ## Docs

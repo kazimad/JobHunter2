@@ -1,0 +1,20 @@
+Android Developer (praca zdalna)
+Lokalizacja: Polska
+
+Cześć! Budujemy aplikację, która pomaga ludziom naprawiać rzeczy zamiast je wyrzucać. Pokazuje instrukcje krok po kroku i łączy z lokalnym warsztatem.
+
+Responsibilities
+- Build and maintain the Android app in Kotlin
+- Work with the content team on step-by-step guides
+- Own releases and crash monitoring
+
+Requirements
+- 4+ years of commercial Android experience
+- Jetpack Compose, coroutines, Hilt
+- Proficiency in English, both spoken and written
+- Znajomość języka polskiego jest wymagana
+
+Oferujemy
+- współpracę B2B w pełnym wymiarze godzin
+- 130-155 PLN netto za godzinę
+- pracę w 100% zdalną z dowolnego miejsca w Polsce

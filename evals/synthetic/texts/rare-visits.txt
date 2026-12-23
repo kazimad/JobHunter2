@@ -1,0 +1,22 @@
+Senior Kotlin Developer, Android
+Remote in Poland
+
+Our app helps volunteers to deliver food to older people. It plans routes, keeps notes about allergies and tells the family that the visit took place.
+
+Your work
+- Lead the Android part of the product
+- Take care of two less experienced developers
+- Talk to volunteers and turn their problems into features
+
+Your profile
+- Six years with Android, at least one of them as a lead
+- Very good Kotlin
+- Fluent English
+- Polish is nice to have, many volunteers prefer it
+
+Our offer
+- B2B contract, 150-170 PLN net per hour
+- Full-time
+- 24 paid days off
+
+We work remotely. Once a quarter the whole team works from our office in Gdańsk for three days, and we pay for the trip.

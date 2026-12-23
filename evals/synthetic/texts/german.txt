@@ -1,0 +1,21 @@
+Android-Entwickler (m/w/d) in Vollzeit
+Standort: Leipzig oder remote innerhalb Deutschlands
+
+Wir entwickeln eine App für Gärtnereien. Unsere Kunden planen damit Bestellungen, Pflege und Lieferung ihrer Pflanzen. Das Team besteht aus acht Personen, die sich seit Jahren kennen.
+
+Deine Aufgaben
+- Weiterentwicklung unserer Android-App in Kotlin
+- Enge Zusammenarbeit mit Design und Backend
+- Verantwortung für Tests und Veröffentlichungen
+
+Dein Profil
+- Mindestens drei Jahre Erfahrung mit Android
+- Sicherer Umgang mit Jetpack Compose
+- Fließende Deutschkenntnisse und gutes Englisch
+
+Wir bieten
+- Einen unbefristeten Arbeitsvertrag
+- 65.000 bis 78.000 Euro im Jahr
+- 30 Tage Urlaub und flexible Arbeitszeiten
+
+Wir freuen uns auf deine Bewerbung mit Lebenslauf und frühestem Eintrittsdatum.

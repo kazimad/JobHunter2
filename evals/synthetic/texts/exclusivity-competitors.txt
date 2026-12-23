@@ -1,0 +1,19 @@
+Mobile Engineer, Android
+Fully remote, work from any country
+
+Our product helps people compare and buy travel insurance. The team is ten engineers in seven time zones, and we write more than we talk.
+
+The role
+You will build new parts of the Android app: the claims flow, document scanning and payments. You will review code every day and take part in planning.
+
+Requirements
+- Strong Kotlin
+- Experience with an app that has more than 100 thousand users
+- English is required, all our documents and calls are in it
+
+Conditions
+- Freelance contract, full-time
+- Start in four to six weeks
+- Equipment is on us
+
+One legal point that people ask about: for the time of the contract and six months after it, you cannot work for other companies that sell insurance.

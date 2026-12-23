@@ -183,7 +183,7 @@ function renderForm() {
   const hint = l.draft
     ? (l.checked ? "Черновик проверен." : "Это черновик. Сверь каждый ответ с текстом, поправь и нажми «Проверено».")
       + (l.doubt ? ` Сомнение: ${l.doubt}` : "")
-    : l.blind ? "Без черновика: разметь с нуля. По таким вакансиям видно, насколько черновик расходится с тобой." : "";
+    : "";
   const verdict = el("fieldset", {}, el("legend", { textContent: schema.verdict.title }),
     choice(schema.verdict.options, v => l.verdict === v, v => { l.verdict = l.verdict === v ? null : v; changed(); }));
   const note = el("textarea", { rows: 2, value: l.note || "", oninput: e => { l.note = e.target.value; changed(false); } });

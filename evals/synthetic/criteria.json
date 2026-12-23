@@ -1,0 +1,9 @@
+{
+  "work_modes": ["remote", "remote_with_visits"],
+  "contracts": ["b2b"],
+  "polish": "up_to_b1",
+  "english": "c1_plus",
+  "max_hours_per_week": 40,
+  "min_rate": { "amount": 120, "currency": "PLN", "period": "hour" },
+  "needs_parallel_work": true
+}

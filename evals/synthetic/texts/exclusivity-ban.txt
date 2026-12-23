@@ -1,0 +1,26 @@
+Senior Android Developer
+Location: Remote, European Union
+Salary: 160-190 PLN net per hour
+
+We make an app that helps small farms plan sowing, watering and harvest. About forty thousand farmers open it every morning, often with bad signal and dirty hands, so the app has to be simple and work offline.
+
+What you will do
+- Own the Android client together with one more developer
+- Move the last Java screens to Kotlin and Compose
+- Work on sync between the phone and the sensors in the field
+
+What we expect
+- At least five years with Android
+- Good knowledge of coroutines, Room and Gradle
+- Fluent English, spoken and written
+
+What we offer
+- B2B contract, full-time
+- 26 paid days off
+- A laptop and a phone of your choice
+- A budget for books and conferences
+
+Good to know
+We are a small company and every person matters. During the contract you may not take on any other paid work, including weekend projects.
+
+Send us a link to something you built.
