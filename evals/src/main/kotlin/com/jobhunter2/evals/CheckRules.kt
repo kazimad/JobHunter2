@@ -49,12 +49,21 @@ private fun printRules(checks: List<RuleCheck>) {
         }}, расходится: ${checks.count { it.agrees == false }}, " +
             "нет ясного ответа: ${checks.count { it.agrees == null }}",
     )
-    checks.filter { it.agrees == false }.forEach { check ->
+    checks.forEach { check ->
+        val mark =
+            when (check.agrees) {
+                true -> "совпало"
+                false -> "РАСХОДИТСЯ"
+                null -> "нет ответа"
+            }
         val reasons = check.analysis.stopFactors.joinToString { "${it.field} (нужно: ${it.criterion.joinToString()})" }
-        println(
-            "  ${check.id}: автор ${check.owner}, правила ${check.analysis.verdict}. " +
-                reasons.ifEmpty { "Стоп-факторов нет" },
-        )
+        val questions =
+            check.analysis.questions
+                .joinToString()
+                .ifEmpty { "нет" }
+        println("  ${check.id} $mark: автор ${check.owner ?: "-"}, правила ${check.analysis.verdict}")
+        if (reasons.isNotEmpty()) println("      стоп: $reasons")
+        println("      вопросы: $questions")
     }
 }
 

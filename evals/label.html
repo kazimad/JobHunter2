@@ -21,7 +21,7 @@
   #state { margin-left: auto; }
   main { display: grid; grid-template-columns: 1fr minmax(360px, 44%); min-height: 0; }
   #text { margin: 0; padding: 16px 20px 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-  form { overflow: auto; padding: 12px 16px 40px; border-left: 1px solid var(--line); background: var(--soft); }
+  form { overflow: auto; padding: 12px 16px 0; border-left: 1px solid var(--line); background: var(--soft); }
   fieldset { margin: 0 0 14px; padding: 0; border: 0; }
   legend { padding: 0 0 4px; font-weight: 600; }
   button { font: inherit; font-size: 14px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
@@ -35,6 +35,8 @@
   textarea { width: 100%; }
   .quote { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; font-size: 14px; }
   .quote span { overflow-wrap: anywhere; }
+  .finish { position: sticky; bottom: -1px; margin: 0 -16px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--soft); }
+  .finish fieldset { margin-bottom: 8px; }
   .missing { color: var(--bad); }
   .found { cursor: pointer; text-decoration: underline dotted; }
   mark { background: var(--mark); color: inherit; }
@@ -193,7 +195,8 @@ function renderForm() {
     if (rest) show(rest);
   } });
   $("form").replaceChildren(...(hint ? [el("p", { className: "hint", textContent: hint })] : []), ...schema.fields.map(renderField),
-    el("fieldset", {}, rest), verdict, el("fieldset", {}, el("legend", { textContent: "Заметка, если есть сомнения" }), note), finish);
+    el("fieldset", {}, rest), el("fieldset", {}, el("legend", { textContent: "Заметка, если есть сомнения" }), note),
+    el("div", { className: "finish" }, verdict, finish));
 }
 
 function changed(redraw = true) {
