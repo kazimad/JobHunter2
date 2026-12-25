@@ -256,3 +256,22 @@
   the `JobPosting` markup alone (pasted texts do not have it); a separate call (it costs almost as much as the analysis).
 - **Consequences:** the prompt and the schema are new, so the measurement of 001 is repeated. Vacancies that were analysed
   before have no title until the next analysis.
+
+## ADR-016: The Android app is one module with Navigation 3 and a small MVI base class
+- **Status:** accepted 2026-12-25 (T24)
+- **Context:** stage 3 needs an app that only shows what the server decided (ADR-008). It has about six screens and one developer.
+- **Decision:**
+  - One module, `:androidApp`, with a package per screen. It depends on `:shared` and must not depend on `:rules`.
+  - `:shared` gets no Android target: it has no Android code, and an Android app can use the JVM variant (Java 11 bytecode).
+  - MVI: a screen has a `State` and an `Intent`, `MviViewModel` keeps the state in a `StateFlow`. A message is a part of the
+    state, there is no stream of one-time events: an event is lost when nobody listens.
+  - Text that a person types lives in the `TextFieldState` of the screen, not in the ViewModel. This keeps the cursor in place.
+    It is saved, so it survives a rotation and the death of the process.
+  - Navigation 3: the back stack is a list that the app owns, so its rules are plain functions with plain tests.
+    The list of applications is always at the bottom.
+  - The colours come from the approved mockups and not from the wallpaper, so the contrast is known. A test checks it (WCAG AA).
+  - Android 8 (API 26) and newer. No backup of the data (spec 003, FR-28).
+- **Rejected:** Navigation Compose with routes (the stack is hidden inside the library); an MVI library (the base class is
+  a few lines); Koin now (there is nothing to inject yet, T25 decides); a module per feature (too much for this size).
+- **Consequences:** Compose is held at BOM 2026.09.00: newer versions need Android SDK 37.1, and 37.0 is installed. `./gradlew build`
+  now needs the Android SDK. The emulator tests are a separate command, they are not a part of `build`.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window before the first frame. The same values are in theme/Color.kt. -->
+    <color name="window_background">#F2F4F7</color>
+    <color name="icon_background">#1F3FD0</color>
+</resources>

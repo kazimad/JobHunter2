@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Назад</string>
+    <string name="applications_title">Отклики</string>
+    <string name="applications_empty_title">Добавьте первую вакансию</string>
+    <string name="applications_empty_text">Вставьте текст вакансии или ссылку на неё. Через полминуты вы увидите стоп-факторы.</string>
+    <string name="applications_paste">Вставить текст</string>
+    <string name="profile_title">Профиль</string>
+    <string name="profile_empty_title">Настраивать пока нечего</string>
+    <string name="profile_empty_text">Здесь будут ваши критерии, CV и подключение к серверу.</string>
+    <string name="paste_title">Новая вакансия</string>
+    <string name="paste_label">Ссылка или текст вакансии</string>
+    <string name="paste_hint">От %1$,d до %2$,d символов. Ссылку можно вставить одну, без текста.</string>
+    <string name="paste_submit">Разобрать</string>
+    <string name="paste_not_connected">Приложение ещё не подключено к серверу. Текст остался в поле.</string>
+</resources>

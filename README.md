@@ -27,6 +27,9 @@ Docker must be running: the server tests start their own PostgreSQL and remove i
 - `:pages` — one link in, the text of the vacancy or a reason out. Kotlin/JVM.
 - `:server` — HTTP API on Ktor, PostgreSQL, Kotlin/JVM.
 - `:evals` — quality check, Kotlin/JVM.
+- `:androidApp` — the Android app, Jetpack Compose. It shows what the server decided and computes no verdicts.
+
+The build needs the Android SDK, platform 37.0: set `ANDROID_HOME`, or `sdk.dir` in `local.properties`.
 
 ## Run the server
 
@@ -79,6 +82,18 @@ The server does not start without the `DATABASE_…` variables and `CRITERIA`. O
 from [compose.yaml](compose.yaml), the criteria from `evals/private/criteria.json`, or the invented ones when there is no such file.
 
 After a change of the criteria restart the server: it computes all saved verdicts again, without the LLM (ADR-012).
+
+## Run the app
+
+It has the navigation, the themes and two languages. It does not talk to the server yet (T25). With a phone or an emulator connected:
+
+```bash
+./gradlew :androidApp:installDebug
+```
+
+```bash
+./gradlew :androidApp:connectedDebugAndroidTest
+```
 
 ## Docs
 

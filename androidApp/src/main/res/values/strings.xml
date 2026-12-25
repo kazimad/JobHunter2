@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">JobHunter</string>
+    <string name="back">Back</string>
+    <string name="applications_title">Applications</string>
+    <string name="applications_empty_title">Add your first vacancy</string>
+    <string name="applications_empty_text">Paste the text of a vacancy or a link to it. In half a minute you will see the dealbreakers.</string>
+    <string name="applications_paste">Paste text</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_empty_title">Nothing to set up yet</string>
+    <string name="profile_empty_text">Your criteria, your CV and the connection to the server will be here.</string>
+    <string name="paste_title">New vacancy</string>
+    <string name="paste_label">Link or text of the vacancy</string>
+    <string name="paste_hint" tools:ignore="PluralsCandidate">From %1$,d to %2$,d characters. A link can go alone, without the text.</string>
+    <string name="paste_submit">Analyse</string>
+    <string name="paste_not_connected">The app is not connected to the server yet. Your text is still here.</string>
+</resources>

@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
-// The Android target joins in stage 3, together with :androidApp.
+// :androidApp uses the JVM variant: there is no Android code here (ADR-016). Bytecode for Java 11 suits Android.
 kotlin {
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }

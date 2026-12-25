@@ -1,0 +1,42 @@
+package com.jobhunter2.app.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class BackStackTest {
+    private val stack = mutableListOf<NavKey>(Applications)
+
+    @Test
+    fun `another tab opens above the first screen`() {
+        stack.openTab(Profile)
+        assertEquals(listOf<NavKey>(Applications, Profile), stack)
+        stack.back()
+        assertEquals(listOf<NavKey>(Applications), stack)
+    }
+
+    @Test
+    fun `tabs do not pile up`() {
+        repeat(3) {
+            stack.openTab(Profile)
+            stack.openTab(Applications)
+        }
+        stack.openTab(Profile)
+        assertEquals(listOf<NavKey>(Applications, Profile), stack)
+    }
+
+    @Test
+    fun `a double tap opens one screen`() {
+        stack.open(Paste)
+        stack.open(Paste)
+        assertEquals(listOf<NavKey>(Applications, Paste), stack)
+    }
+
+    @Test
+    fun `the first screen stays even after a quick second back`() {
+        stack.open(Paste)
+        stack.back()
+        stack.back()
+        assertEquals(listOf<NavKey>(Applications), stack)
+    }
+}
