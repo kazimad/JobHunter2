@@ -1,0 +1,16 @@
+# SITE_ADDRESS is the public IP address of the server or a domain. Both work with these lines.
+# Caddy logs no requests by default. Leave it so: a link to a vacancy must not get into a log.
+{
+	# A client that connects to an IP address does not say which certificate it wants.
+	default_sni {$SITE_ADDRESS}
+}
+
+{$SITE_ADDRESS} {
+	tls {
+		# Let's Encrypt gives certificates for an IP address only with this profile. They live six days.
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy server:8080
+}

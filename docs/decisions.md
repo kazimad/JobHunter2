@@ -344,6 +344,33 @@
 - **Consequences:** until T23 the server has no `/profile`, and the check relies on its `404`. A move to iOS would take the client out of
   `:androidApp`. The key is lost when the process dies before the answer: the queue of T26 will keep it.
 
+## ADR-019: One Lightsail server with Docker Compose, a certificate for its IP address
+- **Status:** accepted 2026-12-25 (T21), the hosting is chosen by the owner. The files are ready, the server in AWS does not exist yet.
+- **Context:** the server must run all the time, because analyses continue after the answer (ADR-011), and only one copy of it may work
+  with the database. Under load it takes about 320 MB, PostgreSQL about 90 MB. There is one user and no domain.
+- **Decision:**
+  - AWS Lightsail in Frankfurt, 2 GB of memory, $12 a month. A new AWS account gets a credit of at least $100 for six months.
+  - Docker Compose: Caddy, the server, PostgreSQL and a container that copies the database. Only Caddy has open ports. The database is in
+    a network without the internet.
+  - HTTPS: Let's Encrypt gives free certificates for an IP address, Caddy gets and renews them. No domain and no other service.
+  - Gradle runs on the developer's computer, the server only puts the result on a Java image. It has too little memory for Gradle, and
+    there is no registry to pay for. `deploy.sh` takes the last commit and not the working folder: two sessions write there.
+  - Secrets are in one file on the server that only its owner can read. `setup.sh` makes the token and the password, the person
+    types the key of the Claude API.
+  - A copy of the database is made every day and before every deploy. Copies are kept for 14 days. Each deploy also brings one to
+    the developer's computer, so the end of the AWS account does not take the data away.
+- **Rejected:** Netcup (half the price later, but six months are paid at once); Hetzner and OVHcloud (cheap servers were sold out on
+  2026-12-25); Fly.io (no limit of spending, copies are kept for one day); Google Cloud Run (from $45 when it runs all the time);
+  the managed database of Lightsail ($15 more a month); `sslip.io` (its shared limit of certificates ran out in 2026).
+- **Consequences:**
+  - The free plan of AWS closes the account after six months or when the credit ends. Before that: a paid plan or a move.
+  - The terms of the free plan do not allow sensitive data. Go to a paid plan before a CV is saved there (T28).
+  - A certificate lives six days, so a failed renewal is noticed soon. Look at it after the first week. The address is a part of the app
+    (ADR-018), so buy a domain before the closed test (T41).
+  - Job sites can refuse requests from a data centre. Only the real server can show it.
+  - A deploy stops the server for about ten seconds. An analysis that runs at that moment starts again and is paid twice.
+  - Deleted data stays in the copies for up to 14 days. The privacy policy has to say so (T39).
+
 ## ADR-020: The profile is in the database, an application is a part of its vacancy
 - **Status:** accepted 2026-12-25 (T23). ADR-019 is the deployment (T21). Replaces the variable `CRITERIA` of ADR-011 and the restart
   after new criteria of ADR-012.

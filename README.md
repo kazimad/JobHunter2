@@ -103,6 +103,10 @@ The server does not start without the `DATABASE_…` variables and `ACCESS_TOKEN
 database from [compose.yaml](compose.yaml) and the token `local-only-token-for-this-computer`. Everybody can read it here, so with
 another `HOST` the server asks for your own.
 
+## Deploy the server
+
+[deploy/README.md](deploy/README.md): one small server in AWS Lightsail with HTTPS and daily copies of the database (ADR-019).
+
 ## Run the app
 
 The app sends the text of a vacancy to the server and shows the title, the company and the verdict. The full analysis comes with T27.
