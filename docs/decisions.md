@@ -300,3 +300,22 @@
   a few lines); Koin now (there is nothing to inject yet, T25 decides); a module per feature (too much for this size).
 - **Consequences:** Compose is held at BOM 2026.09.00: newer versions need Android SDK 37.1, and 37.0 is installed. `./gradlew build`
   now needs the Android SDK. The emulator tests are a separate command, they are not a part of `build`.
+
+## ADR-017: One CI job on GitHub checks every push
+- **Status:** accepted 2026-12-25, during T20
+- **Context:** two sessions write code in one folder, and the build needs things that one computer may have by chance. The repository
+  is private: the free plan gives about 2,000 minutes a month, and every job is rounded up to a whole minute.
+- **Decision:**
+  - One job runs `./gradlew build`: all modules, all tests, ktlint and Android lint. It also compiles the emulator tests.
+  - It runs on every push to every branch, also when only documents changed. There is no separate run for a pull request: it would
+    check the same commit twice. A new push stops the older run of the same branch.
+  - The image is `ubuntu-26.04` and not `ubuntu-latest`, so GitHub does not change it for us. It has JDK 25, Docker and the Android
+    SDK 37.0. The database tests start their own PostgreSQL, the same as here.
+  - No secrets. Tests use a fake LLM, so CI cannot spend money. It does not see `evals/private/`.
+  - Actions are pinned to a commit. The job may only read the repository.
+  - The cache of Gradle is the open-source one. Only `main` writes it, other branches read it.
+- **Rejected:** a job per module (each one is rounded up and prepares the computer again); the default cache of `setup-gradle`
+  (proprietary, only a free preview for private repositories); emulator tests in CI (slow, two tests now); skipping documents (a rule to
+  maintain that saves a few minutes).
+- **Consequences:** when the free minutes end, GitHub stops the checks until the next month, it does not send a bill. Versions of the
+  actions are updated by hand. After a change of a version or a build file the first run downloads everything again.

@@ -31,6 +31,8 @@ Docker must be running: the server tests start their own PostgreSQL and remove i
 
 The build needs the Android SDK, platform 37.0: set `ANDROID_HOME`, or `sdk.dir` in `local.properties`.
 
+GitHub runs the same build after every push: [.github/workflows/ci.yml](.github/workflows/ci.yml) (ADR-017).
+
 ## Run the server
 
 Start the database, then the server:
