@@ -94,11 +94,24 @@ After a change of the criteria restart the server: it computes all saved verdict
 
 ## Run the app
 
-It has the navigation, the themes and two languages. It does not talk to the server yet (T25). With a phone or an emulator connected:
+The app sends the text of a vacancy to the server and shows the title, the company and the verdict. The full analysis comes with T27.
+Run the server first. With a phone or an emulator connected:
 
 ```bash
 ./gradlew :androidApp:installDebug
 ```
+
+The debug app looks for the server at `127.0.0.1:8080`. This command makes that address lead from the phone to your computer. Repeat it
+after you connect the phone again:
+
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+
+At the first start the app asks for the token. For a server on this computer it is `local-only-token-for-this-computer`.
+The release app has no server address before T21.
+
+The emulator tests delete the app and its token from the device at the end:
 
 ```bash
 ./gradlew :androidApp:connectedDebugAndroidTest

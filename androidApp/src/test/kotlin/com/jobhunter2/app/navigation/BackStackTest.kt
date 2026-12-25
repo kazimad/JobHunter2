@@ -39,4 +39,11 @@ class BackStackTest {
         stack.back()
         assertEquals(listOf<NavKey>(Applications), stack)
     }
+
+    @Test
+    fun `an analysis takes the place of the form`() {
+        stack.open(Paste)
+        stack.replaceWith(Analysis("v1"))
+        assertEquals(listOf<NavKey>(Applications, Analysis("v1")), stack)
+    }
 }

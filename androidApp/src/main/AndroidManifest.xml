@@ -2,9 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- No backup and no copy to a new phone: everything comes from the server (spec 003, FR-28).
          Before Android 12 allowBackup="false" is enough, so lint is silenced. -->
     <application
+        android:name=".JobHunterApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"

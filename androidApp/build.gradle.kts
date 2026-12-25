@@ -19,6 +19,17 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    buildTypes {
+        // The server on the computer: `adb reverse tcp:8080 tcp:8080` makes it local for the phone too.
+        debug {
+            buildConfigField("String", "SERVER_URL", "\"http://127.0.0.1:8080\"")
+        }
+        // There is no public server until T21. The domain .invalid never exists, so the token cannot go to a stranger.
+        release {
+            buildConfigField("String", "SERVER_URL", "\"https://jobhunter.invalid\"")
+        }
     }
     // Android 13 and newer lists English and Russian in the language settings of the app (spec 003, NFR-2).
     androidResources {
@@ -38,11 +49,17 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.datastore.preferences)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotlin.test.junit)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }

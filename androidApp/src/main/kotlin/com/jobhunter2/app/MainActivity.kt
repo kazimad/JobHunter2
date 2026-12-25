@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            JobHunterTheme { AppNavigation() }
+            JobHunterTheme { AppNavigation(application as JobHunterApp) }
         }
     }
 }

@@ -319,3 +319,27 @@
   maintain that saves a few minutes).
 - **Consequences:** when the free minutes end, GitHub stops the checks until the next month, it does not send a bill. Versions of the
   actions are updated by hand. After a change of a version or a build file the first run downloads everything again.
+
+## ADR-018: The app talks to the server through one small Ktor client, the token lives in the Keystore
+- **Status:** accepted 2026-12-25 (T25)
+- **Context:** the app needs three requests now and about ten later. The token opens paid work (ADR-015), so it must not leak from the
+  phone. The person has to see what to do after every error (spec 004, FR-18, FR-19).
+- **Decision:**
+  - Ktor client with the OkHttp engine, in `:androidApp`. The models are the ones from `:shared`.
+  - A request returns `ApiResult`: a value or an `ApiFailure`. A failure is what the person can do about it, not an HTTP code. No answer,
+    a page of a Wi-Fi login and an error 5xx are all "the server does not answer". A code that the app does not know shows the
+    number of the request. An answer that the app cannot read asks to update the app.
+  - The app checks a token with `GET /profile`: "not found" also means that the server let the request in. A wrong token never replaces
+    the saved one.
+  - The client does not follow redirects and has no log, so the token goes only to our server and to no file.
+  - The token is encrypted with AES-GCM. The key is in the Android Keystore, the encrypted token is in DataStore. When the key is lost or
+    the data is damaged, there is no token and the app asks for it again.
+  - A text keeps its `Idempotency-Key` until it changes. Sending it again after a lost answer does not pay twice.
+  - The address of the server is a part of the build. HTTP without encryption is allowed only in the debug build and only to `127.0.0.1`.
+    The release build has an address in `.invalid` until T21.
+  - Objects are created by hand in `JobHunterApp`. There are two of them.
+- **Rejected:** Retrofit (a second way to describe JSON next to `:shared`); `EncryptedSharedPreferences` (deprecated); Koin or Hilt (two
+  objects); a field for the address of the server (one more thing to type and a way to send the token to a stranger); a new endpoint
+  to check the token (`GET /profile` comes with T23 anyway).
+- **Consequences:** until T23 the server has no `/profile`, and the check relies on its `404`. A move to iOS would take the client out of
+  `:androidApp`. The key is lost when the process dies before the answer: the queue of T26 will keep it.

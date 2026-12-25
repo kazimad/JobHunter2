@@ -1,0 +1,177 @@
+package com.jobhunter2.app.api
+
+import com.jobhunter2.api.Vacancy
+import com.jobhunter2.api.VacancyId
+import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.app.FakeServer
+import com.jobhunter2.app.FakeTokenStore
+import com.jobhunter2.app.TOKEN
+import com.jobhunter2.app.json
+import com.jobhunter2.app.viewModelTest
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import java.io.IOException
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class JobHunterApiTest {
+    private val key = UUID.randomUUID()
+
+    @Test
+    fun `a text goes as it is, with the token and the key`() =
+        runTest {
+            val server = FakeServer { json("""{"id":"v1"}""", HttpStatusCode.Accepted) }
+            val text = "  Look \"here\": https://jobs.example/1?a=b&c=d\n🚲 "
+            assertEquals(ApiResult.Ok(VacancyId("v1")), server.api().createVacancy(text, key))
+
+            val request = server.requests.single()
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("https://server.example/vacancies", request.url.toString())
+            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+            assertEquals(key.toString(), request.headers["Idempotency-Key"])
+            assertEquals(
+                "application/json",
+                request.body.contentType
+                    ?.withoutParameters()
+                    .toString(),
+            )
+            assertEquals(
+                """{"text":"  Look \"here\": https://jobs.example/1?a=b&c=d\n🚲 "}""",
+                request.body.toByteArray().decodeToString(),
+            )
+        }
+
+    @Test
+    fun `an id cannot leave its place in the address`() =
+        runTest {
+            val server = FakeServer { json("""{"id":"v1","status":"processing"}""") }
+            server.api().vacancy("../profile?x=1")
+            assertEquals(
+                "https://server.example/vacancies/..%2Fprofile%3Fx=1",
+                server.requests
+                    .single()
+                    .url
+                    .toString(),
+            )
+        }
+
+    @Test
+    fun `error codes become failures`() =
+        runTest {
+            val expected =
+                mapOf(
+                    "unauthorized" to ApiFailure.WrongToken,
+                    "text_too_short" to ApiFailure.TextTooShort,
+                    "text_too_long" to ApiFailure.TextTooLong,
+                    "limit_reached" to ApiFailure.LimitReached,
+                    "not_found" to ApiFailure.NotFound,
+                    "internal_error" to ApiFailure.ServerSilent,
+                    "unavailable" to ApiFailure.ServerSilent,
+                    "bad_request" to ApiFailure.Unknown("r1"),
+                    "a_code_from_the_future" to ApiFailure.Unknown("r1"),
+                )
+            for ((code, failure) in expected) {
+                assertFailure(failure) { json("""{"code":"$code","request_id":"r1"}""", HttpStatusCode.BadRequest) }
+            }
+        }
+
+    @Test
+    fun `without an answer of our server the server is silent`() =
+        runTest {
+            assertFailure(ApiFailure.ServerSilent) { throw IOException("no network") }
+            assertFailure(ApiFailure.ServerSilent) { respond("<html>Log in to the Wi-Fi</html>") }
+            assertFailure(ApiFailure.ServerSilent) { respond("Bad gateway", HttpStatusCode.BadGateway) }
+            assertFailure(ApiFailure.ServerSilent) { json("""{"code":"new"}""", HttpStatusCode.InternalServerError) }
+        }
+
+    /** With the virtual clock of the test: a real wait would take 20 seconds. */
+    @Test
+    fun `no answer in 20 seconds means that the server is silent`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { awaitCancellation() }
+            assertEquals(ApiResult.Failed(ApiFailure.ServerSilent), server.api().vacancy("v1"))
+            assertEquals(20_000, currentTime)
+        }
+
+    @Test
+    fun `a redirect does not get the token`() =
+        runTest {
+            val server =
+                FakeServer {
+                    respond(
+                        "",
+                        HttpStatusCode.Found,
+                        headersOf(HttpHeaders.Location, "https://stranger.example/"),
+                    )
+                }
+            assertEquals(ApiResult.Failed(ApiFailure.ServerSilent), server.api().vacancy("v1"))
+            assertEquals(1, server.requests.size)
+        }
+
+    @Test
+    fun `an answer of a newer server is read or needs an update`() =
+        runTest {
+            val known =
+                FakeServer { json("""{"id":"v1","status":"page_unavailable","reason":"new_one","extra":[1]}""") }
+            val vacancy = assertIs<ApiResult.Ok<Vacancy>>(known.api().vacancy("v1")).value
+            assertEquals(VacancyStatus.PAGE_UNAVAILABLE to null, vacancy.status to vacancy.reason)
+
+            assertFailure(ApiFailure.AppOutdated) { json("""{"id":"v1","status":"archived"}""") }
+            assertFailure(ApiFailure.AppOutdated) { json("""{"id":"v1","status":"done","analyzed_at":"yesterday"}""") }
+        }
+
+    @Test
+    fun `nothing is sent without a token`() =
+        runTest {
+            val server = FakeServer { error("No request is expected") }
+            assertEquals(ApiResult.Failed(ApiFailure.NotConnected), server.api(FakeTokenStore(null)).vacancy("v1"))
+        }
+
+    @Test
+    fun `a token is good when the server lets the request in`() =
+        runTest {
+            suspend fun check(
+                answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+            ): ApiFailure? = FakeServer(answer = answer).api(FakeTokenStore(null)).check(TOKEN)
+
+            assertNull(check { json("{}") })
+            // There is no profile yet.
+            assertNull(check { json("""{"code":"not_found"}""", HttpStatusCode.NotFound) })
+            assertEquals(
+                ApiFailure.WrongToken,
+                check { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) },
+            )
+            assertEquals(ApiFailure.ServerSilent, check { throw IOException("no network") })
+        }
+
+    @Test
+    fun `a token with strange characters is wrong and is not sent`() =
+        runTest {
+            val server = FakeServer { json("{}") }
+            for (token in listOf("", "two words", "line\nbreak", "ż".repeat(32))) {
+                assertEquals(ApiFailure.WrongToken, server.api().check(token))
+            }
+            assertTrue(server.requests.isEmpty())
+        }
+
+    private suspend fun assertFailure(
+        expected: ApiFailure,
+        answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ) = assertEquals(ApiResult.Failed(expected), FakeServer(answer = answer).api().vacancy("v1"))
+}
