@@ -102,7 +102,7 @@ class VacancyApiTest : VacancyApiCase() {
             server({ extraction }) {
                 val id = send(VACANCY)
                 assertEquals(status, result(id).status)
-                assertEquals(setOf("id", "status", "text", "analyzed_at"), fieldsOf(id))
+                assertEquals(setOf("id", "status", "text", "analyzed_at", "application"), fieldsOf(id))
             }
         }
     }
@@ -113,7 +113,7 @@ class VacancyApiTest : VacancyApiCase() {
         server({ fit.also { gate.await() } }) {
             val id = send(VACANCY)
             assertEquals(VacancyStatus.PROCESSING, read(id).status)
-            assertEquals(setOf("id", "status", "text"), fieldsOf(id))
+            assertEquals(setOf("id", "status", "text", "application"), fieldsOf(id))
             gate.complete(Unit)
             assertEquals(Verdict.FIT, result(id).verdict)
         }

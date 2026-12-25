@@ -20,28 +20,35 @@ import com.jobhunter2.extraction.LlmReply
 import com.jobhunter2.extraction.LlmRequest
 import com.jobhunter2.extraction.TokenUsage
 import com.jobhunter2.pages.LoadedPage
+import com.jobhunter2.server.db.ApplicationStore
+import com.jobhunter2.server.db.ProfileStore
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
+import com.jobhunter2.server.db.update
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.put
+import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.math.BigDecimal
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.test.BeforeTest
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -67,16 +74,24 @@ abstract class VacancyApiCase {
     /** Every link that went to the loader. */
     protected val links = ConcurrentLinkedQueue<String>()
 
+    /** Tests that do not wait for the end of an analysis leave it unfinished. A restart in another test would take it. */
+    @BeforeTest
+    fun forgetUnfinishedAnalyses() =
+        runBlocking {
+            TestDatabase.database.transaction { it.update("delete from vacancies where status = 'processing'") }
+            Unit
+        }
+
     protected fun server(
         extract: suspend (String) -> Extraction,
         loadPage: suspend (String) -> LoadedPage = { error("This test has no pages") },
         restart: Boolean = false,
-        criteria: Criteria = this.criteria,
+        criteria: Criteria? = this.criteria,
         store: VacancyStore = this.store,
+        profiles: ProfileStore = ProfileStore(TestDatabase.database),
         test: suspend ApplicationTestBuilder.() -> Unit,
     ) = AnalysisRunner(
         store,
-        criteria,
         loadPage = {
             links += it
             loadPage(it)
@@ -86,13 +101,18 @@ abstract class VacancyApiCase {
             extract(it)
         },
     ).use { runner ->
+        runBlocking { TestDatabase.setCriteria(criteria) }
         testApplication {
             application {
                 api(AccessToken(TOKEN), isReady = { true })
-                routing { vacancies(store, runner) }
+                routing {
+                    vacancies(store, runner)
+                    applications(ApplicationStore(TestDatabase.database))
+                    profile(profiles)
+                }
             }
             if (restart) {
-                runner.recalculate()
+                store.recalculate()
                 runner.resume()
             }
             test()
@@ -112,6 +132,21 @@ abstract class VacancyApiCase {
             bearerAuth(TOKEN)
             contentType(ContentType.Application.Json)
             setBody(Json.encodeToString(VacancyText(text)))
+        }
+
+    /** [body] is JSON by hand: the app of tomorrow can send what our types cannot. */
+    protected suspend fun ApplicationTestBuilder.call(
+        method: HttpMethod,
+        path: String,
+        body: String? = null,
+    ): HttpResponse =
+        client.request(path) {
+            this.method = method
+            bearerAuth(TOKEN)
+            if (body != null) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
         }
 
     protected suspend fun ApplicationTestBuilder.send(text: String, key: String? = null): String {

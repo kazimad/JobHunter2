@@ -18,10 +18,12 @@ import com.jobhunter2.extraction.FailureReason
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.server.logsOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import java.math.BigDecimal
 import java.sql.SQLException
 import java.util.UUID
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -34,7 +36,10 @@ import kotlin.test.assertTrue
 /** Test names start with the acceptance criterion from `docs/specs/001-vacancy-analysis.md`. */
 class VacancyStoreTest {
     private val database = TestDatabase.database
-    private val store = VacancyStore(database, BigDecimal("1000000"))
+
+    /** What the rules say now. The real rules have their own tests in `:rules`. */
+    private var verdict: Analysis
+    private val store = VacancyStore(database, BigDecimal("1000000")) { _, _ -> verdict }
 
     private val criteria =
         Criteria(setOf(WorkMode.REMOTE), setOf(ContractType.B2B), LanguageSkill.UP_TO_B1, LanguageSkill.C1_PLUS, 40.0)
@@ -50,6 +55,13 @@ class VacancyStoreTest {
             listOf(Field.CONTRACT, Field.REGION),
         )
     private val record = LlmRecord("model-1", "facts-1", 2, 5_000, 700, 0.013642, 4_100)
+
+    init {
+        verdict = stop
+    }
+
+    @BeforeTest
+    fun saveCriteria() = runBlocking { TestDatabase.setCriteria(criteria) }
 
     @Test
     fun newVacancyIsProcessing() =
@@ -69,7 +81,7 @@ class VacancyStoreTest {
         runTest {
             val task = store.create("text")
             val id = task.id
-            store.saveDone(task, Extraction.Done(facts, record), stop, criteria)
+            store.saveDone(task, Extraction.Done(facts, record))
             val saved = assertNotNull(store.find(id))
             assertEquals(VacancyStatus.DONE, saved.status)
             assertEquals(facts, saved.facts)
@@ -82,12 +94,12 @@ class VacancyStoreTest {
     fun titleAndCompanyLiveWithTheFacts() =
         runTest {
             val task = store.create("text")
-            store.saveDone(task, Extraction.Done(facts, record, "Developer 🚲", null), stop, criteria)
+            store.saveDone(task, Extraction.Done(facts, record, "Developer 🚲", null))
             assertEquals("Developer 🚲" to null, store.find(task.id)?.let { it.title to it.company })
 
             val next = again(task)
             assertEquals(null to null, store.find(task.id)?.let { it.title to it.company })
-            store.saveDone(next, Extraction.Done(facts, record, null, "Fernlake Studio"), stop, criteria)
+            store.saveDone(next, Extraction.Done(facts, record, null, "Fernlake Studio"))
             assertEquals(null to "Fernlake Studio", store.find(task.id)?.let { it.title to it.company })
         }
 
@@ -96,9 +108,10 @@ class VacancyStoreTest {
         runTest {
             val task = store.create("text")
             val id = task.id
-            store.saveDone(task, Extraction.Done(facts, record), stop, criteria)
+            store.saveDone(task, Extraction.Done(facts, record))
             val fit = Analysis(Verdict.FIT, emptyList(), emptyList())
-            store.saveDone(again(task), Extraction.Done(Facts(), record.copy(calls = 1)), fit, criteria)
+            verdict = fit
+            store.saveDone(again(task), Extraction.Done(Facts(), record.copy(calls = 1)))
 
             val saved = assertNotNull(store.find(id))
             assertEquals(Facts(), saved.facts)
@@ -111,7 +124,7 @@ class VacancyStoreTest {
         runTest {
             val task = store.create("text")
             val id = task.id
-            store.saveDone(task, Extraction.Done(facts, record), stop, criteria)
+            store.saveDone(task, Extraction.Done(facts, record))
             store.saveWithoutVerdict(again(task), VacancyStatus.FAILED, record.copy(error = FailureReason.TIMEOUT))
 
             val saved = assertNotNull(store.find(id))
@@ -145,7 +158,8 @@ class VacancyStoreTest {
                 task = again(task)
             }
             for (verdict in Verdict.entries) {
-                store.saveDone(task, Extraction.Done(facts, record), stop.copy(verdict = verdict), criteria)
+                this@VacancyStoreTest.verdict = stop.copy(verdict = verdict)
+                store.saveDone(task, Extraction.Done(facts, record))
                 assertEquals(verdict, store.find(id)?.analysis?.verdict)
                 task = again(task)
             }
@@ -157,11 +171,11 @@ class VacancyStoreTest {
             val task = store.create("text")
             val id = task.id
             assertFailsWith<SQLException> {
-                store.saveDone(task, Extraction.Done(facts, record.copy(durationMs = -1)), stop, criteria)
+                store.saveDone(task, Extraction.Done(facts, record.copy(durationMs = -1)))
             }
             // The facts are written, then the verdict breaks: quotes cannot hold the zero character.
-            val broken = stop.copy(stopFactors = listOf(StopFactor(Field.RATE, listOf("\u0000"))))
-            assertFailsWith<SQLException> { store.saveDone(task, Extraction.Done(facts, record), broken, criteria) }
+            verdict = stop.copy(stopFactors = listOf(StopFactor(Field.RATE, listOf("\u0000"))))
+            assertFailsWith<SQLException> { store.saveDone(task, Extraction.Done(facts, record)) }
 
             assertEquals(VacancyStatus.PROCESSING, store.find(id)?.status)
             assertNull(store.find(id)?.facts)
@@ -173,7 +187,7 @@ class VacancyStoreTest {
         runTest {
             val task = store.create("text")
             val id = task.id
-            store.saveDone(task, Extraction.Done(facts, record.copy(model = "deleted-$id")), stop, criteria)
+            store.saveDone(task, Extraction.Done(facts, record.copy(model = "deleted-$id")))
             execute("delete from vacancies where id = '$id'")
 
             assertNull(store.find(id))
@@ -233,10 +247,10 @@ class VacancyStoreTest {
             assertNull(store.begin(old))
             assertEquals("new text", store.begin(new)?.text)
 
-            store.saveDone(old, Extraction.Done(facts, record), stop, criteria)
+            store.saveDone(old, Extraction.Done(facts, record))
             assertEquals(VacancyStatus.PROCESSING, store.find(old.id)?.status)
             store.saveWithoutVerdict(new, VacancyStatus.NOT_A_VACANCY, record)
-            store.saveDone(new, Extraction.Done(facts, record), stop, criteria)
+            store.saveDone(new, Extraction.Done(facts, record))
             assertEquals(VacancyStatus.NOT_A_VACANCY, store.find(old.id)?.status)
             assertNull(store.find(old.id)?.facts)
             assertEquals(3, journal(old.id).size)
@@ -247,7 +261,7 @@ class VacancyStoreTest {
         runTest {
             val waiting = store.create("text")
             val done = store.create("text")
-            store.saveDone(done, Extraction.Done(facts, record), stop, criteria)
+            store.saveDone(done, Extraction.Done(facts, record))
             assertContains(store.unfinished(), waiting)
             assertFalse(done in store.unfinished())
         }
@@ -255,13 +269,14 @@ class VacancyStoreTest {
     @Test
     fun ac37_newRulesChangeTheVerdictOnceAndKeepTheFacts() =
         runTest {
-            val id = store.create("text").also { store.saveDone(it, Extraction.Done(facts, record), stop, criteria) }.id
+            val id = store.create("text").also { store.saveDone(it, Extraction.Done(facts, record)) }.id
             val before = assertNotNull(store.find(id))
             val fit = Analysis(Verdict.FIT, emptyList(), listOf(Field.RATE))
 
-            assertTrue(store.recalculate(criteria) { fit } > 0)
+            verdict = fit
+            assertTrue(store.recalculate() > 0)
             assertEquals(before.copy(analysis = fit), store.find(id))
-            assertEquals(0, store.recalculate(criteria) { fit })
+            assertEquals(0, store.recalculate())
             assertEquals(1, journal(id).size)
         }
 
@@ -269,8 +284,9 @@ class VacancyStoreTest {
     @Test
     fun newCriteriaAreSavedNextToTheSameVerdict() =
         runTest {
-            val id = store.create("text").also { store.saveDone(it, Extraction.Done(facts, record), stop, criteria) }.id
-            store.recalculate(criteria.copy(maxHoursPerWeek = 20.0)) { stop }
+            val id = store.create("text").also { store.saveDone(it, Extraction.Done(facts, record)) }.id
+            TestDatabase.setCriteria(criteria.copy(maxHoursPerWeek = 20.0))
+            store.recalculate()
             assertEquals("20.0", ask("select criteria ->> 'max_hours_per_week' from verdicts where vacancy_id = '$id'"))
         }
 
@@ -283,19 +299,20 @@ class VacancyStoreTest {
                         store
                             .create(
                                 "text",
-                            ).also { store.saveDone(it, Extraction.Done(facts, record), stop, criteria) }
+                            ).also { store.saveDone(it, Extraction.Done(facts, record)) }
                             .id
                     val good =
                         store
                             .create(
                                 "text",
-                            ).also { store.saveDone(it, Extraction.Done(facts, record), stop, criteria) }
+                            ).also { store.saveDone(it, Extraction.Done(facts, record)) }
                             .id
                     val json = """{"work_mode":{"value":"on_the_moon","quote":"a-piece-of-a-vacancy"}}"""
                     execute("update facts set facts = '$json' where vacancy_id = '$broken'")
 
                     val fit = Analysis(Verdict.FIT, emptyList(), emptyList())
-                    store.recalculate(criteria) { fit }
+                    verdict = fit
+                    store.recalculate()
                     assertEquals(fit, store.find(good)?.analysis)
                     execute("delete from vacancies where id = '$broken'")
                 }

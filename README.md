@@ -59,12 +59,27 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | `POST /vacancies` with `{"text": "..."}` | `202` and the `id`. The text is a vacancy or a link to it. The analysis runs in the background and costs about $0.014. A link that was analysed before: `200` and the old `id`, for free |
 | `GET /vacancies/{id}` | Status, verdict, facts with quotes, questions for the recruiter. `page_unavailable` with a `reason`: send the text with `PUT` |
 | `PUT /vacancies/{id}/text` with `{"text": "..."}` | `202`. Replaces the text and analyses it again |
+| `DELETE /vacancies/{id}` | `204`. Deletes the vacancy and its application, only the price of the analysis stays |
+| `GET /applications` | All applications with short data of their vacancies, the newest first. Every vacancy is an application |
+| `PATCH /applications/{id}` with `status`, `next_step_on`, `note` | The changed application. An absent field stays, `null` clears it |
+| `GET /profile` | The criteria and the CV, or `404` when there are none |
+| `PUT /profile` with `criteria`, `cv` or both | The saved profile. New criteria change all verdicts at once, without the LLM. Contacts are removed from the CV |
+| `DELETE /profile` | `204`. Deletes the profile and all vacancies |
 | `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer. The only request without a token |
 
 Every other request needs the header `Authorization: Bearer <ACCESS_TOKEN>`, otherwise the answer is `401 unauthorized`.
 When the money for today is spent, `POST` and `PUT` answer `429 limit_reached`. Reading and links that were analysed before still work.
 
-The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md) and [002](docs/specs/002-vacancy-intake.md).
+The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md), [002](docs/specs/002-vacancy-intake.md),
+[003](docs/specs/003-analysis-and-applications.md) and [004](docs/specs/004-profile-and-criteria.md).
+
+A new database has no criteria, so an analysis has facts but no verdict. This command saves the invented criteria. Use
+`evals/private/criteria.json` for your own:
+
+```bash
+jq '{criteria: .}' evals/synthetic/criteria.json | curl -s -X PUT -H 'Authorization: Bearer local-only-token-for-this-computer' -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/profile
+```
+
 An example with an invented vacancy:
 
 ```bash
@@ -82,15 +97,11 @@ The server loads a page once and respects `robots.txt` of the site. It opens onl
 | `DATABASE_PASSWORD` | none | Password of the database |
 | `ACCESS_TOKEN` | none | Secret that every request must carry, at least 32 characters. Make one with `openssl rand -hex 32` |
 | `DAILY_LIMIT_USD` | `1` | What all analyses of one UTC day may cost. `0` stops all paid work |
-| `CRITERIA` | none | What the user accepts, JSON like in [criteria.json](evals/synthetic/criteria.json) |
 | `ANTHROPIC_API_KEY` | none | Key of the Claude API. Not needed after `ant auth login` |
 
-The server does not start without the `DATABASE_…` variables, `ACCESS_TOKEN` and `CRITERIA`. Only `./gradlew :server:run` fills them in:
-the database from [compose.yaml](compose.yaml), the criteria from `evals/private/criteria.json`, or the invented ones when there is
-no such file. The token is then `local-only-token-for-this-computer`. Everybody can read it here, so with another `HOST` the server
-asks for your own.
-
-After a change of the criteria restart the server: it computes all saved verdicts again, without the LLM (ADR-012).
+The server does not start without the `DATABASE_…` variables and `ACCESS_TOKEN`. Only `./gradlew :server:run` fills them in: the
+database from [compose.yaml](compose.yaml) and the token `local-only-token-for-this-computer`. Everybody can read it here, so with
+another `HOST` the server asks for your own.
 
 ## Run the app
 

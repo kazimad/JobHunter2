@@ -37,19 +37,11 @@ dependencies {
 
 // `./gradlew :server:run` works with the database from compose.yaml. The server itself has no such defaults.
 tasks.run.configure {
-    // The real criteria are private and only on the owner's computer, the synthetic ones are in git.
-    val evals = rootProject.layout.projectDirectory.dir("evals")
-    val criteria =
-        providers
-            .fileContents(evals.file("private/criteria.json"))
-            .asText
-            .orElse(providers.fileContents(evals.file("synthetic/criteria.json")).asText)
     val defaults =
         mapOf(
             "DATABASE_URL" to provider { "jdbc:postgresql://127.0.0.1:5432/jobhunter2" },
             "DATABASE_USER" to provider { "jobhunter2" },
             "DATABASE_PASSWORD" to provider { "local-only" },
-            "CRITERIA" to criteria,
             // Everybody can read it in git, so it is good only while other computers cannot connect.
             "ACCESS_TOKEN" to provider { "local-only-token-for-this-computer" },
         )

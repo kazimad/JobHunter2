@@ -9,15 +9,12 @@ import kotlin.test.assertTrue
 
 class ServerConfigTest {
     private val url = "jdbc:postgresql://localhost:5432/jobhunter2"
-    private val criteria =
-        """{"work_modes":["remote"],"contracts":["b2b"],"polish":"none","english":"b2","max_hours_per_week":20}"""
     private val token = "123456789-token-secret._~+/=AZaz"
     private val required =
         mapOf(
             "DATABASE_URL" to url,
             "DATABASE_USER" to "me",
             "DATABASE_PASSWORD" to "secret",
-            "CRITERIA" to criteria,
             "ACCESS_TOKEN" to token,
         )
 
@@ -41,18 +38,6 @@ class ServerConfigTest {
     fun wrongPortStopsTheStart() {
         for (port in listOf("abc", "0", "65536", "-1", "80.5")) {
             assertRejected("PORT must be a number from 1 to 65535", required + ("PORT" to port))
-        }
-    }
-
-    @Test
-    fun wrongCriteriaStopTheStart() {
-        assertEquals(20.0, ServerConfig.from(required).criteria.maxHoursPerWeek)
-        val typo = criteria.replace("max_hours_per_week", "max_hours")
-        for (value in listOf("remote", "{}", criteria.replace("b2b", "b2c"), typo)) {
-            assertRejected(
-                "CRITERIA must be JSON like in evals/synthetic/criteria.json",
-                required + ("CRITERIA" to value),
-            )
         }
     }
 

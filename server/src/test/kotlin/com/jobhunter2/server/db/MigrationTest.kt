@@ -1,0 +1,84 @@
+package com.jobhunter2.server.db
+
+import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.server.DatabaseConfig
+import kotlinx.coroutines.runBlocking
+import org.flywaydb.core.Flyway
+import java.math.BigDecimal
+import java.sql.DriverManager
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** An update of the server must keep what the old version saved. */
+class MigrationTest {
+    @Test
+    fun v6_savedVacanciesBecomeApplicationsAndTheirCriteriaBecomeTheProfile() {
+        val config = emptyDatabase("from_v5")
+        migrateTo("5", config)
+        val vacancy = "0197a3c2-0000-7000-8000-000000000001"
+        execute(
+            config,
+            """
+            insert into vacancies (id, text, status, created_at, analyzed_at)
+                values ('$vacancy', 'text', 'done', '2026-12-01T10:00:00Z', '2026-12-01T10:00:05Z');
+            insert into llm_runs (id, model, prompt_version, calls, input_tokens, output_tokens, cost_usd, duration_ms)
+                values ('$vacancy', 'm', 'p', 1, 1, 1, 0.01, 1);
+            insert into facts (vacancy_id, llm_run_id, facts) values ('$vacancy', '$vacancy', '{}');
+            insert into verdicts (vacancy_id, verdict, stop_factors, questions, criteria) values ('$vacancy', 'fit', '[]', '[]',
+                '{"work_modes":["remote"],"contracts":["b2b"],"polish":"none","english":"b2","max_hours_per_week":null}');
+            """,
+        )
+        Database(config).use { database ->
+            database.migrate()
+            runBlocking {
+                val row = ApplicationStore(database).all().single()
+                assertEquals(vacancy to Verdict.FIT, row.id to row.vacancy.verdict)
+                assertEquals(ApplicationStatus.DECIDING, row.application.status)
+                assertEquals("2026-12-01T10:00:00Z", row.application.statusChangedAt.toString())
+                assertEquals(
+                    setOf("REMOTE"),
+                    ProfileStore(database)
+                        .find()
+                        ?.criteria
+                        ?.workModes
+                        ?.map { it.name }
+                        ?.toSet(),
+                )
+                // The rules of this server do the rest at its start.
+                assertEquals(1, VacancyStore(database, BigDecimal.ONE).recalculate())
+            }
+        }
+    }
+
+    @Test
+    fun v6_emptyDatabaseHasNoProfile() {
+        val config = emptyDatabase("from_nothing")
+        Database(config).use { database ->
+            database.migrate()
+            runBlocking { assertNull(ProfileStore(database).find()) }
+        }
+    }
+
+    private fun emptyDatabase(name: String): DatabaseConfig {
+        execute(TestDatabase.config, "create database $name")
+        return with(
+            TestDatabase.config,
+        ) { DatabaseConfig(url.replace(Regex("/[^/?]+(?=\\?|$)"), "/$name"), user, password) }
+    }
+
+    private fun migrateTo(version: String, config: DatabaseConfig) {
+        Flyway
+            .configure()
+            .dataSource(config.url, config.user, config.password)
+            .target(version)
+            .load()
+            .migrate()
+    }
+
+    private fun execute(config: DatabaseConfig, sql: String) =
+        DriverManager.getConnection(config.url, config.user, config.password).use { connection ->
+            connection.createStatement().use { it.execute(sql) }
+        }
+}

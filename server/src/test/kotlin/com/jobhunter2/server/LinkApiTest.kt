@@ -61,7 +61,7 @@ class LinkApiTest : VacancyApiCase() {
         val gate = CompletableDeferred<Unit>()
         server({ fit }, { page.also { gate.await() } }) {
             val id = send(link)
-            assertEquals(setOf("id", "status", "source_url"), fieldsOf(id))
+            assertEquals(setOf("id", "status", "source_url", "application"), fieldsOf(id))
             gate.complete(Unit)
             assertEquals(Verdict.FIT, result(id).verdict)
         }
@@ -80,7 +80,7 @@ class LinkApiTest : VacancyApiCase() {
             val id = send(link)
             val refused = result(id)
             assertEquals(VacancyStatus.PAGE_UNAVAILABLE to PageProblem.BLOCKED, refused.status to refused.reason)
-            assertEquals(setOf("id", "status", "reason", "source_url", "analyzed_at"), fieldsOf(id))
+            assertEquals(setOf("id", "status", "reason", "source_url", "analyzed_at", "application"), fieldsOf(id))
             assertEquals("jobs.example.com 0 80 blocked", pageJournal(id))
             assertEquals(0, texts.size)
 

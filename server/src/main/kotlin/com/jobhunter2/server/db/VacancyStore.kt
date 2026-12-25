@@ -1,28 +1,24 @@
 package com.jobhunter2.server.db
 
 import com.jobhunter2.analysis.Analysis
-import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.analysis.Facts
+import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.analysis.wireName
+import com.jobhunter2.api.Application
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.pages.linkKey
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.decodeFromJsonElement
+import com.jobhunter2.rules.evaluate
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.sql.Connection
-import java.sql.PreparedStatement
 import java.sql.ResultSet
-import java.time.OffsetDateTime
 import java.util.UUID
 import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 
 /** One text of one vacancy. A new text of the same vacancy has the next [revision] (ADR-011). */
 data class AnalysisTask(
@@ -38,9 +34,6 @@ data class TaskInput(
     val attempt: Int,
 )
 
-/** Checks of the limit wait for each other on this lock. Any number that no other lock uses. */
-internal const val LIMIT_LOCK = 1L
-
 /** A new analysis does not fit into the money for today (FR-20). Nothing is saved. */
 class LimitReachedException : Exception()
 
@@ -50,7 +43,7 @@ data class LinkTask(
     val isReady: Boolean,
 )
 
-/** [title], [company], [facts] and [analysis] are there only for [VacancyStatus.DONE]. */
+/** [title], [company], [facts] and [analysis] are there only for [VacancyStatus.DONE]. Without criteria there is no [analysis]. */
 data class StoredVacancy(
     val id: UUID,
     val text: String?,
@@ -62,12 +55,14 @@ data class StoredVacancy(
     val company: String?,
     val facts: Facts?,
     val analysis: Analysis?,
+    val application: Application,
 )
 
 /** Reads and writes vacancies, their facts and verdicts, and the journal of analyses. */
 class VacancyStore(
     private val database: Database,
     private val dailyLimitUsd: BigDecimal,
+    private val rules: Rules = ::evaluate,
 ) {
     /** A known [key] returns the vacancy that it created and changes nothing (spec 002, AC-18). */
     suspend fun create(text: String, sourceUrl: String? = null, key: UUID? = null): AnalysisTask =
@@ -169,7 +164,7 @@ class VacancyStore(
      * The lock lives until the end of the transaction. Without it, two requests at once would not see each other.
      */
     private fun Connection.checkLimit() {
-        query("select pg_advisory_xact_lock(?)", LIMIT_LOCK) {}
+        Lock.LIMIT.take(this)
         val (spent, running) =
             queryOne(
                 """
@@ -191,7 +186,7 @@ class VacancyStore(
             connection.queryOne(
                 """
                 select v.id, v.text, v.source_url, v.status, v.reason, v.analyzed_at,
-                       f.title, f.company, f.facts, r.verdict, r.stop_factors, r.questions
+                       f.title, f.company, f.facts, r.verdict, r.stop_factors, r.questions, $APPLICATION_COLUMNS
                 from vacancies v
                 left join facts f on f.vacancy_id = v.id
                 left join verdicts r on r.vacancy_id = v.id
@@ -245,9 +240,13 @@ class VacancyStore(
         }
     }
 
-    /** For a replaced text only the journal gets a row (AC-35). */
-    suspend fun saveDone(task: AnalysisTask, result: Extraction.Done, analysis: Analysis, criteria: Criteria) {
+    /**
+     * The verdict is made for the criteria of this moment, and new criteria wait until it is saved (spec 004, FR-8).
+     * For a replaced text or a deleted vacancy only the journal gets a row (AC-35).
+     */
+    suspend fun saveDone(task: AnalysisTask, result: Extraction.Done) {
         database.transaction { connection ->
+            Lock.PROFILE.share(connection)
             val run = connection.addToJournal(task.id, result.record)
             if (!connection.finish(task, VacancyStatus.DONE)) return@transaction
             connection.update(
@@ -256,19 +255,9 @@ class VacancyStore(
                 run,
                 result.title,
                 result.company,
-                json.encodeToString(result.facts),
+                dbJson.encodeToString(result.facts),
             )
-            connection.update(
-                """
-                insert into verdicts (vacancy_id, verdict, stop_factors, questions, criteria)
-                values (?, ?, ?::jsonb, ?::jsonb, ?::jsonb)
-                """,
-                task.id,
-                analysis.verdict.wireName,
-                json.encodeToString(analysis.stopFactors),
-                json.encodeToString(analysis.questions),
-                json.encodeToString(criteria),
-            )
+            connection.readCriteria()?.let { connection.saveVerdict(task.id, rules(result.facts, it), it) }
         }
     }
 
@@ -286,52 +275,20 @@ class VacancyStore(
     }
 
     /**
-     * Computes every verdict again from the saved facts, without the LLM (FR-14, ADR-012).
-     * Returns how many rows were out of date. The other rows are not touched.
+     * Brings saved verdicts in line with the rules of this server (ADR-012). Returns how many rows were out of date.
+     * Without criteria there is nothing to compute.
      */
-    suspend fun recalculate(criteria: Criteria, evaluate: (Facts) -> Analysis): Int =
+    suspend fun recalculate(): Int =
         database.transaction { connection ->
-            val saved =
-                connection.query("select vacancy_id, facts from facts") {
-                    it.getObject("vacancy_id", UUID::class.java) to it.getString("facts")
-                }
-            saved.count { (id, text) ->
-                val facts = readFacts(id, text) ?: return@count false
-                connection.updateVerdict(id, evaluate(facts), criteria)
-            }
+            Lock.PROFILE.take(connection)
+            connection.readCriteria()?.let { connection.recalculate(it, rules).outOfDate } ?: 0
         }
 
-    /** Null for facts that this version of the server does not understand. One such row must not stop the server. */
-    private fun readFacts(id: UUID, text: String): Facts? =
-        try {
-            json.decodeFromString(text)
-        } catch (e: IllegalArgumentException) {
-            // The message quotes the vacancy, so it stays out of the log (FR-16).
-            log.error("Facts of the vacancy {} cannot be read: {}", id, e.javaClass.name)
-            null
-        }
+    /** The user can delete the vacancy during its analysis. When it is still there, it stays until the end of the transaction. */
+    private fun Connection.hold(id: UUID): UUID? =
+        queryOne("select id from vacancies where id = ? for update", id) { it.getUuid("id") }
 
-    private fun Connection.updateVerdict(id: UUID, analysis: Analysis, criteria: Criteria): Boolean {
-        val new =
-            arrayOf(
-                analysis.verdict.wireName,
-                json.encodeToString(analysis.stopFactors),
-                json.encodeToString(analysis.questions),
-                json.encodeToString(criteria),
-            )
-        return update(
-            """
-            update verdicts
-            set verdict = ?, stop_factors = ?::jsonb, questions = ?::jsonb, criteria = ?::jsonb, computed_at = now()
-            where vacancy_id = ?
-              and (verdict, stop_factors, questions, criteria) is distinct from (?, ?::jsonb, ?::jsonb, ?::jsonb)
-            """,
-            *new,
-            id,
-            *new,
-        ) == 1
-    }
-
+    /** The money is spent even when the vacancy is deleted (spec 003, AC-24). */
     private fun Connection.addToJournal(id: UUID, record: LlmRecord): UUID =
         queryOne(
             """
@@ -340,7 +297,7 @@ class VacancyStore(
             values (?, ?, ?, ?, ?, ?, ?, ?, ?)
             returning id
             """,
-            id,
+            hold(id),
             record.model,
             record.promptVersion,
             record.calls,
@@ -349,17 +306,20 @@ class VacancyStore(
             record.costUsd.toBigDecimal(),
             record.durationMs,
             record.error?.wireName,
-        ) { it.getObject("id", UUID::class.java) }!!
+        ) { it.getUuid("id") }!!
 
-    private fun Connection.addToJournal(id: UUID, page: LoadedPage, problem: PageProblem?) =
+    /** No row for a deleted vacancy: nobody needs the name of the site any more. */
+    private fun Connection.addToJournal(id: UUID, page: LoadedPage, problem: PageProblem?) {
+        val vacancy = hold(id) ?: return
         update(
             "insert into page_loads (vacancy_id, site, size_bytes, duration_ms, reason) values (?, ?, ?, ?, ?)",
-            id,
+            vacancy,
             page.site,
             page.sizeBytes,
             page.durationMs,
             problem?.wireName,
         )
+    }
 
     /** Returns false when the result is out of date: the text was replaced or somebody has finished the same task. */
     private fun Connection.finish(task: AnalysisTask, status: VacancyStatus, reason: PageProblem? = null): Boolean =
@@ -374,27 +334,28 @@ class VacancyStore(
             task.revision,
         ) == 1
 
-    private fun readTask(row: ResultSet) = AnalysisTask(row.getObject("id", UUID::class.java), row.getInt("revision"))
+    private fun readTask(row: ResultSet) = AnalysisTask(row.getUuid("id"), row.getInt("revision"))
 
     private fun readVacancy(row: ResultSet) =
         StoredVacancy(
-            id = row.getObject("id", UUID::class.java),
+            id = row.getUuid("id"),
             text = row.getString("text"),
             sourceUrl = row.getString("source_url"),
-            status = readEnum(row.getString("status")),
-            reason = row.getString("reason")?.let { readEnum<PageProblem>(it) },
-            analyzedAt = row.getObject("analyzed_at", OffsetDateTime::class.java)?.toInstant()?.toKotlinInstant(),
+            status = row.getEnum("status")!!,
+            reason = row.getEnum("reason"),
+            analyzedAt = row.getInstant("analyzed_at"),
             title = row.getString("title"),
             company = row.getString("company"),
-            facts = row.getString("facts")?.let { json.decodeFromString<Facts>(it) },
+            facts = row.getString("facts")?.let { dbJson.decodeFromString<Facts>(it) },
             analysis =
-                row.getString("verdict")?.let { verdict ->
+                row.getEnum<Verdict>("verdict")?.let { verdict ->
                     Analysis(
-                        verdict = readEnum(verdict),
-                        stopFactors = json.decodeFromString(row.getString("stop_factors")),
-                        questions = json.decodeFromString(row.getString("questions")),
+                        verdict = verdict,
+                        stopFactors = dbJson.decodeFromString(row.getString("stop_factors")),
+                        questions = dbJson.decodeFromString(row.getString("questions")),
                     )
                 },
+            application = readApplication(row),
         )
 
     private companion object {
@@ -402,31 +363,5 @@ class VacancyStore(
 
         /** The average price of one analysis (NFR-2). Stands for a price that is not known yet. */
         val EXPECTED_COST_USD = BigDecimal("0.02")
-
-        /** Defaults are written too: a query by hand then sees `not_stated` instead of nothing. */
-        val json =
-            Json {
-                encodeDefaults = true
-                ignoreUnknownKeys = true
-            }
-
-        /** The opposite of [wireName]. */
-        inline fun <reified T : Enum<T>> readEnum(name: String): T = json.decodeFromJsonElement(JsonPrimitive(name))
     }
 }
-
-private fun Connection.prepare(sql: String, parameters: Array<out Any?>): PreparedStatement =
-    prepareStatement(sql.trimIndent()).apply {
-        parameters.forEachIndexed { index, value -> setObject(index + 1, value) }
-    }
-
-private fun Connection.update(sql: String, vararg parameters: Any?): Int =
-    prepare(sql, parameters).use { it.executeUpdate() }
-
-private fun <T> Connection.query(sql: String, vararg parameters: Any?, read: (ResultSet) -> T): List<T> =
-    prepare(sql, parameters).use { statement ->
-        statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
-    }
-
-private fun <T> Connection.queryOne(sql: String, vararg parameters: Any?, read: (ResultSet) -> T): T? =
-    query(sql, *parameters, read = read).firstOrNull()

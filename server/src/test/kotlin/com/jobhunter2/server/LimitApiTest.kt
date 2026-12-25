@@ -8,7 +8,7 @@ import com.jobhunter2.api.VacancyText
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FailureReason
 import com.jobhunter2.pages.LoadedPage
-import com.jobhunter2.server.db.LIMIT_LOCK
+import com.jobhunter2.server.db.Lock
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
 import io.ktor.client.request.post
@@ -43,7 +43,7 @@ class LimitApiTest : VacancyApiCase() {
 
     /** The limit counts the whole database, so every test begins with an empty one. */
     @BeforeTest
-    fun clean() = runBlocking { change("truncate vacancies, llm_runs, facts, verdicts, page_loads") }
+    fun clean() = runBlocking { change("truncate vacancies, llm_runs, facts, verdicts, page_loads, status_changes") }
 
     @Test
     fun ac38_strangerSpendsNothing() =
@@ -115,7 +115,7 @@ class LimitApiTest : VacancyApiCase() {
                 launch {
                     TestDatabase.database.transaction {
                         it.createStatement().execute(
-                            "insert into vacancies (text) values ('text'); select pg_advisory_xact_lock($LIMIT_LOCK)",
+                            "insert into vacancies (text) values ('text'); select pg_advisory_xact_lock(${Lock.LIMIT.number})",
                         )
                         written.complete(Unit)
                         finish.await()

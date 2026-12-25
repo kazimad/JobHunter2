@@ -198,8 +198,8 @@
   - The server remembers the revisions it works on, so a repeated request does not start a second analysis.
   - At most four analyses go to the LLM at the same time, the rest wait.
   - An unexpected exception gives `failed`, so no vacancy waits forever. Three interrupted attempts give it too (ADR-015).
-- **The user's criteria** come from the variable `CRITERIA` until the profile appears (T23). The verdict is stored with the criteria
-  it was computed with.
+- **The user's criteria** come from the variable `CRITERIA` until the profile appears (T23, ADR-020). The verdict is stored with the
+  criteria it was computed with.
 - **Size of a request:** 256 KB. It is enough for 20,000 characters in any JSON encoding. A larger body is `text_too_long` and is not
   read to the end.
 - **Consequences:**
@@ -343,3 +343,27 @@
   to check the token (`GET /profile` comes with T23 anyway).
 - **Consequences:** until T23 the server has no `/profile`, and the check relies on its `404`. A move to iOS would take the client out of
   `:androidApp`. The key is lost when the process dies before the answer: the queue of T26 will keep it.
+
+## ADR-020: The profile is in the database, an application is a part of its vacancy
+- **Status:** accepted 2026-12-25 (T23). ADR-019 is the deployment (T21). Replaces the variable `CRITERIA` of ADR-011 and the restart
+  after new criteria of ADR-012.
+- **Context:** the person changes the criteria in the app and expects new verdicts at once (spec 004, FR-5 to FR-8). An analysis can end
+  at the same moment. A vacancy without an application cannot exist (spec 003).
+- **Decision:**
+  - The status, the date of the next step and the note are columns of `vacancies`, so one `id` serves both. Every change of the status
+    also adds a row to `status_changes`, for the metrics of T31.
+  - The table `profile` has one row until sign-in appears (T33). The migration takes the criteria from the newest saved verdict.
+  - `PUT /profile` saves the criteria and all new verdicts in one transaction. The rules compute them from the saved facts, without
+    the LLM. 500 vacancies must take less than 2 seconds, a test checks it.
+  - A finished analysis reads the criteria in the transaction that saves its verdict. An advisory lock keeps it apart from
+    `PUT /profile`: analyses share the lock, the profile takes it alone. A lock on the row would not work for the very first criteria.
+  - Without criteria an analysis has facts and no verdict.
+  - The server removes contacts from the CV with regular expressions before it saves the text, and says which kinds it removed. The
+    text with contacts is in no table and in no log.
+  - A deletion during an analysis wins: the result is dropped, only the price stays in `llm_runs`.
+  - In a `PATCH` an absent field and `null` are different. The type `Change` in `:shared` keeps this difference in both directions.
+- **Rejected:** a separate table for applications (a second `id` for the same thing); an LLM that cleans the CV (it would have to read
+  the contacts first); cleaning on the phone (ADR-008); recalculation in the background (the app would show old verdicts for a while).
+- **Consequences:** the cleaning is a guess. It keeps a bare domain, because it can be the name of a company, so the person checks the
+  text (FR-15). A deleted analysis that still runs is not counted as running, so at most four of them, about $0.08, can pass the daily
+  limit.

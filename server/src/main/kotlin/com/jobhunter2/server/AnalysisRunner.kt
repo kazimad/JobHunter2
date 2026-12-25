@@ -1,12 +1,10 @@
 package com.jobhunter2.server
 
-import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.extraction.checkPageText
 import com.jobhunter2.pages.LoadedPage
-import com.jobhunter2.rules.evaluate
 import com.jobhunter2.server.db.AnalysisTask
 import com.jobhunter2.server.db.VacancyStore
 import kotlinx.coroutines.CancellationException
@@ -24,7 +22,6 @@ import java.util.concurrent.ConcurrentHashMap
 /** Loads pages and analyses vacancies in the background (ADR-011, ADR-013). The state is in the database, so a restart loses nothing. */
 class AnalysisRunner(
     private val store: VacancyStore,
-    private val criteria: Criteria,
     private val loadPage: suspend (link: String) -> LoadedPage,
     private val extract: suspend (text: String) -> Extraction,
 ) : AutoCloseable {
@@ -44,12 +41,6 @@ class AnalysisRunner(
                 active.remove(task)
             }
         }
-    }
-
-    /** Brings saved verdicts in line with the criteria and the rules of this server (ADR-012). The LLM is not called. */
-    suspend fun recalculate() {
-        val updated = store.recalculate(criteria) { evaluate(it, criteria) }
-        log.info("Verdicts computed again, {} were out of date", updated)
     }
 
     /** Takes the analyses that the last stop of the server interrupted. */
@@ -99,8 +90,7 @@ class AnalysisRunner(
     private suspend fun save(task: AnalysisTask, result: Extraction) =
         when (result) {
             is Extraction.Done -> {
-                val analysis = evaluate(result.facts, criteria)
-                store.saveDone(task, result, analysis, criteria)
+                store.saveDone(task, result)
                 log(task, VacancyStatus.DONE, result.record)
             }
 

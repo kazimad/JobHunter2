@@ -24,10 +24,10 @@ import io.ktor.server.routing.route
 import java.util.UUID
 
 /** Enough for 20,000 characters in any JSON encoding. */
-private const val MAX_BODY_BYTES = 256 * 1024L
+internal const val MAX_BODY_BYTES = 256 * 1024L
 const val IDEMPOTENCY_KEY = "Idempotency-Key"
 
-/** Specs 001 and 002, section 6. */
+/** Specs 001 and 002, section 6. `DELETE` is in [applications]. */
 fun Route.vacancies(store: VacancyStore, runner: AnalysisRunner) =
     route("/vacancies") {
         install(RequestBodyLimit) { bodyLimit { MAX_BODY_BYTES } }
@@ -79,7 +79,7 @@ private fun TextError.toException(): ApiException =
 /** PostgreSQL cannot keep the zero character and half of a surrogate pair. Both can come in JSON as `\u0000` and `\ud83d`. */
 internal fun String.storable(): String = replace('\u0000', ' ').encodeToByteArray().decodeToString()
 
-private fun ApplicationCall.vacancyId(): UUID = parameters["id"]?.toUuid() ?: throw ApiException(ErrorCode.NOT_FOUND)
+internal fun ApplicationCall.vacancyId(): UUID = parameters["id"]?.toUuid() ?: throw ApiException(ErrorCode.NOT_FOUND)
 
 private fun String.toUuid(): UUID? =
     try {
@@ -102,4 +102,5 @@ private fun StoredVacancy.toApi() =
         text = text,
         sourceUrl = sourceUrl,
         analyzedAt = analyzedAt,
+        application = application,
     )

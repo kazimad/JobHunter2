@@ -1,7 +1,5 @@
 package com.jobhunter2.server
 
-import com.jobhunter2.analysis.Criteria
-import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 
 /** All settings come from environment variables. A wrong value stops the start: it is better than a server that half works. */
@@ -12,8 +10,6 @@ data class ServerConfig(
     val accessToken: AccessToken,
     /** What all analyses of one UTC day may cost (FR-20). Zero stops them. */
     val dailyLimitUsd: BigDecimal,
-    /** One user has one set of criteria until the profile appears (T23). */
-    val criteria: Criteria,
 ) {
     companion object {
         /** Only this computer can connect by default. In Docker set `HOST=0.0.0.0`. */
@@ -40,7 +36,6 @@ data class ServerConfig(
                     ),
                 accessToken = readToken(required("ACCESS_TOKEN")),
                 dailyLimitUsd = settings["DAILY_LIMIT_USD"]?.let(::readLimit) ?: DEFAULT_DAILY_LIMIT_USD,
-                criteria = readCriteria(required("CRITERIA")),
             )
         }
 
@@ -58,14 +53,6 @@ data class ServerConfig(
         private fun readLimit(value: String): BigDecimal =
             value.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }
                 ?: throw ConfigException("DAILY_LIMIT_USD", "a number of dollars, 0 or more")
-
-        /** An unknown key is an error too: a typo in a name would silently switch a criterion off. */
-        private fun readCriteria(value: String): Criteria =
-            try {
-                Json.decodeFromString(value)
-            } catch (_: IllegalArgumentException) {
-                throw ConfigException("CRITERIA", "JSON like in evals/synthetic/criteria.json")
-            }
     }
 }
 

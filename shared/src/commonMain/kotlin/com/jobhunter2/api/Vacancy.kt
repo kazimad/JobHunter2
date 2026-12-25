@@ -37,4 +37,6 @@ data class Vacancy(
     val reason: PageProblem? = null,
     @SerialName("source_url") val sourceUrl: String? = null,
     @SerialName("analyzed_at") val analyzedAt: Instant? = null,
+    /** Null only in an answer of a server older than T23. */
+    val application: Application? = null,
 )

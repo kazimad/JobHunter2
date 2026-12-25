@@ -4,7 +4,9 @@ import com.jobhunter2.extraction.ClaudeClient
 import com.jobhunter2.extraction.ClaudeModel
 import com.jobhunter2.extraction.FactExtractor
 import com.jobhunter2.pages.PageLoader
+import com.jobhunter2.server.db.ApplicationStore
 import com.jobhunter2.server.db.Database
+import com.jobhunter2.server.db.ProfileStore
 import com.jobhunter2.server.db.VacancyStore
 import com.zaxxer.hikari.pool.HikariPool.PoolInitializationException
 import io.ktor.server.application.ApplicationStopped
@@ -12,7 +14,10 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.runBlocking
+import org.slf4j.LoggerFactory
 import kotlin.system.exitProcess
+
+private val log = LoggerFactory.getLogger("com.jobhunter2.server.Main")
 
 fun main() {
     val config =
@@ -32,18 +37,24 @@ fun main() {
     database.migrate()
 
     val store = VacancyStore(database, config.dailyLimitUsd)
+    val applications = ApplicationStore(database)
+    val profiles = ProfileStore(database)
     val claude = ClaudeClient.fromEnv(ClaudeModel.SONNET)
     val pages = PageLoader()
-    val runner = AnalysisRunner(store, config.criteria, pages::load, FactExtractor(claude)::extract)
+    val runner = AnalysisRunner(store, pages::load, FactExtractor(claude)::extract)
 
     runBlocking {
-        // Before the first request: nobody should see a verdict for old criteria.
-        runner.recalculate()
+        // Before the first request: nobody should see a verdict of old rules.
+        log.info("Verdicts computed again, {} were out of date", store.recalculate())
         runner.resume()
     }
     embeddedServer(Netty, port = config.port, host = config.host) {
         api(config.accessToken, isReady = database::isReady)
-        routing { vacancies(store, runner) }
+        routing {
+            vacancies(store, runner)
+            applications(applications)
+            profile(profiles)
+        }
         monitor.subscribe(ApplicationStopped) {
             runner.close()
             pages.close()

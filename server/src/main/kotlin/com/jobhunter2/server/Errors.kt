@@ -55,7 +55,7 @@ fun Application.installErrors() {
                 is CancellationException -> throw error
                 is ApiException -> call.respondError(error.code)
                 is LimitReachedException -> call.respondError(ErrorCode.LIMIT_REACHED)
-                // Only a vacancy text can be that large.
+                // Only a text can be that large: a vacancy or a CV.
                 is PayloadTooLargeException -> call.respondError(ErrorCode.TEXT_TOO_LONG)
                 is BadRequestException -> call.respondError(ErrorCode.BAD_REQUEST)
                 is NotFoundException -> call.respondError(ErrorCode.NOT_FOUND)
