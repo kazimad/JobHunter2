@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,20 +34,7 @@ fun EmptyState(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(72.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
+        BigIcon(icon, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
             text = text,
@@ -55,4 +43,30 @@ fun EmptyState(
         )
         action()
     }
+}
+
+/** One thing that happened, in words. The colour only helps (spec 003, NFR-3). */
+@Composable
+fun Message(
+    @DrawableRes icon: Int,
+    title: String,
+    text: String,
+    background: Color,
+    tint: Color,
+) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    BigIcon(icon, background, tint)
+    StatusText(title)
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+}
+
+@Composable
+private fun BigIcon(
+    @DrawableRes icon: Int,
+    background: Color,
+    tint: Color,
+) = Box(
+    modifier = Modifier.size(72.dp).background(background, MaterialTheme.shapes.large),
+    contentAlignment = Alignment.Center,
+) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(36.dp), tint = tint)
 }

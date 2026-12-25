@@ -4,22 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -33,17 +26,9 @@ import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.ErrorText
 import com.jobhunter2.app.ui.PrimaryButton
+import com.jobhunter2.app.ui.VacancyTextField
+import com.jobhunter2.app.ui.VacancyTextSaver
 import kotlinx.coroutines.flow.drop
-
-/** Android kills an app that saves about a megabyte. A longer text is not a vacancy, so it is not worth saving. */
-private const val SAVED_TEXT_LENGTH = 100_000
-
-/** The text survives a rotation and the death of the process. The undo history does not: it would double the size. */
-internal val VacancyTextSaver =
-    Saver<TextFieldState, String>(
-        save = { field -> field.text.toString().takeIf { it.length <= SAVED_TEXT_LENGTH } },
-        restore = { TextFieldState(it) },
-    )
 
 @Composable
 fun PasteScreen(viewModel: PasteViewModel, onBack: () -> Unit, onSaved: (key: String) -> Unit) {
@@ -77,22 +62,12 @@ private fun PasteForm(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        OutlinedTextField(
-            state = field,
-            modifier = Modifier.fillMaxWidth(),
+        VacancyTextField(
+            field = field,
+            label = stringResource(R.string.paste_label),
+            hint = stringResource(R.string.paste_hint, VACANCY_TEXT_LENGTH.first, VACANCY_TEXT_LENGTH.last),
             // The text that is saved must stay the text on the screen.
             readOnly = state.isSaving,
-            label = { Text(stringResource(R.string.paste_label)) },
-            supportingText = {
-                Text(stringResource(R.string.paste_hint, VACANCY_TEXT_LENGTH.first, VACANCY_TEXT_LENGTH.last))
-            },
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = 10),
-            shape = MaterialTheme.shapes.small,
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
         )
         state.problem?.let { ErrorText(stringResource(it.text)) }
         PrimaryButton(
@@ -106,7 +81,7 @@ private fun PasteForm(
             isBusy = state.isSaving,
         )
         // The corrected vacancy is still in the list of the unsent ones.
-        if (draft.isNotEmpty()) DeleteButton(onDelete = { onIntent(PasteIntent.Delete) })
+        if (draft.isNotEmpty()) DeleteButton(R.string.delete_unsent_text, onDelete = { onIntent(PasteIntent.Delete) })
     }
 }
 

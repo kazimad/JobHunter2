@@ -109,9 +109,10 @@ another `HOST` the server asks for your own.
 
 ## Run the app
 
-Share a vacancy from a browser and choose JobHunter, or paste a link or a text in the app. The app shows the title, the company and the
-verdict. Without a network the vacancy waits on the phone and goes on its own later. The full analysis comes with T27, the list of sent
-vacancies with T29.
+Share a vacancy from a browser and choose JobHunter, or paste a link or a text in the app. The app shows the verdict, the dealbreakers
+with quotes from the text, the questions for the recruiter and all the facts. Without a network the vacancy waits on the phone and goes on
+its own later. The form for the criteria comes with T28, the list of sent vacancies with T29. Until then set the criteria with
+`PUT /profile`, without them there is no verdict.
 
 Run the server first. With a phone or an emulator connected:
 

@@ -1,5 +1,6 @@
 package com.jobhunter2.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -42,4 +44,24 @@ fun PrimaryButton(
         }
         Text(text)
     }
+}
+
+/** An action next to the main one. */
+@Composable
+fun SecondaryButton(
+    text: String,
+    @DrawableRes icon: Int?,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) = FilledTonalButton(
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    enabled = enabled,
+    shape = MaterialTheme.shapes.small,
+) {
+    if (icon != null) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+    }
+    Text(text)
 }

@@ -421,3 +421,24 @@
   - Every app on the phone can send a text to `ShareActivity`, this is how "Share" works. The daily limit (ADR-015) caps the price.
   - A change of the table needs a migration. The schema of each version is in `androidApp/schemas/`.
   - A vacancy that went without the person is not visible in the app before the list of T29.
+
+## ADR-022: The analysis screen shows what the server sent and asks again when it opens
+- **Status:** accepted 2026-12-25 (T27)
+- **Context:** the server decides everything about a vacancy (ADR-008). The screen has to show eight facts, a verdict and every kind of
+  failure in two languages, and the questions for the recruiter in English on any phone (spec 003, FR-3…FR-10). A verdict can change
+  after the analysis, because the person changed the criteria.
+- **Decision:**
+  - The server sends codes, the app has the words for them in its string resources. One class, `FactWords`, turns facts, criteria and
+    questions into text. The English copy of the questions comes from the same table through a `Context` in English.
+  - Dates and numbers follow the language of the words, not of the system. A string resource named `language` says which one it is.
+  - The screen asks the server each time it becomes visible. A ready analysis stays when the server does not answer.
+  - Another text for a saved vacancy is not queued like a new one (ADR-021): it stays in the field. When the answer is lost, the app asks
+    for the status before it says that nothing has happened.
+  - A status or a field that this version does not know means "update the app". An unknown value of a criterion is shown as it came.
+- **Rejected:** words from the server (every new language would need a release of the server, and the app could not check them); a queue for
+  replaced texts (two texts of one vacancy could race, and the person looks at the screen anyway); a refresh by hand only (an old verdict
+  looks like a new one).
+- **Consequences:**
+  - A new value of a fact needs a release of the app before the server may send it.
+  - The app bundle is not split by language, so all words are on every phone.
+  - Without a network the screen is empty after the death of the process. The cache comes with T29.

@@ -72,6 +72,34 @@ class JobHunterApiTest {
         }
 
     @Test
+    fun `another text goes to the same vacancy`() =
+        runTest {
+            val server = FakeServer { json("""{"id":"v1"}""", HttpStatusCode.Accepted) }
+            assertEquals(ApiResult.Ok(VacancyId("v1")), server.api().replaceText("v1", "Look \"here\""))
+            val request = server.requests.single()
+            assertEquals("PUT /vacancies/v1/text", "${request.method.value} ${request.url.encodedPath}")
+            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+            assertEquals("""{"text":"Look \"here\""}""", request.body.toByteArray().decodeToString())
+        }
+
+    @Test
+    fun `an empty answer means that the vacancy is deleted`() =
+        runTest {
+            val server = FakeServer { respond("", HttpStatusCode.NoContent) }
+            assertNull(server.api().deleteVacancy("v1"))
+            val request = server.requests.single()
+            assertEquals("DELETE /vacancies/v1", "${request.method.value} ${request.url.encodedPath}")
+
+            server.answer = { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
+            assertEquals(ApiFailure.WrongToken, server.api().deleteVacancy("v1"))
+            // A page of a hotel network is not an answer of the server.
+            server.answer = { respond("<html>", HttpStatusCode.OK) }
+            assertEquals(ApiFailure.ServerSilent, server.api().deleteVacancy("v1"))
+            assertEquals(ApiFailure.NotConnected, server.api(FakeTokenStore(null)).deleteVacancy("v1"))
+            assertEquals(3, server.requests.size)
+        }
+
+    @Test
     fun `error codes become failures`() =
         runTest {
             val expected =

@@ -62,7 +62,7 @@ class AppSmokeTest {
         rule.onNodeWithText(LINK).assertIsDisplayed().performClick()
         waitFor(R.string.failure_not_connected)
         rule.onNodeWithText(text(R.string.delete)).performScrollTo().performClick()
-        rule.onNodeWithText(text(R.string.delete_unsent_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.delete_title)).assertIsDisplayed()
         rule.onAllNodesWithText(text(R.string.delete)).onLast().performClick()
         waitFor(R.string.applications_empty_title)
     }

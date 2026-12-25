@@ -91,7 +91,7 @@ private fun SendingContent(
                 else -> Unit
             }
             if (status != OutgoingStatus.NEW && status != OutgoingStatus.SENT) {
-                DeleteButton(onDelete = { onIntent(SendingIntent.Delete) })
+                DeleteButton(R.string.delete_unsent_text, onDelete = { onIntent(SendingIntent.Delete) })
             }
         }
     }

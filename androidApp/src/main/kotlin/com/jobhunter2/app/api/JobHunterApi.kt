@@ -31,7 +31,7 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * The API of the server (section 6 of the specs 001 and 002). It never throws because of the network or the server.
+ * The API of the server (section 6 of the specs 001, 002 and 003). It never throws because of the network or the server.
  * There is no log here on purpose: requests carry the token and texts of vacancies.
  */
 class JobHunterApi(
@@ -67,10 +67,23 @@ class JobHunterApi(
     suspend fun createVacancy(text: String, key: UUID): ApiResult<VacancyId> =
         call(HttpMethod.Post, "vacancies") {
             header("Idempotency-Key", key.toString())
-            setBody(TextContent(json.encodeToString(VacancyText(text)), ContentType.Application.Json))
+            setBody(text)
         }
 
     suspend fun vacancy(id: String): ApiResult<Vacancy> = call(HttpMethod.Get, "vacancies", id)
+
+    /** Starts a new analysis of the same vacancy (002, FR-15). The same text during its analysis changes nothing. */
+    suspend fun replaceText(id: String, text: String): ApiResult<VacancyId> =
+        call(HttpMethod.Put, "vacancies", id, "text") { setBody(text) }
+
+    /** Null means that the server does not have the vacancy any more. */
+    suspend fun deleteVacancy(id: String): ApiFailure? {
+        val token = tokens.token.first() ?: return ApiFailure.NotConnected
+        return send(token, HttpMethod.Delete, "vacancies", id) { }.failure
+    }
+
+    private fun HttpRequestBuilder.setBody(text: String) =
+        setBody(TextContent(json.encodeToString(VacancyText(text)), ContentType.Application.Json))
 
     private suspend inline fun <reified T> call(
         method: HttpMethod,
@@ -110,6 +123,7 @@ class JobHunterApi(
             val body = response.bodyAsText()
             val isJson = response.contentType()?.match(ContentType.Application.Json) == true
             when {
+                response.status == HttpStatusCode.NoContent -> Answer()
                 // Something else answered: a proxy, or the login page of a Wi-Fi network.
                 !isJson -> Answer(failure = ApiFailure.ServerSilent)
                 response.status.isSuccess() -> Answer(body)

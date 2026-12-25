@@ -37,6 +37,10 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    bundle {
+        // The questions are copied in English, whatever the language of the phone is.
+        language { enableSplit = false }
+    }
 }
 
 // The tables of every version are in git: a new version needs them to test its migration.

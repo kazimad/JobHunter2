@@ -127,6 +127,8 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
                         viewModel = viewModel { AnalysisViewModel(screen.vacancyId, app.api) },
                         onBack = back,
                         onConnect = connect,
+                        // The criteria come to this screen with T28.
+                        onCriteria = { backStack.open(Profile) },
                     )
                 }
                 entry<Connection> {

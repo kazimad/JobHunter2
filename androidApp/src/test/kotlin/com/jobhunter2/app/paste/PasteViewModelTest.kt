@@ -8,6 +8,7 @@ import com.jobhunter2.app.json
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.ui.VacancyTextSaver
 import com.jobhunter2.app.viewModelTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
