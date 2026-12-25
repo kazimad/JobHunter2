@@ -21,7 +21,6 @@
     <string name="connection_server_silent">Сервер не отвечает. Проверьте интернет и попробуйте ещё раз.</string>
     <string name="connection_enter_token">Ввести токен</string>
     <string name="profile_not_connected">Не подключено</string>
-    <string name="profile_later">Здесь же будут ваши критерии и CV.</string>
     <string name="failure_not_connected">Приложение не подключено к серверу.</string>
     <string name="failure_wrong_token">Токен больше не подходит. Введите новый.</string>
     <string name="failure_text_too_short">Текст слишком короткий. Его можно дополнить.</string>
@@ -76,7 +75,6 @@
     <string name="page_too_large">Страница слишком большая</string>
     <string name="page_no_text">На странице нет текста вакансии</string>
     <string name="page_note">Откройте вакансию, скопируйте описание и вставьте его сюда.</string>
-    <string name="page_try_again">Попробовать ещё раз</string>
     <string name="page_open">Открыть страницу</string>
     <string name="page_no_browser">Нет приложения, которое откроет страницу.</string>
     <string name="text_another">Вставить другой текст</string>
@@ -158,5 +156,48 @@
         <item quantity="few">Стоп-факторы: %d</item>
         <item quantity="many">Стоп-факторы: %d</item>
         <item quantity="other">Стоп-факторы: %d</item>
+    </plurals>
+    <string name="save">Сохранить</string>
+    <string name="try_again">Попробовать ещё раз</string>
+    <string name="updating">Обновляю</string>
+    <string name="criteria_title">Критерии</string>
+    <string name="criteria_none">Не заполнены, поэтому вердиктов нет</string>
+    <string name="criteria_first_title">Ваши критерии</string>
+    <string name="criteria_first_text">По этим условиям приложение ищет стоп-факторы. Их можно изменить в любой момент.</string>
+    <string name="criteria_polish">Ваш польский</string>
+    <string name="criteria_english">Ваш английский</string>
+    <string name="criteria_optional">Необязательно</string>
+    <string name="criteria_optional_text">Пустое поле не проверяется, и вопроса по нему не будет.</string>
+    <string name="criteria_hours">Часов в неделю, не больше</string>
+    <string name="criteria_hours_wrong">От 1 до 80 часов, например 37,5</string>
+    <string name="criteria_rate">Ставка на B2B, от</string>
+    <string name="criteria_rate_wrong">Число больше нуля, например 110 или 110,50</string>
+    <string name="criteria_currency">Валюта</string>
+    <string name="criteria_period">Период</string>
+    <string name="criteria_parallel">Нужна вторая работа</string>
+    <string name="criteria_parallel_text">Запрет на другие проекты станет стоп-фактором</string>
+    <string name="criteria_incomplete">Выберите формат, контракт и уровни языков</string>
+    <string name="criteria_saved">Критерии сохранены</string>
+    <string name="cv_none">Не добавлено</string>
+    <string name="cv_saved">Сохранено, без контактов</string>
+    <string name="cv_text">Нужно для сравнения с вакансией. Сейчас на вердикт не влияет.</string>
+    <string name="cv_label">Текст CV</string>
+    <string name="cv_hint">До %1$,d символов. Телефон, почту, адрес и ссылки сервер уберёт.</string>
+    <string name="cv_removed">Убрано: %1$s</string>
+    <string name="cv_nothing_removed">CV сохранено, контактов не нашлось</string>
+    <string name="cv_check">Ниже текст, который хранит сервер. Проверьте, не остались ли в нём адрес и имя.</string>
+    <string name="cv_deleted">CV удалено</string>
+    <string name="cv_delete">Удалить CV</string>
+    <string name="cv_delete_title">Удалить CV?</string>
+    <string name="cv_delete_text">Сервер удалит текст. Вернуть его нельзя. Критерии и вердикты останутся.</string>
+    <string name="contact_phone">телефон</string>
+    <string name="contact_email">почта</string>
+    <string name="contact_address">адрес</string>
+    <string name="contact_link">ссылки</string>
+    <plurals name="criteria_changed">
+        <item quantity="one">Вердикт изменился у %d вакансии</item>
+        <item quantity="few">Вердикт изменился у %d вакансий</item>
+        <item quantity="many">Вердикт изменился у %d вакансий</item>
+        <item quantity="other">Вердикт изменился у %d вакансии</item>
     </plurals>
 </resources>

@@ -39,8 +39,10 @@ import com.jobhunter2.app.ui.PrimaryButton
 import kotlinx.coroutines.flow.drop
 
 @Composable
-fun ConnectionScreen(viewModel: ConnectionViewModel, onBack: () -> Unit) {
+fun ConnectionScreen(viewModel: ConnectionViewModel, onBack: () -> Unit, onCriteria: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val needsCriteria = (state.answer as? ConnectionAnswer.Connected)?.needsCriteria == true
+    LaunchedEffect(needsCriteria) { if (needsCriteria) onCriteria() }
     ConnectionContent(state, viewModel::onIntent, onBack)
 }
 

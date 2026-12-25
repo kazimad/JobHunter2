@@ -2,6 +2,7 @@ package com.jobhunter2.app.connection
 
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeTokenStore
+import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.TOKEN
 import com.jobhunter2.app.json
 import com.jobhunter2.app.viewModelTest
@@ -23,10 +24,28 @@ class ConnectionViewModelTest {
             var connected = 0
             val viewModel = ConnectionViewModel(server.api(tokens), tokens, onConnected = { connected++ })
             viewModel.onIntent(ConnectionIntent.Connect(" $TOKEN\n"))
-            assertEquals(ConnectionState(answer = ConnectionAnswer.Connected("7f3a")), viewModel.state.value)
+            assertEquals(
+                ConnectionState(answer = ConnectionAnswer.Connected("7f3a", needsCriteria = true)),
+                viewModel.state.value,
+            )
             assertEquals(TOKEN, tokens.token.value)
             assertEquals(1, connected)
             assertEquals("Bearer $TOKEN", server.requests.single().headers[HttpHeaders.Authorization])
+        }
+
+    /** Spec 004, AC-35. A profile that this version cannot read is there, so the form must not open over it. */
+    @Test
+    fun `only a user without criteria has to fill them in`() =
+        viewModelTest {
+            val cvOnly = """{"cv":"Android developer","updated_at":"2026-12-25T10:00:00Z"}"""
+            val unknown = """{"criteria":{"work_modes":["on_the_moon"]},"updated_at":"2026-12-25T10:00:00Z"}"""
+            for ((profile, needsCriteria) in listOf(PROFILE to false, cvOnly to true, unknown to false)) {
+                val tokens = FakeTokenStore(null)
+                val viewModel = ConnectionViewModel(FakeServer { json(profile) }.api(tokens), tokens, onConnected = { })
+                viewModel.onIntent(ConnectionIntent.Connect(TOKEN))
+                assertEquals(ConnectionAnswer.Connected("7f3a", needsCriteria), viewModel.state.value.answer)
+                assertEquals(TOKEN, tokens.token.value)
+            }
         }
 
     @Test

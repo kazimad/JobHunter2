@@ -5,11 +5,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.jobhunter2.analysis.ChoiceFact
 import com.jobhunter2.analysis.ContractFact
 import com.jobhunter2.analysis.ContractType
+import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.analysis.Currency
 import com.jobhunter2.analysis.Exclusivity
 import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
 import com.jobhunter2.analysis.LanguageLevel
+import com.jobhunter2.analysis.LanguageSkill
+import com.jobhunter2.analysis.MinRate
 import com.jobhunter2.analysis.Period
 import com.jobhunter2.analysis.RateAnswer
 import com.jobhunter2.analysis.RateFact
@@ -110,6 +113,33 @@ class FactWordsTest {
         // Some versions of Android put a narrow space here.
         val american = dateTimeText(now, Locale.ENGLISH, is24Hour = false, now).replace('\u202f', ' ')
         assertEquals("December 25 at 3:05 PM", american.replace(", ", " at "))
+    }
+
+    /** Spec 004, AC-38. */
+    @Test
+    fun criteriaInOneLine() {
+        val few =
+            Criteria(
+                setOf(WorkMode.HYBRID, WorkMode.REMOTE),
+                setOf(ContractType.B2B),
+                LanguageSkill.NONE,
+                LanguageSkill.B2,
+            )
+        assertEquals(
+            "Удалённо, Гибрид · B2B · Польский язык: Не знаю · Английский язык: B2",
+            russian.criteria(few),
+        )
+        val all =
+            few.copy(
+                maxHoursPerWeek = 37.5,
+                minRate = MinRate(1250.0, Currency.EUR, Period.DAY),
+                needsParallelWork = true,
+            )
+        assertEquals(
+            "Remote, Hybrid · B2B · Polish: I do not know it · English: B2 · up to 37.5 h a week · " +
+                "from 1,250 EUR per day · I need a second job",
+            english.criteria(all),
+        )
     }
 
     private fun assertRate(expected: String, min: Double?, max: Double?, currency: Currency?, period: Period?) =

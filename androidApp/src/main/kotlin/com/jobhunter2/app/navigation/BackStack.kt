@@ -13,9 +13,9 @@ fun MutableList<NavKey>.open(screen: Screen) {
     if (last() != screen) add(screen)
 }
 
-/** "Back" from [screen] must not return to the current one. */
+/** "Back" from [screen] must not return to the current one. The same screen can already be under it. */
 fun MutableList<NavKey>.replaceWith(screen: Screen) {
-    this[lastIndex] = screen
+    if (size > 1 && this[lastIndex - 1] == screen) removeAt(lastIndex) else this[lastIndex] = screen
 }
 
 /** The stack is never empty: NavDisplay fails without a screen. */

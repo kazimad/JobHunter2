@@ -67,6 +67,18 @@ class AppSmokeTest {
         waitFor(R.string.applications_empty_title)
     }
 
+    /** Spec 004: without a token the form of the criteria sends the user to the form for the token. */
+    @Test
+    fun criteriaNeedATokenAndBackReturnsToTheProfile() {
+        rule.onNodeWithText(text(R.string.profile_title)).performClick()
+        rule.onNodeWithText(text(R.string.criteria_title)).performClick()
+        waitFor(R.string.failure_not_connected)
+        rule.onNodeWithText(text(R.string.connection_enter_token)).performClick()
+        rule.onNodeWithText(text(R.string.connection_heading)).assertIsDisplayed()
+        repeat(2) { rule.onNodeWithContentDescription(text(R.string.back)).performClick() }
+        rule.onNodeWithText(text(R.string.profile_not_connected)).assertIsDisplayed()
+    }
+
     private fun waitFor(
         @StringRes id: Int,
     ) = rule.waitUntil(5_000) { rule.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty() }

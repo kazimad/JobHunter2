@@ -3,6 +3,7 @@ package com.jobhunter2.app.analysis
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.jobhunter2.analysis.ContractType
+import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.analysis.Currency
 import com.jobhunter2.analysis.Exclusivity
 import com.jobhunter2.analysis.Facts
@@ -91,6 +92,25 @@ class FactWords(
             }
         }
 
+    /** All criteria in one line, for the profile. */
+    fun criteria(criteria: Criteria): String =
+        listOfNotNull(
+            criteria.workModes.sorted().joinToString { text(it.label) },
+            criteria.contracts.sorted().joinToString { text(it.label) },
+            text(R.string.criteria_value, field(Field.POLISH), text(criteria.polish.label)),
+            text(R.string.criteria_value, field(Field.ENGLISH), text(criteria.english.label)),
+            criteria.maxHoursPerWeek?.let {
+                text(
+                    R.string.workload_hours,
+                    text(R.string.range_to, numbers.format(it)),
+                )
+            },
+            criteria.minRate?.let {
+                money(text(R.string.range_from, numbers.format(it.amount)), it.currency, it.period)
+            },
+            if (criteria.needsParallelWork) text(R.string.criteria_parallel) else null,
+        ).joinToString(" · ")
+
     private fun workload(fact: WorkloadFact): String {
         val hours = range(fact.hoursMin, fact.hoursMax)?.let { text(R.string.workload_hours, it) }
         return listOfNotNull(text(fact.value.label), hours).joinToString()
@@ -127,7 +147,7 @@ class FactWords(
     ): String = resources.getString(id, *arguments)
 }
 
-private val WorkMode.label: Int
+internal val WorkMode.label: Int
     get() =
         when (this) {
             WorkMode.REMOTE -> R.string.work_mode_remote
@@ -147,7 +167,7 @@ private val Region.label: Int
             Region.NOT_STATED -> R.string.fact_not_stated
         }
 
-private val ContractType.label: Int
+internal val ContractType.label: Int
     get() =
         when (this) {
             ContractType.B2B -> R.string.contract_b2b
@@ -167,7 +187,7 @@ private val LanguageLevel.label: Int
             LanguageLevel.NOT_STATED -> R.string.fact_not_stated
         }
 
-private val LanguageSkill.label: Int
+internal val LanguageSkill.label: Int
     get() =
         when (this) {
             LanguageSkill.NONE -> R.string.level_none
@@ -193,7 +213,7 @@ private val Exclusivity.label: Int
             Exclusivity.NOT_STATED -> R.string.fact_not_stated
         }
 
-private val Period.label: Int
+internal val Period.label: Int
     get() =
         when (this) {
             Period.HOUR -> R.string.period_hour

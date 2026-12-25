@@ -10,6 +10,8 @@ import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
@@ -24,6 +26,8 @@ data class AnalysisState(
     val isLate: Boolean = false,
     /** The server is asked to do what the user wants. */
     val isBusy: Boolean = false,
+    /** The criteria are new, and the server has not sent the new verdict yet (spec 004, FR-10). */
+    val isOutdated: Boolean = false,
     val isDeleted: Boolean = false,
 )
 
@@ -47,17 +51,23 @@ sealed interface AnalysisIntent {
 class AnalysisViewModel(
     private val id: String,
     private val api: JobHunterApi,
+    /** Another number means that the user saved the criteria. */
+    private val criteriaVersion: StateFlow<Int> = MutableStateFlow(0),
     private val time: TimeSource = TimeSource.Monotonic,
 ) : MviViewModel<AnalysisState, AnalysisIntent>(AnalysisState()) {
     private var started = time.markNow()
     private var isShown = false
     private var polling: Job? = null
 
+    /** The criteria that the verdict on the screen is about. */
+    private var shownVersion = criteriaVersion.value
+
     override fun onIntent(intent: AnalysisIntent) {
         when (intent) {
             AnalysisIntent.Shown -> {
                 isShown = true
-                setState { copy(failure = null) }
+                val isOutdated = shownVersion != criteriaVersion.value
+                setState { copy(failure = null, isOutdated = isOutdated && vacancy?.status == VacancyStatus.DONE) }
                 poll()
             }
             AnalysisIntent.Hidden -> {
@@ -138,7 +148,9 @@ class AnalysisViewModel(
         polling =
             viewModelScope.launch {
                 do {
+                    val version = criteriaVersion.value
                     val result = api.vacancy(id)
+                    if (result is ApiResult.Ok) shownVersion = version
                     setState { after(result) }
                     val isChanging =
                         when (result) {
@@ -161,11 +173,12 @@ class AnalysisViewModel(
                     // The same answer after a failed action: the server did not do it, and the user has to know.
                     failure = failure.takeIf { it == ApiFailure.ServerSilent && isFinished && result.value == vacancy },
                     isLate = isLate(),
+                    isOutdated = false,
                 )
             is ApiResult.Failed ->
                 when (result.failure) {
                     // The result does not get old without a network.
-                    ApiFailure.ServerSilent if isFinished -> this
+                    ApiFailure.ServerSilent if isFinished && !isOutdated -> this
                     ApiFailure.NotFound -> copy(vacancy = null, failure = result.failure)
                     else -> copy(failure = result.failure, isLate = isLate())
                 }

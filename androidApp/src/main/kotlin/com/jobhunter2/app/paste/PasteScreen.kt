@@ -25,8 +25,8 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.ErrorText
+import com.jobhunter2.app.ui.LongTextField
 import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.VacancyTextField
 import com.jobhunter2.app.ui.VacancyTextSaver
 import kotlinx.coroutines.flow.drop
 
@@ -62,7 +62,7 @@ private fun PasteForm(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        VacancyTextField(
+        LongTextField(
             field = field,
             label = stringResource(R.string.paste_label),
             hint = stringResource(R.string.paste_hint, VACANCY_TEXT_LENGTH.first, VACANCY_TEXT_LENGTH.last),

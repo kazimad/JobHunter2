@@ -16,6 +16,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private val Application.connectionStore by preferencesDataStore("connection")
 
@@ -26,6 +27,9 @@ class JobHunterApp : Application() {
     val tokens: TokenStore by lazy { EncryptedTokenStore(connectionStore, KeystoreCipher()) }
     val api: JobHunterApi by lazy { JobHunterApi(BuildConfig.SERVER_URL, tokens, OkHttp.create()) }
     private val database by lazy { Room.databaseBuilder<AppDatabase>(this, "app.db").build() }
+
+    /** Grows when the criteria are saved: every open analysis has an old verdict then (spec 004, FR-10). */
+    val criteriaVersion = MutableStateFlow(0)
     val outbox: Outbox by lazy {
         Outbox(database.outgoing(), api, scope, ::isOnline, schedule = { OutboxWorker.schedule(this) })
     }

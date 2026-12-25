@@ -442,3 +442,25 @@
   - A new value of a fact needs a release of the app before the server may send it.
   - The app bundle is not split by language, so all words are on every phone.
   - Without a network the screen is empty after the death of the process. The cache comes with T29.
+
+## ADR-024: The criteria and the CV are only on the server, the app keeps no copy
+- **Status:** accepted 2026-12-25 (T28)
+- **Context:** the server computes every verdict from the criteria (ADR-008), and new criteria change old verdicts at once. The answer to a
+  save can get lost. An analysis can be open while the criteria change in another window of the app. A CV is personal data, and Android
+  writes the saved state of a screen to its own storage (spec 004, FR-4…FR-17).
+- **Decision:**
+  - The forms load what the server has each time they open. A save needs the network and is not queued like a vacancy (ADR-021). The same
+    save can be sent again, so a lost answer costs only one more tap.
+  - What the person enters in the form for the criteria is in the saved state of the screen. The text of the CV is only in the memory of the app:
+    it survives a rotation, but not the death of the process.
+  - A number in the app grows with every save of the criteria. An open analysis knows the number that its verdict belongs to. When they differ,
+    it hides the verdict, the dealbreakers and the questions until the server answers. The facts stay, they do not depend on the criteria.
+  - The first form opens by itself after the token and closes after the save. Later the form stays and says how many verdicts changed.
+  - The app checks only what it can explain next to a field: what is missing, the limits, and "24,000", which is 24 in one country and
+    24 thousand in another. The limits are in `:shared`, the server checks everything again.
+- **Rejected:** a copy of the profile in Room (new criteria could stand next to old verdicts, and the CV would be on the phone); a queue for saves
+  (the same problem, only later); removing contacts on the phone (a second set of rules, and it needs a release of the app to improve).
+- **Consequences:**
+  - Without a network the profile shows an error instead of the criteria.
+  - A long text of a CV that is not saved is lost when Android stops the app.
+  - The list of T29 has to use the same number. The answer to a save gets its button «Список» there too: today the list has no verdicts.

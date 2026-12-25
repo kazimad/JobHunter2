@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -67,13 +65,16 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.BackBar
+import com.jobhunter2.app.ui.Card
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.DeleteDialog
 import com.jobhunter2.app.ui.FailureMessage
+import com.jobhunter2.app.ui.Hint
+import com.jobhunter2.app.ui.LongTextField
 import com.jobhunter2.app.ui.Message
 import com.jobhunter2.app.ui.PrimaryButton
+import com.jobhunter2.app.ui.Revealed
 import com.jobhunter2.app.ui.SecondaryButton
-import com.jobhunter2.app.ui.VacancyTextField
 import com.jobhunter2.app.ui.VacancyTextSaver
 import com.jobhunter2.app.ui.WebLink
 import com.jobhunter2.app.ui.dateText
@@ -190,7 +191,7 @@ private fun Result(
                     Delete(state.isBusy, actions)
                 }
             VacancyStatus.PROCESSING -> Processing(state.isLate, link)
-            VacancyStatus.DONE -> DoneAnalysis(vacancy, link, words, actions)
+            VacancyStatus.DONE -> DoneAnalysis(vacancy, link, words, actions, state.isOutdated, state.failure)
             VacancyStatus.NOT_A_VACANCY -> NotAnalysed(NotAnalysed.NOT_A_VACANCY, state.isBusy, actions)
             VacancyStatus.UNSUPPORTED_LANGUAGE -> NotAnalysed(NotAnalysed.LANGUAGE, state.isBusy, actions)
             VacancyStatus.FAILED -> NotAnalysed(NotAnalysed.FAILED, state.isBusy, actions)
@@ -284,7 +285,7 @@ private fun PageUnavailable(
     )
     if (reason == PageProblem.SITE_ERROR) {
         SecondaryButton(
-            text = stringResource(R.string.page_try_again),
+            text = stringResource(R.string.try_again),
             icon = null,
             onClick = { actions.onIntent(AnalysisIntent.Repeat) },
             enabled = !state.isBusy,
@@ -315,7 +316,7 @@ private val PageProblem?.title: Int
 @Composable
 private fun TextForm(field: TextFieldState, state: AnalysisState, actions: AnalysisActions) {
     val focus = LocalFocusManager.current
-    VacancyTextField(
+    LongTextField(
         field = field,
         label = stringResource(R.string.text_label),
         hint = stringResource(R.string.text_hint, VACANCY_TEXT_LENGTH.first, VACANCY_TEXT_LENGTH.last),
@@ -335,16 +336,12 @@ private fun TextForm(field: TextFieldState, state: AnalysisState, actions: Analy
     }
 }
 
-/** Scrolls to itself: the button of the action can be far from it. */
 @Composable
-private fun Failure(failure: ApiFailure?, actions: AnalysisActions, button: @Composable () -> Unit = {}) {
-    val place = remember { BringIntoViewRequester() }
-    LaunchedEffect(failure) { if (failure != null) place.bringIntoView() }
-    Column(Modifier.bringIntoViewRequester(place), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+private fun Failure(failure: ApiFailure?, actions: AnalysisActions, button: @Composable () -> Unit = {}) =
+    Revealed(failure) {
         failure?.let { FailureMessage(it, actions.onConnect) }
         button()
     }
-}
 
 @Composable
 private fun Delete(isBusy: Boolean, actions: AnalysisActions) =

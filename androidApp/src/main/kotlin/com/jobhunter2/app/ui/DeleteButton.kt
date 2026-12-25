@@ -18,12 +18,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jobhunter2.app.R
 
-/** Asks before it deletes a vacancy. [warning] says what will be lost. */
+/** Asks before it deletes. [warning] says what will be lost. */
 @Composable
 fun DeleteButton(
     @StringRes warning: Int,
     onDelete: () -> Unit,
     enabled: Boolean = true,
+    @StringRes text: Int = R.string.delete,
+    @StringRes title: Int = R.string.delete_title,
 ) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
     TextButton(
@@ -31,7 +33,7 @@ fun DeleteButton(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) { Text(stringResource(R.string.delete)) }
+    ) { Text(stringResource(text)) }
     if (isAsking) {
         DeleteDialog(
             warning = warning,
@@ -40,6 +42,7 @@ fun DeleteButton(
                 onDelete()
             },
             onCancel = { isAsking = false },
+            title = title,
         )
     }
 }
@@ -49,9 +52,10 @@ fun DeleteDialog(
     @StringRes warning: Int,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
+    @StringRes title: Int = R.string.delete_title,
 ) = AlertDialog(
     onDismissRequest = onCancel,
-    title = { Text(stringResource(R.string.delete_title)) },
+    title = { Text(stringResource(title)) },
     text = { Text(stringResource(warning)) },
     confirmButton = {
         TextButton(

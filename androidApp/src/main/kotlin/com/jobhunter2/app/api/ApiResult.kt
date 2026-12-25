@@ -12,6 +12,9 @@ sealed interface ApiResult<out T> {
 
 /** What a screen can say about a failed request (spec 003, FR-8). */
 sealed interface ApiFailure {
+    /** The user can fix it on the screen for the token. */
+    val needsToken: Boolean get() = this == NotConnected || this == WrongToken
+
     /** The app has no token yet, nothing was sent. */
     data object NotConnected : ApiFailure
 

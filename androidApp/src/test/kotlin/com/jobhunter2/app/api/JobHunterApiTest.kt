@@ -1,10 +1,15 @@
 package com.jobhunter2.app.api
 
+import com.jobhunter2.api.Change
+import com.jobhunter2.api.Profile
+import com.jobhunter2.api.ProfileUpdate
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyId
 import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.app.CRITERIA
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeTokenStore
+import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.TOKEN
 import com.jobhunter2.app.json
 import com.jobhunter2.app.viewModelTest
@@ -174,18 +179,36 @@ class JobHunterApiTest {
     @Test
     fun `a token is good when the server lets the request in`() =
         runTest {
-            suspend fun check(
-                answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
-            ): ApiFailure? = FakeServer(answer = answer).api(FakeTokenStore(null)).check(TOKEN)
+            suspend fun check(answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+                FakeServer(answer = answer).api(FakeTokenStore(null)).check(TOKEN)
 
-            assertNull(check { json("{}") })
+            assertIs<ApiResult.Ok<Profile?>>(check { json(PROFILE) })
             // There is no profile yet.
-            assertNull(check { json("""{"code":"not_found"}""", HttpStatusCode.NotFound) })
+            assertEquals(ApiResult.Ok(null), check { json("""{"code":"not_found"}""", HttpStatusCode.NotFound) })
             assertEquals(
-                ApiFailure.WrongToken,
+                ApiResult.Failed(ApiFailure.WrongToken),
                 check { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) },
             )
-            assertEquals(ApiFailure.ServerSilent, check { throw IOException("no network") })
+            assertEquals(ApiResult.Failed(ApiFailure.ServerSilent), check { throw IOException("no network") })
+        }
+
+    @Test
+    fun `an update of the profile has only what changes`() =
+        runTest {
+            val server = FakeServer { json(PROFILE) }
+            val updates =
+                listOf(
+                    ProfileUpdate(criteria = CRITERIA) to
+                        """{"criteria":{"work_modes":["remote"],"contracts":["b2b"],"polish":"up_to_b1","english":"b2"}}""",
+                    ProfileUpdate(cv = Change.To("Android developer")) to """{"cv":"Android developer"}""",
+                    ProfileUpdate(cv = Change.To(null)) to """{"cv":null}""",
+                )
+            for ((update, body) in updates) {
+                assertEquals(CRITERIA, assertIs<ApiResult.Ok<Profile>>(server.api().saveProfile(update)).value.criteria)
+                val request = server.requests.last()
+                assertEquals("PUT https://server.example/profile", "${request.method.value} ${request.url}")
+                assertEquals(body, request.body.toByteArray().decodeToString())
+            }
         }
 
     @Test
@@ -193,7 +216,7 @@ class JobHunterApiTest {
         runTest {
             val server = FakeServer { json("{}") }
             for (token in listOf("", "two words", "line\nbreak", "ż".repeat(32))) {
-                assertEquals(ApiFailure.WrongToken, server.api().check(token))
+                assertEquals(ApiResult.Failed(ApiFailure.WrongToken), server.api().check(token))
             }
             assertTrue(server.requests.isEmpty())
         }

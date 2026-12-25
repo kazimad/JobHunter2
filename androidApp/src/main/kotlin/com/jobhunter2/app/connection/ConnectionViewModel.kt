@@ -2,6 +2,7 @@ package com.jobhunter2.app.connection
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.mvi.MviViewModel
 import kotlinx.coroutines.launch
@@ -15,6 +16,8 @@ data class ConnectionState(
 sealed interface ConnectionAnswer {
     data class Connected(
         val tokenEnding: String,
+        /** The next step of the first start (spec 004, FR-4). */
+        val needsCriteria: Boolean,
     ) : ConnectionAnswer
 
     data object WrongToken : ConnectionAnswer
@@ -49,17 +52,24 @@ class ConnectionViewModel(
         setState { ConnectionState(isChecking = true) }
         viewModelScope.launch {
             val answer =
-                when (api.check(token)) {
-                    null -> {
-                        tokens.save(token)
-                        onConnected()
-                        ConnectionAnswer.Connected(tokenEnding(token))
-                    }
-                    ApiFailure.WrongToken -> ConnectionAnswer.WrongToken
-                    else -> ConnectionAnswer.ServerSilent
+                when (val result = api.check(token)) {
+                    is ApiResult.Ok -> connected(token, needsCriteria = result.value?.criteria == null)
+                    is ApiResult.Failed ->
+                        when (result.failure) {
+                            ApiFailure.WrongToken -> ConnectionAnswer.WrongToken
+                            // The server knows the token, only the profile is too new for this version of the app.
+                            ApiFailure.AppOutdated -> connected(token, needsCriteria = false)
+                            else -> ConnectionAnswer.ServerSilent
+                        }
                 }
             setState { ConnectionState(answer = answer) }
         }
+    }
+
+    private suspend fun connected(token: String, needsCriteria: Boolean): ConnectionAnswer {
+        tokens.save(token)
+        onConnected()
+        return ConnectionAnswer.Connected(tokenEnding(token), needsCriteria)
     }
 }
 

@@ -22,7 +22,6 @@
     <string name="connection_server_silent">The server does not answer. Check the internet and try again.</string>
     <string name="connection_enter_token">Enter the token</string>
     <string name="profile_not_connected">Not connected</string>
-    <string name="profile_later">Your criteria and your CV will be here too.</string>
     <string name="failure_not_connected">The app is not connected to the server.</string>
     <string name="failure_wrong_token">The token does not work any more. Enter a new one.</string>
     <string name="failure_text_too_short">The text is too short. You can add to it.</string>
@@ -77,7 +76,6 @@
     <string name="page_too_large">The page is too big</string>
     <string name="page_no_text">The page has no text of a vacancy</string>
     <string name="page_note">Open the vacancy, copy the description and paste it here.</string>
-    <string name="page_try_again">Try again</string>
     <string name="page_open">Open the page</string>
     <string name="page_no_browser">There is no app that can open the page.</string>
     <string name="text_another">Paste another text</string>
@@ -161,5 +159,48 @@
     <plurals name="verdict_stop">
         <item quantity="one">%d dealbreaker</item>
         <item quantity="other">%d dealbreakers</item>
+    </plurals>
+    <string name="save">Save</string>
+    <string name="try_again">Try again</string>
+    <string name="updating">Updating</string>
+    <string name="criteria_title">Criteria</string>
+    <string name="criteria_none">Not filled in, so there are no verdicts</string>
+    <string name="criteria_value" translatable="false">%1$s: %2$s</string>
+    <string name="criteria_first_title">Your criteria</string>
+    <string name="criteria_first_text">The app looks for dealbreakers by these conditions. You can change them at any time.</string>
+    <string name="criteria_polish">Your Polish</string>
+    <string name="criteria_english">Your English</string>
+    <string name="criteria_optional">Optional</string>
+    <string name="criteria_optional_text">An empty field is not checked, and there will be no question about it.</string>
+    <string name="criteria_hours">Hours per week, at most</string>
+    <string name="criteria_hours_wrong">From 1 to 80 hours, for example 37.5</string>
+    <string name="criteria_rate">B2B rate, at least</string>
+    <string name="criteria_rate_wrong">A number above zero, for example 110 or 110.50</string>
+    <string name="criteria_currency">Currency</string>
+    <string name="criteria_period">Period</string>
+    <string name="criteria_parallel">I need a second job</string>
+    <string name="criteria_parallel_text">A ban on other projects becomes a dealbreaker</string>
+    <string name="criteria_incomplete">Choose the work mode, the contract and the language levels</string>
+    <string name="criteria_saved">The criteria are saved</string>
+    <string name="cv_title" translatable="false">CV</string>
+    <string name="cv_none">Not added</string>
+    <string name="cv_saved">Saved, without contacts</string>
+    <string name="cv_text">It is needed to compare you with a vacancy. It does not change the verdict yet.</string>
+    <string name="cv_label">Text of the CV</string>
+    <string name="cv_hint">Maximum length: %1$,d. The server removes the phone, the email, the address and the links.</string>
+    <string name="cv_removed">Removed: %1$s</string>
+    <string name="cv_nothing_removed">The CV is saved, no contacts found</string>
+    <string name="cv_check">Below is the text that the server keeps. Check that your address and your name are not in it.</string>
+    <string name="cv_deleted">The CV is deleted</string>
+    <string name="cv_delete">Delete the CV</string>
+    <string name="cv_delete_title">Delete the CV?</string>
+    <string name="cv_delete_text">The server will delete the text. It cannot be restored. The criteria and the verdicts stay.</string>
+    <string name="contact_phone">phone</string>
+    <string name="contact_email">email</string>
+    <string name="contact_address">address</string>
+    <string name="contact_link">links</string>
+    <plurals name="criteria_changed">
+        <item quantity="one">The verdict changed for %d vacancy</item>
+        <item quantity="other">The verdict changed for %d vacancies</item>
     </plurals>
 </resources>

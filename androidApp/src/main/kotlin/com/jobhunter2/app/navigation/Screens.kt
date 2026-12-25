@@ -30,6 +30,14 @@ data class Sending(
 @Serializable
 data object Connection : Screen
 
+/** The form with the criteria (spec 004, FR-1). */
+@Serializable
+data object EditCriteria : Screen
+
+/** The text of the CV (spec 004, FR-12). */
+@Serializable
+data object EditCv : Screen
+
 @Serializable
 data class Analysis(
     val vacancyId: String,

@@ -1,5 +1,9 @@
 package com.jobhunter2.app
 
+import com.jobhunter2.analysis.ContractType
+import com.jobhunter2.analysis.Criteria
+import com.jobhunter2.analysis.LanguageSkill
+import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.connection.TokenStore
 import com.jobhunter2.app.outbox.Outgoing
@@ -28,6 +32,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 const val TOKEN = "0123456789abcdef0123456789ab7f3a"
+
+val CRITERIA =
+    Criteria(setOf(WorkMode.REMOTE), setOf(ContractType.B2B), LanguageSkill.UP_TO_B1, LanguageSkill.B2)
+
+/** An answer of the server with [CRITERIA] and without a CV. */
+const val PROFILE =
+    """{"criteria":{"work_modes":["remote"],"contracts":["b2b"],"polish":"up_to_b1","english":"b2"},""" +
+        """"updated_at":"2026-12-25T10:00:00Z"}"""
 
 class FakeTokenStore(
     token: String? = TOKEN,

@@ -8,11 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
@@ -49,9 +45,9 @@ import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.app.InLanguage
 import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.theme.JobHunterTheme
 import com.jobhunter2.app.ui.withLanguage
 import org.junit.Rule
 import org.junit.Test
@@ -121,6 +117,23 @@ class AnalysisScreenTest {
         none("Anywhere in the EU")
         rule.onNode(hasText("Ставка") and hasText("100–120 PLN в час")).performScrollTo().assertIsDisplayed()
         rule.onNode(hasText("Вторая работа") and hasText("В тексте не указано")).performScrollTo().assertIsDisplayed()
+    }
+
+    /** Spec 004, AC-10 and AC-36. */
+    @Test
+    fun anOldVerdictIsNotShown() {
+        show(AnalysisState(stopped, isOutdated = true))
+        text("Обновляю")
+        none("Стоп-факторы: 2")
+        none("Ваш критерий")
+        none("Спросите рекрутера")
+        text("Что сказано в вакансии")
+        show(AnalysisState(stopped, ApiFailure.ServerSilent, isOutdated = true))
+        text(R.string.failure_server_silent)
+        none("Стоп-факторы: 2")
+        show(AnalysisState(stopped))
+        none("Обновляю")
+        text("Стоп-факторы: 2")
     }
 
     /** AC-13. */
@@ -368,13 +381,15 @@ class AnalysisScreenTest {
             isShown = true
             rule.setContent {
                 InLanguage(language) {
-                    AnalysisContent(
-                        state = state,
-                        onIntent = { intents += it },
-                        onBack = {},
-                        onConnect = {},
-                        onCriteria = { criteriaOpened++ },
-                    )
+                    WithBrowser {
+                        AnalysisContent(
+                            state = state,
+                            onIntent = { intents += it },
+                            onBack = {},
+                            onConnect = {},
+                            onCriteria = { criteriaOpened++ },
+                        )
+                    }
                 }
             }
         }
@@ -382,21 +397,14 @@ class AnalysisScreenTest {
     }
 
     @Composable
-    private fun InLanguage(language: String, content: @Composable () -> Unit) {
-        val base = LocalContext.current
-        val context = remember(base, language) { base.withLanguage(Locale.forLanguageTag(language)) }
+    private fun WithBrowser(content: @Composable () -> Unit) {
         val browser =
             object : UriHandler {
                 override fun openUri(uri: String) {
                     opened += uri
                 }
             }
-        CompositionLocalProvider(
-            LocalContext provides context,
-            LocalConfiguration provides context.resources.configuration,
-            LocalResources provides context.resources,
-            LocalUriHandler provides browser,
-        ) { JobHunterTheme { content() } }
+        CompositionLocalProvider(LocalUriHandler provides browser) { content() }
     }
 
     private fun text(text: String, substring: Boolean = false, scroll: Boolean = true) =

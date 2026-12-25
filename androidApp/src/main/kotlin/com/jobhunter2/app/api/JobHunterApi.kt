@@ -2,6 +2,8 @@ package com.jobhunter2.app.api
 
 import com.jobhunter2.api.ApiError
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.api.Profile
+import com.jobhunter2.api.ProfileUpdate
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyId
 import com.jobhunter2.api.VacancyText
@@ -31,7 +33,7 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * The API of the server (section 6 of the specs 001, 002 and 003). It never throws because of the network or the server.
+ * The API of the server (section 6 of every spec). It never throws because of the network or the server.
  * There is no log here on purpose: requests carry the token and texts of vacancies.
  */
 class JobHunterApi(
@@ -55,26 +57,44 @@ class JobHunterApi(
             coerceInputValues = true
         }
 
-    /** Null means that the server accepts [token]. The address needs a token, and it does not matter if there is a profile. */
-    suspend fun check(token: String): ApiFailure? {
+    /** Tries a [token] that is not saved yet. The answer is the same as of [profile]. */
+    suspend fun check(token: String): ApiResult<Profile?> {
         // Such a character cannot be in a header, so the server never gave this token.
-        if (token.isEmpty() || token.any { it !in '!'..'~' }) return ApiFailure.WrongToken
-        val failure = send(token, HttpMethod.Get, "profile") { }.failure
-        return failure.takeIf { it != ApiFailure.NotFound }
+        if (token.isEmpty() || token.any { it !in '!'..'~' }) return ApiResult.Failed(ApiFailure.WrongToken)
+        return send(token, HttpMethod.Get, "profile") { }.toProfile()
     }
+
+    /** Null when nothing is saved yet (spec 004). */
+    suspend fun profile(): ApiResult<Profile?> {
+        val token = tokens.token.first() ?: return ApiResult.Failed(ApiFailure.NotConnected)
+        return send(token, HttpMethod.Get, "profile") { }.toProfile()
+    }
+
+    /** The answer comes when all verdicts are computed again. The same update can be sent twice. */
+    suspend fun saveProfile(update: ProfileUpdate): ApiResult<Profile> =
+        call(HttpMethod.Put, "profile") { setJson(json.encodeToString(update)) }
+
+    private fun Answer.toProfile(): ApiResult<Profile?> =
+        if (failure ==
+            ApiFailure.NotFound
+        ) {
+            ApiResult.Ok(null)
+        } else {
+            read()
+        }
 
     /** Sends [text] as it is, the server decides what it is. The same [key] never starts a second analysis (002, FR-3). */
     suspend fun createVacancy(text: String, key: UUID): ApiResult<VacancyId> =
         call(HttpMethod.Post, "vacancies") {
             header("Idempotency-Key", key.toString())
-            setBody(text)
+            setJson(json.encodeToString(VacancyText(text)))
         }
 
     suspend fun vacancy(id: String): ApiResult<Vacancy> = call(HttpMethod.Get, "vacancies", id)
 
     /** Starts a new analysis of the same vacancy (002, FR-15). The same text during its analysis changes nothing. */
     suspend fun replaceText(id: String, text: String): ApiResult<VacancyId> =
-        call(HttpMethod.Put, "vacancies", id, "text") { setBody(text) }
+        call(HttpMethod.Put, "vacancies", id, "text") { setJson(json.encodeToString(VacancyText(text))) }
 
     /** Null means that the server does not have the vacancy any more. */
     suspend fun deleteVacancy(id: String): ApiFailure? {
@@ -82,8 +102,7 @@ class JobHunterApi(
         return send(token, HttpMethod.Delete, "vacancies", id) { }.failure
     }
 
-    private fun HttpRequestBuilder.setBody(text: String) =
-        setBody(TextContent(json.encodeToString(VacancyText(text)), ContentType.Application.Json))
+    private fun HttpRequestBuilder.setJson(body: String) = setBody(TextContent(body, ContentType.Application.Json))
 
     private suspend inline fun <reified T> call(
         method: HttpMethod,
@@ -91,10 +110,13 @@ class JobHunterApi(
         noinline request: HttpRequestBuilder.() -> Unit = {},
     ): ApiResult<T> {
         val token = tokens.token.first() ?: return ApiResult.Failed(ApiFailure.NotConnected)
-        val answer = send(token, method, *path, request = request)
-        answer.failure?.let { return ApiResult.Failed(it) }
+        return send(token, method, *path, request = request).read()
+    }
+
+    private inline fun <reified T> Answer.read(): ApiResult<T> {
+        if (failure != null) return ApiResult.Failed(failure)
         return try {
-            ApiResult.Ok(json.decodeFromString<T>(answer.body))
+            ApiResult.Ok(json.decodeFromString<T>(body))
         } catch (_: IllegalArgumentException) {
             // Not only SerializationException: a date in a new format throws its own exception.
             ApiResult.Failed(ApiFailure.AppOutdated)

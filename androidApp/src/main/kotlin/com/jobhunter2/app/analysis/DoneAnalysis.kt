@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -43,25 +43,43 @@ import com.jobhunter2.analysis.StopFactor
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.app.R
+import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.theme.LocalPalette
+import com.jobhunter2.app.ui.Card
+import com.jobhunter2.app.ui.Hint
 import com.jobhunter2.app.ui.PrimaryButton
 import com.jobhunter2.app.ui.SecondaryButton
+import com.jobhunter2.app.ui.SectionTitle
 import com.jobhunter2.app.ui.StatusText
 import com.jobhunter2.app.ui.WebLink
 import com.jobhunter2.app.ui.dateText
 import com.jobhunter2.app.ui.dateTimeText
+import com.jobhunter2.app.ui.isFontLarge
 import com.jobhunter2.app.ui.language
 
 /** The parts of a finished analysis in the order of spec 003, FR-4. All words of the vacancy are plain text (FR-9). */
 @Composable
-internal fun DoneAnalysis(vacancy: Vacancy, link: WebLink?, words: FactWords, actions: AnalysisActions) {
+internal fun DoneAnalysis(
+    vacancy: Vacancy,
+    link: WebLink?,
+    words: FactWords,
+    actions: AnalysisActions,
+    isOutdated: Boolean,
+    failure: ApiFailure?,
+) {
     Heading(vacancy, link)
-    VerdictCard(vacancy, actions.onCriteria)
     val facts = vacancy.facts
-    if (facts != null) {
-        vacancy.stopFactors.orEmpty().forEach { StopCard(it, facts, words) }
+    if (isOutdated) {
+        // The facts do not depend on the criteria, everything else does (spec 004, FR-10).
+        StatusText(stringResource(R.string.updating))
+        if (failure == null || failure == ApiFailure.ServerSilent) LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else {
+        VerdictCard(vacancy, actions.onCriteria)
+        if (facts != null) {
+            vacancy.stopFactors.orEmpty().forEach { StopCard(it, facts, words) }
+        }
+        vacancy.questions?.takeIf { it.isNotEmpty() }?.let { Questions(it, words, actions.onCopy) }
     }
-    vacancy.questions?.takeIf { it.isNotEmpty() }?.let { Questions(it, words, actions.onCopy) }
     if (facts != null) FactList(facts, words)
     Source(vacancy, link, actions)
 }
@@ -189,10 +207,6 @@ private fun StopCard(stop: StopFactor, facts: Facts, words: FactWords) =
         Proof(facts[stop.field])
     }
 
-/** Half of the screen is too narrow for a word then, so nothing stands side by side. */
-@Composable
-private fun isFontLarge() = LocalDensity.current.fontScale > 1.3f
-
 @Composable
 private fun Labelled(label: String, value: String, modifier: Modifier) =
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -309,27 +323,3 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
         SectionTitle(title)
         Card(content = content)
     }
-
-@Composable
-private fun SectionTitle(text: String) =
-    Text(
-        text = text,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
-
-@Composable
-internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp), content = content)
-    }
-
-@Composable
-internal fun Hint(text: String) =
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

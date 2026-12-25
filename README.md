@@ -111,8 +111,8 @@ another `HOST` the server asks for your own.
 
 Share a vacancy from a browser and choose JobHunter, or paste a link or a text in the app. The app shows the verdict, the dealbreakers
 with quotes from the text, the questions for the recruiter and all the facts. Without a network the vacancy waits on the phone and goes on
-its own later. The form for the criteria comes with T28, the list of sent vacancies with T29. Until then set the criteria with
-`PUT /profile`, without them there is no verdict.
+its own later. The first start asks for the token and then for the criteria: without them there is no verdict. The criteria and the CV
+are in the profile, the server removes contacts from the CV. The list of sent vacancies comes with T29.
 
 Run the server first. With a phone or an emulator connected:
 

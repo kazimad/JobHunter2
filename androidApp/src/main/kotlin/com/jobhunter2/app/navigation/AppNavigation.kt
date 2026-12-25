@@ -38,11 +38,16 @@ import com.jobhunter2.app.connection.ConnectionScreen
 import com.jobhunter2.app.connection.ConnectionViewModel
 import com.jobhunter2.app.paste.PasteScreen
 import com.jobhunter2.app.paste.PasteViewModel
+import com.jobhunter2.app.profile.CriteriaScreen
+import com.jobhunter2.app.profile.CriteriaViewModel
+import com.jobhunter2.app.profile.CvScreen
+import com.jobhunter2.app.profile.CvViewModel
 import com.jobhunter2.app.profile.ProfileScreen
 import com.jobhunter2.app.profile.ProfileViewModel
 import com.jobhunter2.app.sending.SendingScreen
 import com.jobhunter2.app.sending.SendingViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 
 private enum class Tab(
     val screen: Screen,
@@ -104,7 +109,23 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
                     )
                 }
                 entry<Profile> {
-                    ProfileScreen(viewModel = viewModel { ProfileViewModel(app.tokens) }, onConnection = connect)
+                    ProfileScreen(
+                        viewModel = viewModel { ProfileViewModel(app.api, app.tokens) },
+                        onCriteria = { backStack.open(EditCriteria) },
+                        onCv = { backStack.open(EditCv) },
+                        onConnection = connect,
+                    )
+                }
+                entry<EditCriteria> {
+                    val onSaved = { app.criteriaVersion.update { it + 1 } }
+                    CriteriaScreen(
+                        viewModel = viewModel { CriteriaViewModel(app.api, onSaved) },
+                        onBack = back,
+                        onConnect = connect,
+                    )
+                }
+                entry<EditCv> {
+                    CvScreen(viewModel = viewModel { CvViewModel(app.api) }, onBack = back, onConnect = connect)
                 }
                 entry<Paste> { screen ->
                     PasteScreen(
@@ -124,17 +145,17 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
                 }
                 entry<Analysis> { screen ->
                     AnalysisScreen(
-                        viewModel = viewModel { AnalysisViewModel(screen.vacancyId, app.api) },
+                        viewModel = viewModel { AnalysisViewModel(screen.vacancyId, app.api, app.criteriaVersion) },
                         onBack = back,
                         onConnect = connect,
-                        // The criteria come to this screen with T28.
-                        onCriteria = { backStack.open(Profile) },
+                        onCriteria = { backStack.open(EditCriteria) },
                     )
                 }
                 entry<Connection> {
                     ConnectionScreen(
                         viewModel = viewModel { ConnectionViewModel(app.api, app.tokens, app.outbox::resume) },
                         onBack = back,
+                        onCriteria = { backStack.replaceWith(EditCriteria) },
                     )
                 }
             },

@@ -47,6 +47,15 @@ class BackStackTest {
         assertEquals(listOf<NavKey>(Applications, Analysis("v1")), stack)
     }
 
+    /** The form asked for a token, and after it there are still no criteria. */
+    @Test
+    fun `the form that is already there does not open twice`() {
+        stack.open(EditCriteria)
+        stack.open(Connection)
+        stack.replaceWith(EditCriteria)
+        assertEquals(listOf<NavKey>(Applications, EditCriteria), stack)
+    }
+
     /** After "Share" there is nothing under the first screen, so "Back" leaves the app (spec 002, FR-18). */
     @Test
     fun `an analysis takes the place of the only screen`() {

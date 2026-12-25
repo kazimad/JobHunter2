@@ -21,15 +21,16 @@ internal val VacancyTextSaver =
         restore = { TextFieldState(it) },
     )
 
+/** A field for a vacancy or a CV. */
 @Composable
-fun VacancyTextField(field: TextFieldState, label: String, hint: String, readOnly: Boolean) =
+fun LongTextField(field: TextFieldState, label: String, hint: String, readOnly: Boolean, maxLines: Int = 10) =
     OutlinedTextField(
         state = field,
         modifier = Modifier.fillMaxWidth(),
         readOnly = readOnly,
         label = { Text(label) },
         supportingText = { Text(hint) },
-        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = 10),
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = maxLines),
         shape = MaterialTheme.shapes.small,
         colors =
             OutlinedTextFieldDefaults.colors(

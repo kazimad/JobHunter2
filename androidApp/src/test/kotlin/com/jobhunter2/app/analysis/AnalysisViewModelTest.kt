@@ -13,6 +13,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -94,6 +95,44 @@ class AnalysisViewModelTest {
             pass(5.minutes)
             assertEquals(null to Verdict.STOP, viewModel.state.value.let { it.failure to it.vacancy?.verdict })
             assertEquals(3, server.requests.size)
+        }
+
+    /** Spec 004, AC-10 and AC-36. */
+    @Test
+    fun `after new criteria the old verdict is out of date until the server answers`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { json(done) }
+            val criteria = MutableStateFlow(0)
+            val viewModel = AnalysisViewModel("v1", server.api(), criteria, testTimeSource)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            viewModel.onIntent(AnalysisIntent.Hidden)
+            criteria.value++
+            server.answer = { throw IOException("no network") }
+            viewModel.onIntent(AnalysisIntent.Shown)
+            pass(5.seconds)
+            assertEquals(
+                true to ApiFailure.ServerSilent,
+                viewModel.state.value.let { it.isOutdated to it.failure },
+            )
+            // Not a new visit to the same criteria: they are still newer than the verdict.
+            viewModel.onIntent(AnalysisIntent.Hidden)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            assertTrue(viewModel.state.value.isOutdated)
+
+            server.answer = { json(stop) }
+            pass(3.seconds)
+            val state = viewModel.state.value
+            assertEquals(
+                Triple(false, null, Verdict.STOP),
+                Triple(state.isOutdated, state.failure, state.vacancy?.verdict),
+            )
+            val asked = server.requests.size
+            pass(5.minutes)
+            assertEquals(asked, server.requests.size)
+
+            viewModel.onIntent(AnalysisIntent.Hidden)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            assertFalse(viewModel.state.value.isOutdated)
         }
 
     @Test
@@ -353,7 +392,7 @@ class AnalysisViewModelTest {
             assertTrue(viewModel.state.value.isDeleted)
         }
 
-    private fun TestScope.viewModel(server: FakeServer) = AnalysisViewModel("v1", server.api(), testTimeSource)
+    private fun TestScope.viewModel(server: FakeServer) = AnalysisViewModel("v1", server.api(), time = testTimeSource)
 
     private fun TestScope.pass(time: Duration) {
         advanceTimeBy(time)

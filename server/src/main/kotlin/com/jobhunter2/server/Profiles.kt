@@ -2,6 +2,7 @@ package com.jobhunter2.server
 
 import com.jobhunter2.analysis.ContractType
 import com.jobhunter2.analysis.Criteria
+import com.jobhunter2.analysis.HOURS_PER_WEEK
 import com.jobhunter2.analysis.MAX_CV_LENGTH
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.api.Change
@@ -66,7 +67,7 @@ internal fun Criteria.isValid(): Boolean =
         WorkMode.NOT_STATED !in workModes &&
         contracts.isNotEmpty() &&
         ContractType.NOT_STATED !in contracts &&
-        maxHoursPerWeek.let { it == null || it in 1.0..80.0 } &&
+        maxHoursPerWeek.let { it == null || it in HOURS_PER_WEEK } &&
         minRate.let { it == null || it.amount > 0 }
 
 /** The text with contacts stays inside this function (FR-13). An empty text removes the CV. */

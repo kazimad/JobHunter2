@@ -15,6 +15,9 @@ data class Criteria(
     @SerialName("needs_parallel_work") val needsParallelWork: Boolean = false,
 )
 
+/** What [Criteria.maxHoursPerWeek] can be (spec 004, FR-1). The server checks it, the app may use it for a hint in a form. */
+val HOURS_PER_WEEK = 1.0..80.0
+
 /** The level the user has, from the lowest to the highest. */
 @Serializable
 enum class LanguageSkill {
