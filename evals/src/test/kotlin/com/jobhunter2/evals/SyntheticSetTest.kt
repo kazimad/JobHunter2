@@ -35,6 +35,15 @@ class SyntheticSetTest {
         }
     }
 
+    /** No invented text names a company, so any answer of the model is invented too. */
+    @Test
+    fun `every vacancy begins with its title and has no company`() {
+        vacancies.forEach { (id, sample) ->
+            assertTrue(set.texts.getValue(id).startsWith(checkNotNull(sample.title)), id)
+            assertNull(sample.company, id)
+        }
+    }
+
     @Test
     fun `the rules give the expected verdict and stop factors`() {
         vacancies.forEach { (id, sample) ->
@@ -49,6 +58,7 @@ class SyntheticSetTest {
         (set.samples - vacancies.keys).forEach { (id, sample) ->
             assertNull(sample.verdict, id)
             assertEquals(Facts(), sample.fields, id)
+            assertEquals(VacancyName(), sample.name, id)
         }
     }
 
@@ -60,6 +70,7 @@ class SyntheticSetTest {
         instructions.forEach { (id, sample) ->
             val base = checkNotNull(sample.base)
             assertEquals(set.samples.getValue(base).fields, sample.fields, id)
+            assertEquals(set.samples.getValue(base).name, sample.name, id)
 
             val expected = set.texts.getValue(base).lines()
             val left =

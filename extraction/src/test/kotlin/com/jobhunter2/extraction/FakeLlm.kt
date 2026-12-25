@@ -32,10 +32,17 @@ internal val USAGE = TokenUsage(input = 1_000, output = 100)
 
 internal fun answer(json: Any) = LlmReply.Answer(json.toString(), USAGE)
 
-/** A valid answer where nothing is stated, except [facts]. */
-internal fun answerJson(kind: String = "vacancy", vararg facts: Pair<Field, JsonObject>): JsonObject =
+/** A valid answer where nothing is stated, except [facts], [title] and [company]. */
+internal fun answerJson(
+    kind: String = "vacancy",
+    vararg facts: Pair<Field, JsonObject>,
+    title: String = "",
+    company: String = "",
+): JsonObject =
     buildJsonObject {
         put("kind", kind)
+        put("title", title)
+        put("company", company)
         putJsonObject("facts") {
             Field.entries.forEach { field -> put(field.wireName, facts.toMap()[field] ?: notStated(field)) }
         }

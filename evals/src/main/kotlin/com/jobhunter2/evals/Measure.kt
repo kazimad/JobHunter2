@@ -70,15 +70,19 @@ fun main(args: Array<String>) {
 private fun reportAgain(file: File, private: File) {
     val reference = readReferenceSet(private)
     val synthetic = SyntheticSet.read(File("synthetic")).toTaskSet()
-    val textById = (reference.tasks + synthetic.tasks).associate { it.id to it.text }
-    // The quotes are checked by code, not by the LLM, so the current check applies to old answers too.
-    val results =
-        json.decodeFromString<List<RunResult>>(file.readText()).map { result ->
-            result.copy(facts = result.facts?.let { verifyQuotes(it, textById.getValue(result.id)) })
-        }
+    val all = reference.copy(tasks = reference.tasks + synthetic.tasks)
+    val results = json.decodeFromString<List<RunResult>>(file.readText()).withQuotesCheckedAgain(all)
     val text = report(results.first().record.model, reference, synthetic, results)
     println("\n$text")
     File(file.path.removeSuffix(".json") + ".txt").writeText(text)
+}
+
+/** The quotes are checked by code, not by the LLM, so the current check applies to old answers too. */
+internal fun List<RunResult>.withQuotesCheckedAgain(set: TaskSet): List<RunResult> {
+    val textById = set.tasks.associate { it.id to it.text }
+    return map { result ->
+        result.copy(facts = result.facts?.let { verifyQuotes(it, textById.getValue(result.id)) })
+    }
 }
 
 /** Money for one launch, shared by all models. */

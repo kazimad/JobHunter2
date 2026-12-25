@@ -6,6 +6,7 @@ import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.wireName
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.pages.linkKey
@@ -40,7 +41,7 @@ data class LinkTask(
     val isReady: Boolean,
 )
 
-/** [facts] and [analysis] are there only for [VacancyStatus.DONE]. */
+/** [title], [company], [facts] and [analysis] are there only for [VacancyStatus.DONE]. */
 data class StoredVacancy(
     val id: UUID,
     val text: String?,
@@ -48,6 +49,8 @@ data class StoredVacancy(
     val status: VacancyStatus,
     val reason: PageProblem?,
     val analyzedAt: Instant?,
+    val title: String?,
+    val company: String?,
     val facts: Facts?,
     val analysis: Analysis?,
 )
@@ -149,7 +152,7 @@ class VacancyStore(
             connection.queryOne(
                 """
                 select v.id, v.text, v.source_url, v.status, v.reason, v.analyzed_at,
-                       f.facts, r.verdict, r.stop_factors, r.questions
+                       f.title, f.company, f.facts, r.verdict, r.stop_factors, r.questions
                 from vacancies v
                 left join facts f on f.vacancy_id = v.id
                 left join verdicts r on r.vacancy_id = v.id
@@ -200,15 +203,17 @@ class VacancyStore(
     }
 
     /** For a replaced text only the journal gets a row (AC-35). */
-    suspend fun saveDone(task: AnalysisTask, facts: Facts, analysis: Analysis, criteria: Criteria, record: LlmRecord) {
+    suspend fun saveDone(task: AnalysisTask, result: Extraction.Done, analysis: Analysis, criteria: Criteria) {
         database.transaction { connection ->
-            val run = connection.addToJournal(task.id, record)
+            val run = connection.addToJournal(task.id, result.record)
             if (!connection.finish(task, VacancyStatus.DONE)) return@transaction
             connection.update(
-                "insert into facts (vacancy_id, llm_run_id, facts) values (?, ?, ?::jsonb)",
+                "insert into facts (vacancy_id, llm_run_id, title, company, facts) values (?, ?, ?, ?, ?::jsonb)",
                 task.id,
                 run,
-                json.encodeToString(facts),
+                result.title,
+                result.company,
+                json.encodeToString(result.facts),
             )
             connection.update(
                 """
@@ -336,6 +341,8 @@ class VacancyStore(
             status = readEnum(row.getString("status")),
             reason = row.getString("reason")?.let { readEnum<PageProblem>(it) },
             analyzedAt = row.getObject("analyzed_at", OffsetDateTime::class.java)?.toInstant()?.toKotlinInstant(),
+            title = row.getString("title"),
+            company = row.getString("company"),
             facts = row.getString("facts")?.let { json.decodeFromString<Facts>(it) },
             analysis =
                 row.getString("verdict")?.let { verdict ->

@@ -24,7 +24,16 @@ private val INSTRUCTIONS =
     - other_language: a job offer written mainly in any other language.
     - not_a_vacancy: anything else, such as an article, a CV, a course or a company page without a job.
 
-    If kind is not vacancy, every fact is not_stated.
+    If kind is not vacancy, every fact is not_stated, and title and company are empty strings.
+
+    # title and company
+
+    - title: the name of the job. Copy it whole, with the words in brackets, but without the company, the place and
+      the pay next to it.
+    - company: who published the offer. A recruiting agency counts, even if it hires for a client. The job site on
+      which the offer stands does not count.
+    - Copy both character for character. The text does not name it: an empty string. Do not guess the company from the
+      product, from a link or from an e-mail address.
 
     # How to state a fact
 

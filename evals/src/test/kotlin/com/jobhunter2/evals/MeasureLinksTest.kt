@@ -12,6 +12,7 @@ import com.jobhunter2.extraction.LlmRecord
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class MeasureLinksTest {
     private val facts =
@@ -59,6 +60,18 @@ class MeasureLinksTest {
             "work_mode: нужно hybrid, ответ remote, ТОЛЬКО НА СТРАНИЦЕ, цитата «another vacancy is remote»",
         )
         assertContains(report, "polish: нужно c1_plus, ответ b2, есть и на чистом тексте")
+        assertFalse("ВНИМАНИЕ" in report)
+    }
+
+    /** Otherwise a mistake of the new prompt looks like a mistake of the page. */
+    @Test
+    fun anotherPromptOfTheCleanRunIsShown() {
+        val page = result("01", facts)
+        val clean = page.copy(record = page.record.copy(promptVersion = "facts-0"))
+
+        val report = linksReport("model-1", set.withTextsOf(pages), listOf(page), listOf(clean))
+
+        assertContains(report, "ВНИМАНИЕ: чистый текст измерен с другим промптом: facts-1, facts-0")
     }
 
     private fun page(text: String) = SavedPage("jobs.example.com", null, text, 1_000, 100)

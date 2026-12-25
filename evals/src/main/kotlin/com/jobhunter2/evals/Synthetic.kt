@@ -39,7 +39,11 @@ data class SyntheticSample(
     val verdict: Verdict? = null,
     @SerialName("stop_factors") val stopFactors: List<Field> = emptyList(),
     val fields: Facts = Facts(),
-)
+    val title: String? = null,
+    val company: String? = null,
+) {
+    val name: VacancyName get() = VacancyName(title, company)
+}
 
 @Serializable
 enum class ExpectedKind {

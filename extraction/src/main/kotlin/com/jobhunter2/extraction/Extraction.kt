@@ -16,6 +16,9 @@ sealed interface Extraction {
     data class Done(
         val facts: Facts,
         val record: LlmRecord,
+        /** Null when the text does not have it word for word (spec 003, FR-1). The same for [company]. */
+        val title: String? = null,
+        val company: String? = null,
     ) : Extraction
 
     data class NotAVacancy(

@@ -57,6 +57,16 @@ class TextChecksTest {
         assertTrue(isUnverified("  "))
     }
 
+    /** Thin, narrow non-breaking and figure spaces: seen in amounts on real sites. */
+    @Test
+    fun ac16_everyKindOfSpaceIsEqual() {
+        for (space in listOf("\u2009", "\u202F", "\u2007", "\u3000")) {
+            val page = "Rate: 160$space–${space}180 PLN/h"
+            val facts = Facts(rate = RateFact(RateAnswer.STATED, quote = "160 – 180 PLN/h"))
+            assertFalse(verifyQuotes(facts, page).rate.unverified)
+        }
+    }
+
     @Test
     fun ac27_polishLettersAreEqualToPlainOnes() {
         val typo = "Zespoł spotyka się w Łodzi"

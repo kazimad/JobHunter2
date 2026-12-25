@@ -65,6 +65,13 @@ class AnswerTest {
         }
     }
 
+    @Test
+    fun `the schema has every part of the answer`() {
+        val parts = names(LlmAnswer.serializer().descriptor)
+        assertEquals(setOf("kind", "title", "company", "facts"), parts)
+        assertEquals(parts, ANSWER_SCHEMA.getValue("properties").jsonObject.keys)
+    }
+
     /** Haiku 5.5 accepts at most 16 parameters with several types. */
     @Test
     fun `the schema stays inside the limit on nullable values`() {
@@ -105,6 +112,8 @@ class AnswerTest {
         assertNull(parseAnswer("[]"))
         assertNull(parseAnswer(valid.toString().dropLast(1)))
         assertNull(parseAnswer(JsonObject(valid + ("facts" to JsonObject(withoutPolish))).toString()))
+        assertNull(parseAnswer(JsonObject(valid - "title").toString()))
+        assertNull(parseAnswer(JsonObject(valid - "company").toString()))
         assertNull(parseAnswer(answerJson("poem").toString()))
         assertNull(parseAnswer(answerJson(facts = arrayOf(Field.REGION to fact("mars", "Mars"))).toString()))
         assertNull(

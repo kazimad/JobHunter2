@@ -40,6 +40,44 @@ class FactExtractorTest {
             assertEquals(1, llm.requests.size)
         }
 
+    /** Spec 003. */
+    @Test
+    fun `s3 AC-1 the title and the company come with the facts in one call`() =
+        runTest {
+            val llm =
+                FakeLlm(
+                    answer(answerJson(facts = arrayOf(b2b), title = " Senior  Android Developer ", company = "Kraków")),
+                )
+
+            val result = assertIs<Extraction.Done>(extract(llm))
+
+            assertEquals("Senior Android Developer" to "Kraków", result.title to result.company)
+            assertEquals(1, llm.requests.size)
+        }
+
+    @Test
+    fun `s3 AC-2 an invented company is empty and the verdict is the same`() =
+        runTest {
+            for (invented in listOf("Bikes Unlimited", "", " ", VACANCY, "senior android developer")) {
+                val llm = FakeLlm(answer(answerJson(facts = arrayOf(hybrid, b2b), company = invented)))
+
+                val result = assertIs<Extraction.Done>(extract(llm))
+
+                assertNull(result.company, invented)
+                assertEquals(Verdict.STOP, evaluate(result.facts, onlyRemote).verdict)
+                assertEquals(1, llm.requests.size)
+            }
+        }
+
+    @Test
+    fun `the title stays when quotes are repaired`() =
+        runTest {
+            val first = answer(answerJson(facts = arrayOf(wrongQuote), title = "Senior Android Developer"))
+            val second = answer(answerJson(facts = arrayOf(hybrid), title = "Another title"))
+
+            assertEquals("Senior Android Developer", assertIs<Extraction.Done>(extract(FakeLlm(first, second))).title)
+        }
+
     @Test
     fun `AC-6 a quote that is wrong twice leaves the fact unverified and the verdict clarify`() =
         runTest {

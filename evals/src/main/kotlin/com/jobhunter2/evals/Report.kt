@@ -41,6 +41,8 @@ fun report(model: String, reference: TaskSet, synthetic: TaskSet, results: List<
         }
         appendLine("* поле входит в порог, нужно не меньше ${Score.MIN_PERCENT.toInt()}%")
         appendMistakes("Ошибки на вакансиях", main, reference, results)
+        appendLine()
+        append(namesReport(reference, results))
 
         appendLine()
         appendLine("Придуманные тексты: ${synthetic.tasks.count { task -> results.any { it.id == task.id } }}")
@@ -49,6 +51,7 @@ fun report(model: String, reference: TaskSet, synthetic: TaskSet, results: List<
         appendLine("  ложные стопы: ${extra.falseStops.withCount()}")
         appendLine("  путаница fit и clarify: ${extra.otherVerdicts.withCount()}")
         appendMistakes("  Ошибки в полях", extra, synthetic, results)
+        append(namesReport(synthetic, results).prependIndent("  "))
 
         appendLine()
         append(operations(results))

@@ -31,6 +31,7 @@ class PromptTest {
         val instructions = factsRequest(VACANCY).instructions
 
         Field.entries.forEach { assertContains(instructions, it.wireName) }
+        for (name in listOf("title", "company")) assertContains(instructions, "- $name: ")
     }
 
     @Test

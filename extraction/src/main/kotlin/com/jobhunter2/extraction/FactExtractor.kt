@@ -33,21 +33,26 @@ class FactExtractor(
                 when (attempt.answer.kind) {
                     TextKind.NOT_A_VACANCY -> Extraction.NotAVacancy(session.record())
                     TextKind.OTHER_LANGUAGE -> Extraction.UnsupportedLanguage(session.record())
-                    TextKind.VACANCY -> session.checkQuotes(attempt.answer.facts)
+                    TextKind.VACANCY -> session.check(attempt.answer)
                 }
             }
         }
     }
 
-    private suspend fun Session.checkQuotes(answer: Facts): Extraction.Done {
-        val facts = verifyQuotes(answer, text)
+    private suspend fun Session.check(answer: LlmAnswer): Extraction.Done {
+        val facts = verifyQuotes(answer.facts, text)
         val badQuotes = Field.entries.filter { facts[it].unverified }.toSet()
-        if (badQuotes.isEmpty() || calls == MAX_CALLS) return Extraction.Done(facts, record())
+
+        // A wrong name is not worth a second call: it does not change the verdict (ADR-014).
+        fun done(facts: Facts) =
+            Extraction.Done(facts, record(), verifyName(answer.title, text), verifyName(answer.company, text))
+
+        if (badQuotes.isEmpty() || calls == MAX_CALLS) return done(facts)
 
         // The repair failed: the first answer is still complete, and its bad quotes stay marked.
         val second = (ask(quoteNote(badQuotes)) as? Attempt.Parsed)?.answer?.takeIf { it.kind == TextKind.VACANCY }
         val repaired = if (second == null) facts else facts.replace(badQuotes, verifyQuotes(second.facts, text))
-        return Extraction.Done(repaired, record())
+        return done(repaired)
     }
 
     /** Counts calls, tokens and time of one analysis. */

@@ -51,12 +51,25 @@ fun verifyQuotes(facts: Facts, text: String): Facts {
     }
 }
 
+/** Longer than any title or company. The user sees it in one line of a list. */
+private const val MAX_NAME_LENGTH = 200
+
+/** The title or the company, when it is in [text] by the same rules as a quote (spec 003, FR-1). Otherwise null. */
+internal fun verifyName(name: String, text: String): String? =
+    name
+        .replace(SPACES, " ")
+        .trim()
+        .takeIf { it.isNotEmpty() && it.length <= MAX_NAME_LENGTH && it.comparable() in text.comparable() }
+
+/** Every space of Unicode: sites put a thin or a non-breaking one into amounts, and an LLM quotes a plain one. */
+private val SPACES = Regex("[\\s\\p{Z}]+")
+
 /**
- * Spaces, line breaks and non-breaking spaces are equal: a page and a copied text often differ in them.
+ * All kinds of spaces and line breaks are equal: a page and a copied text often differ in them.
  * Polish letters are equal to plain ones: LLMs silently correct a typo such as "Zespoł" when they quote.
  */
 private fun String.comparable(): String =
-    split(Regex("[\\s\\u00A0]+"))
+    split(SPACES)
         .filter { it.isNotEmpty() }
         .joinToString(" ")
         .map { PLAIN_LETTERS[it] ?: it }

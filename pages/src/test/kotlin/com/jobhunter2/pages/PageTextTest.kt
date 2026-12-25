@@ -223,6 +223,9 @@ class PageTextTest {
 
     /** A page of a stranger must not stop the server. */
     @Test
+    fun everyKindOfSpaceIsPlain() = assertEquals("160 – 180 PLN/h", text("<p>160&thinsp;–&#8239;180&nbsp; PLN/h</p>"))
+
+    @Test
     fun strangePagesAreReadInTime() {
         val started = System.nanoTime()
         text("<div>".repeat(100_000) + "deep")

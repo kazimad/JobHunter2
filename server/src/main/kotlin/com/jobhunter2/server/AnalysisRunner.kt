@@ -96,7 +96,7 @@ class AnalysisRunner(
         when (result) {
             is Extraction.Done -> {
                 val analysis = evaluate(result.facts, criteria)
-                store.saveDone(task, result.facts, analysis, criteria, result.record)
+                store.saveDone(task, result, analysis, criteria)
                 log(task, VacancyStatus.DONE, result.record)
             }
 

@@ -187,7 +187,7 @@ private fun Element.toPlainText(): String {
 }
 
 private val LINE_BREAKS = Regex("""[\r\n]+""")
-private val SPACES = Regex("""[\s\u00A0]+""")
+private val SPACES = Regex("""[\s\p{Z}]+""")
 
 private fun String.comparable(): String = filter { it.isLetterOrDigit() }.lowercase()
 

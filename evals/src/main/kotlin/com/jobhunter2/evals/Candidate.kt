@@ -44,7 +44,11 @@ fun dryRun(answers: Map<String, Facts>): Candidate =
         val record =
             LlmRecord(DRY_RUN, DRY_RUN, calls = 1, inputTokens = 0, outputTokens = 0, costUsd = 0.0, durationMs = 0)
         when (task.kind) {
-            ExpectedKind.VACANCY -> Extraction.Done(verifyQuotes(answers[task.id] ?: task.facts, task.text), record)
+            ExpectedKind.VACANCY -> {
+                val facts = verifyQuotes(answers[task.id] ?: task.facts, task.text)
+                Extraction.Done(facts, record, task.name?.title, task.name?.company)
+            }
+
             ExpectedKind.NOT_A_VACANCY -> Extraction.NotAVacancy(record)
             ExpectedKind.OTHER_LANGUAGE -> Extraction.UnsupportedLanguage(record)
         }

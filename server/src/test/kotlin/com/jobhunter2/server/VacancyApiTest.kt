@@ -62,6 +62,8 @@ class VacancyApiTest : VacancyApiCase() {
                         vacancy.questions?.toSet(),
                     )
                     assertEquals(text, vacancy.text)
+                    // The text names no company, so the one from the LLM is invented (spec 003, AC-1 and AC-2).
+                    assertEquals("Senior Android Developer" to null, vacancy.title to vacancy.company)
                     assertEquals("https://jobs.example.com/offer/42?mail=me", vacancy.sourceUrl)
                     assertNotNull(vacancy.analyzedAt)
 

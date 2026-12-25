@@ -24,6 +24,9 @@ data class VacancyId(
 data class Vacancy(
     val id: String,
     val status: VacancyStatus,
+    /** Null when the text does not name it (spec 003, FR-1). The same for [company]. */
+    val title: String? = null,
+    val company: String? = null,
     val verdict: Verdict? = null,
     val facts: Facts? = null,
     @SerialName("stop_factors") val stopFactors: List<StopFactor>? = null,

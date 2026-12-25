@@ -32,6 +32,9 @@ import kotlinx.serialization.serializer
 @Serializable
 internal data class LlmAnswer(
     val kind: TextKind,
+    /** Empty when the text does not name it, like a quote. The same for [company]. */
+    val title: String,
+    val company: String,
     val facts: Facts,
 )
 
@@ -86,6 +89,8 @@ private val NUMBER_OR_NULL =
 internal val ANSWER_SCHEMA: JsonObject =
     objectSchema(
         "kind" to enumSchema<TextKind>(),
+        "title" to STRING,
+        "company" to STRING,
         "facts" to objectSchema(*Field.entries.map { it.wireName to factSchema(it) }.toTypedArray()),
     )
 

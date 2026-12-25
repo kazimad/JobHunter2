@@ -160,7 +160,7 @@ abstract class VacancyApiCase {
         /** What the LLM returns for [VACANCY]. */
         val ANSWER =
             """
-            {"kind":"vacancy","facts":{
+            {"kind":"vacancy","title":"Senior Android Developer","company":"Bikes Unlimited","facts":{
               "work_mode":{"quote":"in the office 2 days a week","value":"hybrid"},
               "region":{"quote":"","value":"not_stated"},
               "contract":{"quote":"B2B contract","value":["b2b"]},

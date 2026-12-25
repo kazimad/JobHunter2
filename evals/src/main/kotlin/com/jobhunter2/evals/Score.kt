@@ -19,11 +19,13 @@ data class RunResult(
     val facts: Facts?,
     val failure: FailureReason?,
     val record: LlmRecord,
+    /** Runs before 2026-12-25 do not have it. */
+    val name: VacancyName = VacancyName(),
 )
 
 fun Extraction.toResult(id: String): RunResult =
     when (this) {
-        is Extraction.Done -> RunResult(id, ExpectedKind.VACANCY, facts, null, record)
+        is Extraction.Done -> RunResult(id, ExpectedKind.VACANCY, facts, null, record, VacancyName(title, company))
         is Extraction.NotAVacancy -> RunResult(id, ExpectedKind.NOT_A_VACANCY, null, null, record)
         is Extraction.UnsupportedLanguage -> RunResult(id, ExpectedKind.OTHER_LANGUAGE, null, null, record)
         is Extraction.Failed -> RunResult(id, null, null, reason, record)
