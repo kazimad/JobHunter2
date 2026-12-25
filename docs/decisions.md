@@ -116,3 +116,26 @@
     shows it and the daily limit (T19) bounds the total.
 - **Consequences:** a new prompt, model or reference set needs a new measurement, about $0.65 for Sonnet. If it misses a stop factor
   or a key field falls below 90%, fix the prompt or switch to Opus: only the model name changes, but the average price breaks NFR-2.
+
+## ADR-008: The server decides, the app only shows
+- **Status:** accepted by the owner, 2026-12-23. The code moves in T13.
+- **Context:** the brief put the stop factor rules into `:shared`, and `:shared` goes into the Android app. So the app could compute
+  a verdict itself. An installed app can stay old for months. Then the phone and the server could give different verdicts.
+- **Options:** (a) keep the rules in `:shared`, the app can recompute a verdict without a network; (b) the rules run only on the
+  server, `:shared` keeps the data models; (c) no shared module, the app has its own copy of the models.
+- **Decision:** (b).
+- **Details:**
+  - `:shared` keeps what the server and the app exchange: facts, criteria, analysis, error codes. It also keeps the text length
+    limits as numbers. It has no logic that affects a verdict.
+  - The rules and the rate conversion move to a new JVM module `:rules`. `:server` and `:evals` depend on it.
+  - The quote check and the text length check move to `:extraction`: they are steps of the extraction. `:evals` gets them from there.
+  - `:androidApp` depends only on `:shared`, so it cannot call the rules even by mistake.
+  - The app may show a hint in a form, for example "the text is too short". The server checks everything again.
+- **Why not (c):** with one set of classes, a renamed field breaks the build. With two copies it breaks on the phone.
+  This does not protect an app that is already installed: the API must stay readable for older versions.
+- **Consequences:**
+  - New criteria go to the server, and the server recomputes the verdict without an LLM call (FR-14). This needs a network.
+  - Without a network the app shows the last verdict it saved.
+  - A changed rule works for everyone after a server deploy. Nobody has to update the app.
+  - Until T13 the rules stay in `:shared`. No app exists yet, so nothing can misuse them.
+  - ADR-004 stays: the quality check and the server still call the same rules. Only the module changes.
