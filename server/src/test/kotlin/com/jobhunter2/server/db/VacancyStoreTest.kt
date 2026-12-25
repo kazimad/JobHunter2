@@ -19,6 +19,7 @@ import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.server.logsOf
 import kotlinx.coroutines.test.runTest
+import java.math.BigDecimal
 import java.sql.SQLException
 import java.util.UUID
 import kotlin.test.Test
@@ -33,7 +34,7 @@ import kotlin.test.assertTrue
 /** Test names start with the acceptance criterion from `docs/specs/001-vacancy-analysis.md`. */
 class VacancyStoreTest {
     private val database = TestDatabase.database
-    private val store = VacancyStore(database)
+    private val store = VacancyStore(database, BigDecimal("1000000"))
 
     private val criteria =
         Criteria(setOf(WorkMode.REMOTE), setOf(ContractType.B2B), LanguageSkill.UP_TO_B1, LanguageSkill.C1_PLUS, 40.0)
@@ -229,8 +230,8 @@ class VacancyStoreTest {
         runTest {
             val old = store.create("text")
             val new = assertNotNull(store.replaceText(old.id, "new text"))
-            assertNull(store.inputOf(old))
-            assertEquals("new text", store.inputOf(new)?.text)
+            assertNull(store.begin(old))
+            assertEquals("new text", store.begin(new)?.text)
 
             store.saveDone(old, Extraction.Done(facts, record), stop, criteria)
             assertEquals(VacancyStatus.PROCESSING, store.find(old.id)?.status)

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
@@ -33,7 +34,15 @@ data class AnalysisTask(
 data class TaskInput(
     val text: String?,
     val sourceUrl: String?,
+    /** One for the first time. More when a stop of the server interrupted the previous attempts. */
+    val attempt: Int,
 )
+
+/** Checks of the limit wait for each other on this lock. Any number that no other lock uses. */
+internal const val LIMIT_LOCK = 1L
+
+/** A new analysis does not fit into the money for today (FR-20). Nothing is saved. */
+class LimitReachedException : Exception()
 
 /** [isReady] means that the link was analysed before, and nothing has to be done. */
 data class LinkTask(
@@ -58,21 +67,23 @@ data class StoredVacancy(
 /** Reads and writes vacancies, their facts and verdicts, and the journal of analyses. */
 class VacancyStore(
     private val database: Database,
+    private val dailyLimitUsd: BigDecimal,
 ) {
     /** A known [key] returns the vacancy that it created and changes nothing (spec 002, AC-18). */
     suspend fun create(text: String, sourceUrl: String? = null, key: UUID? = null): AnalysisTask =
         database.transaction { connection ->
-            connection.queryOne(
-                """
+            connection
+                .queryOne(
+                    """
                 insert into vacancies (text, source_url, idempotency_key) values (?, ?, ?)
                 on conflict (idempotency_key) do nothing
                 returning id, revision
                 """,
-                text,
-                sourceUrl,
-                key,
-                read = ::readTask,
-            )
+                    text,
+                    sourceUrl,
+                    key,
+                    read = ::readTask,
+                )?.also { connection.checkLimit() }
                 ?: connection.findByKey(key)!!
         }
 
@@ -100,7 +111,7 @@ class VacancyStore(
                     ?: connection.queryOne(
                         """
                         update vacancies
-                        set status = 'processing', reason = null, analyzed_at = null, revision = revision + 1,
+                        set status = 'processing', reason = null, analyzed_at = null, revision = revision + 1, attempts = 0,
                             idempotency_key = coalesce(?, idempotency_key)
                         where link_key = ? and status in ('page_unavailable', 'failed')
                         returning id, revision
@@ -109,7 +120,10 @@ class VacancyStore(
                         linkKey,
                         read = ::readTask,
                     )
-            if (created != null) return@transaction LinkTask(created, isReady = false)
+            if (created != null) {
+                connection.checkLimit()
+                return@transaction LinkTask(created, isReady = false)
+            }
             connection.queryOne(
                 "select id, revision, status <> 'processing' as is_ready from vacancies where link_key = ?",
                 linkKey,
@@ -132,7 +146,7 @@ class VacancyStore(
                     """
                     update vacancies
                     set text = ?, source_url = coalesce(source_url, ?), status = 'processing', reason = null,
-                        revision = revision + 1, analyzed_at = null
+                        revision = revision + 1, attempts = 0, analyzed_at = null
                     where id = ? and not (status = 'processing' and text is not distinct from ?)
                     returning id, revision
                     """,
@@ -143,9 +157,34 @@ class VacancyStore(
                     read = ::readTask,
                 )
             // The verdict goes with the facts.
-            if (replaced != null) connection.update("delete from facts where vacancy_id = ?", id)
+            if (replaced != null) {
+                connection.update("delete from facts where vacancy_id = ?", id)
+                connection.checkLimit()
+            }
             replaced ?: connection.queryOne("select id, revision from vacancies where id = ?", id, read = ::readTask)
         }
+
+    /**
+     * Call it after the new analysis is written: it counts too, and the exception undoes it.
+     * The lock lives until the end of the transaction. Without it, two requests at once would not see each other.
+     */
+    private fun Connection.checkLimit() {
+        query("select pg_advisory_xact_lock(?)", LIMIT_LOCK) {}
+        val (spent, running) =
+            queryOne(
+                """
+                select
+                    (select coalesce(sum(case when error = 'timeout' then greatest(cost_usd, ?) else cost_usd end), 0)
+                     from llm_runs where finished_at >= date_trunc('day', now(), 'UTC')) as spent,
+                    (select count(*) from vacancies where status = 'processing') as running
+                """,
+                EXPECTED_COST_USD,
+            ) { it.getBigDecimal("spent") to it.getBigDecimal("running") }!!
+        if (spent + running * EXPECTED_COST_USD > dailyLimitUsd) {
+            log.warn("The daily limit is reached: {} of {} USD, {} analyses run", spent, dailyLimitUsd, running.dec())
+            throw LimitReachedException()
+        }
+    }
 
     suspend fun find(id: UUID): StoredVacancy? =
         database.transaction { connection ->
@@ -169,14 +208,18 @@ class VacancyStore(
             it.query("select id, revision from vacancies where status = 'processing' order by id", read = ::readTask)
         }
 
-    /** Null when the analysis is not needed any more: it is finished, or the text was replaced. */
-    suspend fun inputOf(task: AnalysisTask): TaskInput? =
+    /** Counts one more attempt. Null when the analysis is not needed any more: it is finished, or the text was replaced. */
+    suspend fun begin(task: AnalysisTask): TaskInput? =
         database.transaction { connection ->
             connection.queryOne(
-                "select text, source_url from vacancies where id = ? and revision = ? and status = 'processing'",
+                """
+                update vacancies set attempts = attempts + 1
+                where id = ? and revision = ? and status = 'processing'
+                returning text, source_url, attempts
+                """,
                 task.id,
                 task.revision,
-            ) { TaskInput(it.getString("text"), it.getString("source_url")) }
+            ) { TaskInput(it.getString("text"), it.getString("source_url"), it.getInt("attempts")) }
         }
 
     /**
@@ -356,6 +399,9 @@ class VacancyStore(
 
     private companion object {
         val log: Logger = LoggerFactory.getLogger(VacancyStore::class.java)
+
+        /** The average price of one analysis (NFR-2). Stands for a price that is not known yet. */
+        val EXPECTED_COST_USD = BigDecimal("0.02")
 
         /** Defaults are written too: a query by hand then sees `not_stated` instead of nothing. */
         val json =

@@ -1,16 +1,25 @@
 package com.jobhunter2.server
 
+import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ServerConfigTest {
     private val url = "jdbc:postgresql://localhost:5432/jobhunter2"
     private val criteria =
         """{"work_modes":["remote"],"contracts":["b2b"],"polish":"none","english":"b2","max_hours_per_week":20}"""
+    private val token = "123456789-token-secret._~+/=AZaz"
     private val required =
-        mapOf("DATABASE_URL" to url, "DATABASE_USER" to "me", "DATABASE_PASSWORD" to "secret", "CRITERIA" to criteria)
+        mapOf(
+            "DATABASE_URL" to url,
+            "DATABASE_USER" to "me",
+            "DATABASE_PASSWORD" to "secret",
+            "CRITERIA" to criteria,
+            "ACCESS_TOKEN" to token,
+        )
 
     @Test
     fun withoutVariablesOnlyThisComputerCanConnect() {
@@ -48,6 +57,31 @@ class ServerConfigTest {
     }
 
     @Test
+    fun dailyLimitIsOneDollarOrTheGivenNumber() {
+        assertEquals(BigDecimal("1"), ServerConfig.from(required).dailyLimitUsd)
+        for (limit in listOf("0", "0.50", "12")) {
+            assertEquals(BigDecimal(limit), ServerConfig.from(required + ("DAILY_LIMIT_USD" to limit)).dailyLimitUsd)
+        }
+        for (limit in listOf("-1", "1,5", "NaN", "$2", "no")) {
+            assertRejected(
+                "DAILY_LIMIT_USD must be a number of dollars, 0 or more",
+                required + ("DAILY_LIMIT_USD" to limit),
+            )
+        }
+    }
+
+    @Test
+    fun weakTokenStopsTheStart() {
+        assertTrue(ServerConfig.from(required).accessToken.matches("Bearer $token"))
+        for (value in listOf(token.drop(1), "short", "two words ".repeat(5), "ż".repeat(40))) {
+            assertRejected(
+                "ACCESS_TOKEN must be at least 32 characters: letters, digits and . _ ~ + / = -",
+                required + ("ACCESS_TOKEN" to value),
+            )
+        }
+    }
+
+    @Test
     fun variablesWithoutADefaultAreRequired() {
         for (name in required.keys) {
             assertRejected("$name must be set", required - name)
@@ -60,7 +94,7 @@ class ServerConfigTest {
     }
 
     @Test
-    fun passwordIsNotPrinted() = assertFalse("secret" in ServerConfig.from(required).toString())
+    fun secretsAreNotPrinted() = assertFalse("secret" in ServerConfig.from(required).toString())
 
     /** The message names the variable, but does not show its value. */
     private fun assertRejected(reason: String, environment: Map<String, String>) {

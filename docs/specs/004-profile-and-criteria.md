@@ -144,7 +144,7 @@
 ```
 
 `changed_verdicts` и `removed_from_cv` есть только в ответе `PUT`. Значения `removed_from_cv`: `phone`, `email`, `address`, `link`.
-Ошибки: `400 bad_request`, `400 text_too_long` для CV. Ошибку неверного токена задаёт T19.
+Ошибки: `400 bad_request`, `400 text_too_long` для CV. Токен не подошёл: `401 unauthorized` (001, FR-19).
 
 Переменная `CRITERIA` на сервере после T23 не нужна: критерии приходят через API.
 

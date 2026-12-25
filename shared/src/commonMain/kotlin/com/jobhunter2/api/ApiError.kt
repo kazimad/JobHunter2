@@ -17,6 +17,10 @@ enum class ErrorCode {
     @SerialName("bad_request")
     BAD_REQUEST,
 
+    /** No token or a wrong one (FR-19). */
+    @SerialName("unauthorized")
+    UNAUTHORIZED,
+
     @SerialName("not_found")
     NOT_FOUND,
 
@@ -31,6 +35,10 @@ enum class ErrorCode {
 
     @SerialName("text_too_long")
     TEXT_TOO_LONG,
+
+    /** The money for today is spent (FR-20). The same request can succeed tomorrow. */
+    @SerialName("limit_reached")
+    LIMIT_REACHED,
 
     @SerialName("internal_error")
     INTERNAL_ERROR,

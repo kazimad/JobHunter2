@@ -2,6 +2,8 @@ package com.jobhunter2.server
 
 import com.jobhunter2.api.ApiError
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.server.db.LimitReachedException
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -14,6 +16,7 @@ import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.callid.callId
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.ContentTransformationException
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import kotlinx.coroutines.CancellationException
 import java.sql.SQLException
@@ -23,15 +26,21 @@ private val ErrorCode.status: HttpStatusCode
     get() =
         when (this) {
             ErrorCode.BAD_REQUEST -> HttpStatusCode.BadRequest
+            ErrorCode.UNAUTHORIZED -> HttpStatusCode.Unauthorized
             ErrorCode.NOT_FOUND -> HttpStatusCode.NotFound
             ErrorCode.METHOD_NOT_ALLOWED -> HttpStatusCode.MethodNotAllowed
             ErrorCode.UNSUPPORTED_MEDIA_TYPE -> HttpStatusCode.UnsupportedMediaType
             ErrorCode.TEXT_TOO_SHORT, ErrorCode.TEXT_TOO_LONG -> HttpStatusCode.BadRequest
+            ErrorCode.LIMIT_REACHED -> HttpStatusCode.TooManyRequests
             ErrorCode.INTERNAL_ERROR -> HttpStatusCode.InternalServerError
             ErrorCode.UNAVAILABLE -> HttpStatusCode.ServiceUnavailable
         }
 
-suspend fun ApplicationCall.respondError(code: ErrorCode) = respond(code.status, ApiError(code, callId.orEmpty()))
+suspend fun ApplicationCall.respondError(code: ErrorCode) {
+    // HTTP requires the name of the scheme in every 401.
+    if (code == ErrorCode.UNAUTHORIZED) response.header(HttpHeaders.WWWAuthenticate, "Bearer")
+    respond(code.status, ApiError(code, callId.orEmpty()))
+}
 
 /** An expected problem of a request. */
 class ApiException(
@@ -45,6 +54,7 @@ fun Application.installErrors() {
             when (error) {
                 is CancellationException -> throw error
                 is ApiException -> call.respondError(error.code)
+                is LimitReachedException -> call.respondError(ErrorCode.LIMIT_REACHED)
                 // Only a vacancy text can be that large.
                 is PayloadTooLargeException -> call.respondError(ErrorCode.TEXT_TOO_LONG)
                 is BadRequestException -> call.respondError(ErrorCode.BAD_REQUEST)

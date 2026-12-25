@@ -50,12 +50,22 @@ tasks.run.configure {
             "DATABASE_USER" to provider { "jobhunter2" },
             "DATABASE_PASSWORD" to provider { "local-only" },
             "CRITERIA" to criteria,
+            // Everybody can read it in git, so it is good only while other computers cannot connect.
+            "ACCESS_TOKEN" to provider { "local-only-token-for-this-computer" },
         )
     // Only at the start of the task: `environment` called earlier puts all variables of this run, keys included,
     // into the configuration cache, and every later run gets them.
     doFirst {
         val task = this as JavaExec
-        defaults.forEach { (name, value) -> if (task.environment[name] == null) task.environment(name, value.get()) }
+        val host =
+            task.environment["HOST"]
+                ?.toString()
+                .orEmpty()
+                .trim()
+        val isLocal = host.isEmpty() || host == "127.0.0.1"
+        defaults
+            .filterKeys { task.environment[it] == null && (isLocal || it != "ACCESS_TOKEN") }
+            .forEach { (name, value) -> task.environment(name, value.get()) }
     }
 }
 

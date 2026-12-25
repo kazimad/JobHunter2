@@ -14,6 +14,7 @@ import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FactExtractor
 import com.jobhunter2.extraction.FailureReason
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
@@ -25,6 +26,7 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -67,7 +69,7 @@ class VacancyApiTest : VacancyApiCase() {
                     assertEquals("https://jobs.example.com/offer/42?mail=me", vacancy.sourceUrl)
                     assertNotNull(vacancy.analyzedAt)
 
-                    val facts = Json.parseToJsonElement(client.get("/vacancies/$id").bodyAsText()).jsonObject["facts"]
+                    val facts = Json.parseToJsonElement(get(id).bodyAsText()).jsonObject["facts"]
                     assertEquals(
                         """{"value":"not_stated","quote":"","unverified":false}""",
                         facts?.jsonObject["exclusivity"].toString(),
@@ -146,11 +148,35 @@ class VacancyApiTest : VacancyApiCase() {
             for (body in listOf("", "{", "{}", """{"text":null}""", """["text"]""")) {
                 client
                     .post("/vacancies") {
+                        bearerAuth(TOKEN)
                         contentType(ContentType.Application.Json)
                         setBody(body)
                     }.assertError(HttpStatusCode.BadRequest, ErrorCode.BAD_REQUEST)
             }
         }
+
+    /** FR-18: a server that falls on one vacancy must not pay for it after every restart. */
+    @Test
+    fun ac44_interruptedThreeTimesIsAFailure() {
+        lateinit var id: String
+        repeat(3) { start ->
+            val running = CompletableDeferred<Unit>()
+            server({
+                running.complete(Unit)
+                awaitCancellation()
+            }, restart = start > 0) {
+                if (start == 0) id = send(VACANCY)
+                running.await()
+            }
+        }
+        server({ fit }, restart = true) {
+            assertEquals(VacancyStatus.FAILED, result(id).status)
+            assertEquals(3, texts.size)
+            // The user asks again, and the count begins again.
+            assertEquals(HttpStatusCode.Accepted, put(id, VACANCY).status)
+            assertEquals(Verdict.FIT, result(id).verdict)
+        }
+    }
 
     @Test
     fun s2_ac18_sameSendingTwiceIsOneAnalysis() {
@@ -310,7 +336,7 @@ class VacancyApiTest : VacancyApiCase() {
     fun unknownVacancyIsNotFound() =
         server({ fit }) {
             for (id in listOf(UUID.randomUUID().toString(), "v_1", "1%00")) {
-                client.get("/vacancies/$id").assertError(HttpStatusCode.NotFound, ErrorCode.NOT_FOUND)
+                get(id).assertError(HttpStatusCode.NotFound, ErrorCode.NOT_FOUND)
                 put(id, VACANCY).assertError(HttpStatusCode.NotFound, ErrorCode.NOT_FOUND)
             }
             assertNull(texts.peek())

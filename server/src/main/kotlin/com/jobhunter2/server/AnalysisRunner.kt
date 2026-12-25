@@ -60,7 +60,11 @@ class AnalysisRunner(
 
     private suspend fun run(task: AnalysisTask) {
         try {
-            val input = store.inputOf(task) ?: return
+            val input = store.begin(task) ?: return
+            if (input.attempt > MAX_ATTEMPTS) {
+                log.error("Analysis {} was interrupted {} times", task.id, MAX_ATTEMPTS)
+                return saveCrash(task)
+            }
             // A row has a text or a link, the database checks it.
             val text = input.text ?: textOfPage(task, input.sourceUrl!!) ?: return
             save(task, extract(text))
@@ -145,5 +149,8 @@ class AnalysisRunner(
 
     private companion object {
         const val MAX_PARALLEL = 4
+
+        /** An analysis that kills the server would be paid for again after every restart (FR-18). */
+        const val MAX_ATTEMPTS = 3
     }
 }

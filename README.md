@@ -11,7 +11,7 @@ Stage 1 of the brief is done: fact models and stop-factor rules, labels for 30 v
 fact extraction with an LLM, 17 invented test texts, the measurement script. Sonnet 5.6 and Opus 5.6 reach the stage 1
 threshold, Haiku 5.5 does not (see [the plan](docs/specs/001-plan.md)). The server will use Sonnet 5.6 (ADR-007).
 Stage 2, the backend, has started: the server analyses a vacancy by its text or its link and stores the result.
-There is no access token and no spending limit yet (T19).
+Every request needs a personal token, and a daily limit stops the spending (ADR-015).
 
 ## Build
 
@@ -57,29 +57,36 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | `POST /vacancies` with `{"text": "..."}` | `202` and the `id`. The text is a vacancy or a link to it. The analysis runs in the background and costs about $0.014. A link that was analysed before: `200` and the old `id`, for free |
 | `GET /vacancies/{id}` | Status, verdict, facts with quotes, questions for the recruiter. `page_unavailable` with a `reason`: send the text with `PUT` |
 | `PUT /vacancies/{id}/text` with `{"text": "..."}` | `202`. Replaces the text and analyses it again |
-| `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer |
+| `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer. The only request without a token |
+
+Every other request needs the header `Authorization: Bearer <ACCESS_TOKEN>`, otherwise the answer is `401 unauthorized`.
+When the money for today is spent, `POST` and `PUT` answer `429 limit_reached`. Reading and links that were analysed before still work.
 
 The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md) and [002](docs/specs/002-vacancy-intake.md).
 An example with an invented vacancy:
 
 ```bash
-jq -Rs '{text: .}' evals/synthetic/texts/hidden-office.txt | curl -s -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/vacancies
+jq -Rs '{text: .}' evals/synthetic/texts/hidden-office.txt | curl -s -H 'Authorization: Bearer local-only-token-for-this-computer' -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/vacancies
 ```
 
 The server loads a page once and respects `robots.txt` of the site. It opens only public addresses, so a link to `localhost` does not work.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` lets other computers connect: do not use it before T19 |
+| `HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` lets other computers connect |
 | `PORT` | `8080` | Port to listen on |
 | `DATABASE_URL` | none | `jdbc:postgresql://host:port/name` |
 | `DATABASE_USER` | none | User of the database |
 | `DATABASE_PASSWORD` | none | Password of the database |
+| `ACCESS_TOKEN` | none | Secret that every request must carry, at least 32 characters. Make one with `openssl rand -hex 32` |
+| `DAILY_LIMIT_USD` | `1` | What all analyses of one UTC day may cost. `0` stops all paid work |
 | `CRITERIA` | none | What the user accepts, JSON like in [criteria.json](evals/synthetic/criteria.json) |
 | `ANTHROPIC_API_KEY` | none | Key of the Claude API. Not needed after `ant auth login` |
 
-The server does not start without the `DATABASE_…` variables and `CRITERIA`. Only `./gradlew :server:run` fills them in: the database
-from [compose.yaml](compose.yaml), the criteria from `evals/private/criteria.json`, or the invented ones when there is no such file.
+The server does not start without the `DATABASE_…` variables, `ACCESS_TOKEN` and `CRITERIA`. Only `./gradlew :server:run` fills them in:
+the database from [compose.yaml](compose.yaml), the criteria from `evals/private/criteria.json`, or the invented ones when there is
+no such file. The token is then `local-only-token-for-this-computer`. Everybody can read it here, so with another `HOST` the server
+asks for your own.
 
 After a change of the criteria restart the server: it computes all saved verdicts again, without the LLM (ADR-012).
 

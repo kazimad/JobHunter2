@@ -31,7 +31,7 @@ fun main() {
         }
     database.migrate()
 
-    val store = VacancyStore(database)
+    val store = VacancyStore(database, config.dailyLimitUsd)
     val claude = ClaudeClient.fromEnv(ClaudeModel.SONNET)
     val pages = PageLoader()
     val runner = AnalysisRunner(store, config.criteria, pages::load, FactExtractor(claude)::extract)
@@ -42,7 +42,7 @@ fun main() {
         runner.resume()
     }
     embeddedServer(Netty, port = config.port, host = config.host) {
-        api(isReady = database::isReady)
+        api(config.accessToken, isReady = database::isReady)
         routing { vacancies(store, runner) }
         monitor.subscribe(ApplicationStopped) {
             runner.close()

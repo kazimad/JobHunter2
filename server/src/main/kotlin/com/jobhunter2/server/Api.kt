@@ -19,7 +19,7 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 
 /** What every endpoint needs, and the health check. [isReady] tells whether the database answers. */
-fun Application.api(isReady: suspend () -> Boolean) {
+fun Application.api(token: AccessToken, isReady: suspend () -> Boolean) {
     install(CallId) {
         // The number is always ours: a number from the client could put any text into the logs.
         generate { UUID.randomUUID().toString() }
@@ -42,9 +42,10 @@ fun Application.api(isReady: suspend () -> Boolean) {
         )
     }
     installErrors()
+    requireToken(token)
 
     routing {
-        get("/health") {
+        get(HEALTH) {
             if (isReady()) call.respond(Health("ok")) else call.respondError(ErrorCode.UNAVAILABLE)
         }
     }

@@ -22,6 +22,7 @@ import com.jobhunter2.extraction.TokenUsage
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -39,6 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import java.math.BigDecimal
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
@@ -46,7 +48,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** The server with a real database. Only the LLM and the pages are not real. */
 abstract class VacancyApiCase {
-    protected val store = VacancyStore(TestDatabase.database)
+    protected val store = VacancyStore(TestDatabase.database, NO_LIMIT)
     protected val criteria =
         Criteria(
             setOf(WorkMode.REMOTE),
@@ -70,6 +72,7 @@ abstract class VacancyApiCase {
         loadPage: suspend (String) -> LoadedPage = { error("This test has no pages") },
         restart: Boolean = false,
         criteria: Criteria = this.criteria,
+        store: VacancyStore = this.store,
         test: suspend ApplicationTestBuilder.() -> Unit,
     ) = AnalysisRunner(
         store,
@@ -85,7 +88,7 @@ abstract class VacancyApiCase {
     ).use { runner ->
         testApplication {
             application {
-                api(isReady = { true })
+                api(AccessToken(TOKEN), isReady = { true })
                 routing { vacancies(store, runner) }
             }
             if (restart) {
@@ -98,6 +101,7 @@ abstract class VacancyApiCase {
 
     protected suspend fun ApplicationTestBuilder.post(text: String, key: String? = null): HttpResponse =
         client.post("/vacancies") {
+            bearerAuth(TOKEN)
             contentType(ContentType.Application.Json)
             key?.let { header(IDEMPOTENCY_KEY, it) }
             setBody(Json.encodeToString(VacancyText(text)))
@@ -105,6 +109,7 @@ abstract class VacancyApiCase {
 
     protected suspend fun ApplicationTestBuilder.put(id: String, text: String): HttpResponse =
         client.put("/vacancies/$id/text") {
+            bearerAuth(TOKEN)
             contentType(ContentType.Application.Json)
             setBody(Json.encodeToString(VacancyText(text)))
         }
@@ -115,11 +120,13 @@ abstract class VacancyApiCase {
         return Json.decodeFromString<VacancyId>(response.bodyAsText()).id
     }
 
-    protected suspend fun ApplicationTestBuilder.read(id: String): Vacancy =
-        Json.decodeFromString(client.get("/vacancies/$id").bodyAsText())
+    protected suspend fun ApplicationTestBuilder.get(id: String): HttpResponse =
+        client.get("/vacancies/$id") { bearerAuth(TOKEN) }
+
+    protected suspend fun ApplicationTestBuilder.read(id: String): Vacancy = Json.decodeFromString(get(id).bodyAsText())
 
     protected suspend fun ApplicationTestBuilder.fieldsOf(id: String): Set<String> =
-        Json.parseToJsonElement(client.get("/vacancies/$id").bodyAsText()).jsonObject.keys
+        Json.parseToJsonElement(get(id).bodyAsText()).jsonObject.keys
 
     /** Asks until the analysis ends, as the app does. */
     protected suspend fun ApplicationTestBuilder.result(id: String): Vacancy =
@@ -157,6 +164,11 @@ abstract class VacancyApiCase {
     }
 
     protected companion object {
+        const val TOKEN = "0123456789abcdef0123456789abcdef"
+
+        /** All tests share one database, so together they spend more than one day allows. */
+        val NO_LIMIT = BigDecimal("1000000")
+
         /** What the LLM returns for [VACANCY]. */
         val ANSWER =
             """

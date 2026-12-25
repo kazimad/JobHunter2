@@ -3,6 +3,10 @@ package com.jobhunter2.server
 import com.jobhunter2.analysis.MinRate
 import com.jobhunter2.api.ApiError
 import com.jobhunter2.api.ErrorCode
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -18,7 +22,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import java.sql.SQLException
@@ -39,6 +42,38 @@ class ApiTest {
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals("""{"status":"ok"}""", response.bodyAsText())
         }
+
+    @Test
+    fun ac38_everythingButHealthNeedsTheToken() =
+        api {
+            assertEquals(HttpStatusCode.OK, stranger.get("/health").status)
+            assertEquals(HttpStatusCode.NotFound, stranger.get("/nothing") { authorization("bearer  $TOKEN") }.status)
+
+            for (path in listOf("/nothing", "/fail", "/", "/health/", "/HEALTH", "/health/../fail")) {
+                stranger.get(path).assertError(HttpStatusCode.Unauthorized, ErrorCode.UNAUTHORIZED)
+            }
+            for (value in listOf("", "Bearer", "Bearer ", TOKEN, "Basic $TOKEN", "Bearer x$TOKEN", "Bearer $TOKEN x")) {
+                val response = stranger.post("/rate") { authorization(value) }
+                response.assertError(HttpStatusCode.Unauthorized, ErrorCode.UNAUTHORIZED)
+                assertEquals("Bearer", response.headers[HttpHeaders.WWWAuthenticate])
+            }
+        }
+
+    @Test
+    fun ac39_tokenStaysOutOfLogs() {
+        val logs =
+            logsOf {
+                api {
+                    client.get("/fail")
+                    stranger.get("/fail") { authorization("Bearer $SECRET") }.assertError(
+                        HttpStatusCode.Unauthorized,
+                        ErrorCode.UNAUTHORIZED,
+                    )
+                }
+            }
+        assertContains(logs, "GET /fail 401")
+        assertFalse(TOKEN in logs || SECRET in logs, logs)
+    }
 
     @Test
     fun ac31_healthWithoutTheDatabase() =
@@ -117,10 +152,16 @@ class ApiTest {
         assertFalse(SECRET in logs, logs)
     }
 
-    private fun api(isReady: Boolean = true, test: suspend ApplicationTestBuilder.() -> Unit) =
+    private class Api(
+        /** Sends the right token with every request. */
+        val client: HttpClient,
+        val stranger: HttpClient,
+    )
+
+    private fun api(isReady: Boolean = true, test: suspend Api.() -> Unit) =
         testApplication {
             application {
-                api { isReady }
+                api(AccessToken(TOKEN)) { isReady }
                 routing {
                     get("/fail") { throw IllegalStateException(SECRET, IllegalArgumentException(SECRET)) }
                     get("/lost-database") { throw SQLTransientConnectionException(SECRET) }
@@ -129,8 +170,10 @@ class ApiTest {
                     post("/rate") { call.respond(call.receive<MinRate>()) }
                 }
             }
-            test()
+            Api(createClient { defaultRequest { bearerAuth(TOKEN) } }, stranger = client).test()
         }
+
+    private fun HttpRequestBuilder.authorization(value: String) = header(HttpHeaders.Authorization, value)
 
     private suspend fun HttpResponse.assertError(expected: HttpStatusCode, code: ErrorCode) {
         assertEquals(expected, status)
@@ -141,5 +184,6 @@ class ApiTest {
 
     private companion object {
         const val SECRET = "a-piece-of-a-vacancy"
+        const val TOKEN = "0123456789abcdef0123456789abcdef"
     }
 }

@@ -197,7 +197,7 @@
     The journal gets its row in any case: the money is spent.
   - The server remembers the revisions it works on, so a repeated request does not start a second analysis.
   - At most four analyses go to the LLM at the same time, the rest wait.
-  - An unexpected exception gives `failed`, so no vacancy waits forever.
+  - An unexpected exception gives `failed`, so no vacancy waits forever. Three interrupted attempts give it too (ADR-015).
 - **The user's criteria** come from the variable `CRITERIA` until the profile appears (T23). The verdict is stored with the criteria
   it was computed with.
 - **Size of a request:** 256 KB. It is enough for 20,000 characters in any JSON encoding. A larger body is `text_too_long` and is not
@@ -205,7 +205,7 @@
 - **Consequences:**
   - Only one server may work with a database: a second one would take the same rows at its start.
   - An analysis that a stop interrupts is paid for, but is not in the journal: its tokens are unknown.
-  - Until T19 anyone who reaches the port can spend money. Do not set `HOST=0.0.0.0` before that.
+  - Until T19 anyone who reaches the port can spend money. T19 closed this (ADR-015).
 
 ## ADR-012: Verdicts are stored and computed again when the server starts
 - **Status:** accepted 2026-12-25, during T16.
@@ -256,6 +256,31 @@
   the `JobPosting` markup alone (pasted texts do not have it); a separate call (it costs almost as much as the analysis).
 - **Consequences:** the prompt and the schema are new, so the measurement of 001 is repeated. Vacancies that were analysed
   before have no title until the next analysis.
+
+## ADR-015: A personal token and a daily limit in dollars
+- **Status:** accepted 2026-12-25, during T19. The token lives until the user login (T33), the limit per user comes in T34.
+- **Context:** every analysis costs money. Before T21 opens the port to the internet, a stranger must not be able to spend it, and
+  a mistake in our own code must not spend it without an end.
+- **Decision, the token:**
+  - One secret in `ACCESS_TOKEN`, at least 32 characters. The server does not start without it.
+  - The check stands in front of all routes, only `/health` is open. So a new route is closed until somebody opens it.
+  - The server keeps only the hash and compares hashes in constant time. The token is random and long, so there is no lock after
+    wrong attempts.
+- **Decision, the limit:**
+  - `DAILY_LIMIT_USD`, 1 dollar by default: about 60 analyses. `0` stops all paid work.
+  - The sum is computed from the journal (`llm_runs`), so it survives a restart and a deletion of vacancies. There is no counter
+    that can drift away from it.
+  - An analysis that still runs counts as $0.02, otherwise a hundred vacancies sent at once would all pass. The check is in
+    the same transaction that accepts the vacancy, and an advisory lock lets only one such check run at a time.
+  - The day is a UTC day: in Poland it begins at one or two in the morning.
+  - An analysis that was interrupted three times becomes `failed`. Its attempts are not in the journal, so the limit alone would
+    not stop a server that falls and starts again.
+- **Rejected:** `ktor-server-auth`: a route is open until it is put inside `authenticate`, and T33 will choose the real login anyway;
+  a limit on the number of analyses (a long text costs four times more than a short one); a sliding window of 24 hours (the user
+  cannot tell when it opens again); the spending limit of the Claude Console alone (it stops the server with an error that looks
+  like a broken key).
+- **Consequences:** the spending can pass the limit a little: running analyses can cost more than $0.02 each. The spending limit in
+  the Claude Console stays a good second barrier. To change the token, change the variable and restart the server.
 
 ## ADR-016: The Android app is one module with Navigation 3 and a small MVI base class
 - **Status:** accepted 2026-12-25 (T24)
