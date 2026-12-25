@@ -12,22 +12,26 @@ The decision is ADR-019 in [docs/decisions.md](../docs/decisions.md).
 
 ## The first time
 
-1. **Create the server** in the Lightsail console: "Create instance", region Frankfurt, Linux, "OS Only", Ubuntu 24.04, the plan with
+1. **Create the server** in the Lightsail console: "Create instance", region Stockholm, Linux, "OS Only", Ubuntu 24.04, the plan with
    2 GB of memory for $12, dual-stack network, name `jobhunter2`.
 2. **Give it a permanent address:** "Networking", "Create static IP", attach it to `jobhunter2`. Do it before the next steps: the
    certificate belongs to this address.
 3. **Open the port for HTTPS:** on the page of the server, tab "Networking", add the rule "HTTPS" (TCP 443) to the IPv4 firewall. Ports
    22 and 80 are open from the start. Leave 80 open: the certificate needs it.
-4. **Download the SSH key:** the menu at the top right, "Account", tab "SSH keys", the key of the region Frankfurt. Then tell your
-   computer about the server. Put the real address instead of `203.0.113.7`:
+4. **Download the SSH key:** the menu at the top right, "Account", tab "SSH keys", the key of the region Stockholm. It must be the key
+   that the server was created with. Then tell your computer about the server. Put the real address instead of `203.0.113.7`:
 
    ```bash
-   mv ~/Downloads/LightsailDefaultKey-eu-central-1.pem ~/.ssh/ && chmod 400 ~/.ssh/LightsailDefaultKey-eu-central-1.pem
+   mv ~/Downloads/LightsailDefaultKey-eu-north-1.pem ~/.ssh/jobhunter2.pem && chmod 400 ~/.ssh/jobhunter2.pem
    ```
 
    ```bash
-   printf '\nHost jobhunter2\n  HostName 203.0.113.7\n  User ubuntu\n  IdentityFile ~/.ssh/LightsailDefaultKey-eu-central-1.pem\n' >> ~/.ssh/config
+   printf '\nHost jobhunter2\n  HostName 203.0.113.7\n  User ubuntu\n  IdentityFile ~/.ssh/jobhunter2.pem\n  IdentitiesOnly yes\n' >> ~/.ssh/config
    ```
+
+   `ssh jobhunter2` must work now. "Permission denied (publickey)" means that the server knows another key. Then print the public half
+   with `ssh-keygen -y -f ~/.ssh/jobhunter2.pem`, open "Connect using SSH" on the page of the server and add that line there to
+   `~/.ssh/authorized_keys`.
 
 5. **Create a separate key of the Claude API** for this server in the Claude Console, with its own spending limit. Then the server can
    lose its key without harm to your computer.

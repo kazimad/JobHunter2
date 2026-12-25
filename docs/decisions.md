@@ -346,11 +346,11 @@
   keeps it (ADR-021).
 
 ## ADR-019: One Lightsail server with Docker Compose, a certificate for its IP address
-- **Status:** accepted 2026-12-25 (T21), the hosting is chosen by the owner. The files are ready, the server in AWS does not exist yet.
+- **Status:** accepted 2026-12-25 (T21), the hosting is chosen by the owner. The server works since 2026-12-25.
 - **Context:** the server must run all the time, because analyses continue after the answer (ADR-011), and only one copy of it may work
   with the database. Under load it takes about 320 MB, PostgreSQL about 90 MB. There is one user and no domain.
 - **Decision:**
-  - AWS Lightsail in Frankfurt, 2 GB of memory, $12 a month. A new AWS account gets a credit of at least $100 for six months.
+  - AWS Lightsail in Stockholm, 2 GB of memory, $12 a month. A new AWS account gets a credit of at least $100 for six months.
   - Docker Compose: Caddy, the server, PostgreSQL and a container that copies the database. Only Caddy has open ports. The database is in
     a network without the internet.
   - HTTPS: Let's Encrypt gives free certificates for an IP address, Caddy gets and renews them. No domain and no other service.
@@ -368,7 +368,8 @@
   - The terms of the free plan do not allow sensitive data. Go to a paid plan before a CV is saved there (T28).
   - A certificate lives six days, so a failed renewal is noticed soon. Look at it after the first week. The address is a part of the app
     (ADR-018), so buy a domain before the closed test (T41).
-  - Job sites can refuse requests from a data centre. Only the real server can show it.
+  - Job sites can refuse requests from a data centre. On 2026-12-25 the start pages of eight sites answered the server and the
+    developer's computer in the same way: five opened, `bulldogjob.pl`, `theprotocol.it` and `pracuj.pl` refused both.
   - A deploy stops the server for about ten seconds. An analysis that runs at that moment starts again and is paid twice.
   - Deleted data stays in the copies for up to 14 days. The privacy policy has to say so (T39).
 
