@@ -34,6 +34,8 @@ sealed interface ConnectionIntent {
 class ConnectionViewModel(
     private val api: JobHunterApi,
     private val tokens: TokenStore,
+    /** What waits for a token can go now (spec 004, FR-20 and FR-21). */
+    private val onConnected: () -> Unit,
 ) : MviViewModel<ConnectionState, ConnectionIntent>(ConnectionState()) {
     override fun onIntent(intent: ConnectionIntent) {
         when (intent) {
@@ -50,6 +52,7 @@ class ConnectionViewModel(
                 when (api.check(token)) {
                     null -> {
                         tokens.save(token)
+                        onConnected()
                         ConnectionAnswer.Connected(tokenEnding(token))
                     }
                     ApiFailure.WrongToken -> ConnectionAnswer.WrongToken

@@ -1,6 +1,7 @@
 package com.jobhunter2.app.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.jobhunter2.app.paste.PasteProblem
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -12,8 +13,18 @@ data object Applications : Screen
 @Serializable
 data object Profile : Screen
 
+/** A field for a text. [key] is a saved vacancy whose text needs a correction. */
 @Serializable
-data object Paste : Screen
+data class Paste(
+    val key: String? = null,
+    val problem: PasteProblem? = null,
+) : Screen
+
+/** A vacancy that is still on the phone (spec 002, FR-3). */
+@Serializable
+data class Sending(
+    val key: String,
+) : Screen
 
 /** The token for the server (spec 004, FR-18). */
 @Serializable

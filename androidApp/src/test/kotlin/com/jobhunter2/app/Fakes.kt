@@ -2,6 +2,9 @@ package com.jobhunter2.app
 
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.connection.TokenStore
+import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingDao
+import com.jobhunter2.app.outbox.OutgoingStatus
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -16,6 +19,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -56,6 +61,36 @@ class FakeServer(
 
 fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
     respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+
+/** The table without a database. The real one is tested on a phone. */
+class FakeOutgoingDao : OutgoingDao {
+    val rows = MutableStateFlow(emptyList<Outgoing>())
+
+    override suspend fun insert(outgoing: Outgoing) {
+        check(rows.value.none { it.key == outgoing.key })
+        rows.value += outgoing
+    }
+
+    override suspend fun update(outgoing: Outgoing) {
+        rows.value = rows.value.map { if (it.key == outgoing.key) outgoing else it }
+    }
+
+    override suspend fun delete(key: String) {
+        rows.value = rows.value.filter { it.key != key }
+    }
+
+    override suspend fun deleteSentBefore(time: Long) {
+        rows.value = rows.value.filterNot { it.status == OutgoingStatus.SENT && it.createdAt < time }
+    }
+
+    override suspend fun find(key: String) = rows.value.find { it.key == key }
+
+    override fun watch(key: String) = rows.map { all -> all.find { it.key == key } }.distinctUntilChanged()
+
+    override suspend fun unsent() = rows.value.filter { it.status != OutgoingStatus.SENT }
+
+    override fun watchUnsent() = rows.map { unsent().reversed() }
+}
 
 /** ViewModels start their work on the main thread, here it is the test one with virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)

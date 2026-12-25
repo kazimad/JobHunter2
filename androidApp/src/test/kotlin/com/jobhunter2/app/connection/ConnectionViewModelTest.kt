@@ -20,10 +20,12 @@ class ConnectionViewModelTest {
         viewModelTest {
             val tokens = FakeTokenStore(null)
             val server = FakeServer { json("""{"code":"not_found"}""", HttpStatusCode.NotFound) }
-            val viewModel = ConnectionViewModel(server.api(tokens), tokens)
+            var connected = 0
+            val viewModel = ConnectionViewModel(server.api(tokens), tokens, onConnected = { connected++ })
             viewModel.onIntent(ConnectionIntent.Connect(" $TOKEN\n"))
             assertEquals(ConnectionState(answer = ConnectionAnswer.Connected("7f3a")), viewModel.state.value)
             assertEquals(TOKEN, tokens.token.value)
+            assertEquals(1, connected)
             assertEquals("Bearer $TOKEN", server.requests.single().headers[HttpHeaders.Authorization])
         }
 
@@ -32,7 +34,8 @@ class ConnectionViewModelTest {
         viewModelTest {
             val tokens = FakeTokenStore("the-one-that-works")
             val server = FakeServer { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
-            val viewModel = ConnectionViewModel(server.api(tokens), tokens)
+            val viewModel =
+                ConnectionViewModel(server.api(tokens), tokens, onConnected = { error("There is no new token") })
             viewModel.onIntent(ConnectionIntent.Connect(TOKEN))
             assertEquals(ConnectionAnswer.WrongToken, viewModel.state.value.answer)
             assertEquals("the-one-that-works", tokens.token.value)
@@ -45,7 +48,8 @@ class ConnectionViewModelTest {
     fun `a silent server is not a wrong token`() =
         viewModelTest {
             val tokens = FakeTokenStore(null)
-            val viewModel = ConnectionViewModel(FakeServer { throw IOException("no network") }.api(tokens), tokens)
+            val api = FakeServer { throw IOException("no network") }.api(tokens)
+            val viewModel = ConnectionViewModel(api, tokens, onConnected = { error("There is no new token") })
             viewModel.onIntent(ConnectionIntent.Connect(TOKEN))
             assertEquals(ConnectionAnswer.ServerSilent, viewModel.state.value.answer)
             assertNull(tokens.token.value)

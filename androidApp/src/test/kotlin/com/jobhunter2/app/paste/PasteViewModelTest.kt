@@ -2,64 +2,69 @@ package com.jobhunter2.app.paste
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.saveable.SaverScope
+import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.json
+import com.jobhunter2.app.outbox.Outbox
+import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingStatus
 import com.jobhunter2.app.viewModelTest
-import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CompletableDeferred
-import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.TestScope
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PasteViewModelTest {
-    @Test
-    fun `an accepted text gives the id of the vacancy`() =
-        viewModelTest {
-            val viewModel = PasteViewModel(FakeServer { json("""{"id":"v1"}""", HttpStatusCode.Accepted) }.api())
-            viewModel.onIntent(PasteIntent.Submit("text"))
-            assertEquals(PasteState(vacancyId = "v1"), viewModel.state.value)
-        }
+    private val dao = FakeOutgoingDao()
 
     @Test
-    fun `a failure stays until the text changes`() =
-        viewModelTest {
-            val viewModel =
-                PasteViewModel(FakeServer { json("""{"code":"text_too_short"}""", HttpStatusCode.BadRequest) }.api())
-            viewModel.onIntent(PasteIntent.Submit("text"))
-            assertEquals(PasteState(failure = ApiFailure.TextTooShort), viewModel.state.value)
-            viewModel.onIntent(PasteIntent.Edit)
-            assertEquals(PasteState(), viewModel.state.value)
-        }
-
-    @Test
-    fun `the same text has the same key and another text a new one`() =
-        viewModelTest {
-            val server = FakeServer { throw IOException("the answer is lost") }
-            val viewModel = PasteViewModel(server.api())
-            for (text in listOf("text", "text", "another")) viewModel.onIntent(PasteIntent.Submit(text))
-            val (first, second, third) = server.requests.map { it.headers["Idempotency-Key"] }
-            assertEquals(first, second)
-            assertNotEquals(first, third)
-        }
-
-    @Test
-    fun `a double tap sends once`() =
+    fun `a text is saved once even after a double tap`() =
         viewModelTest { dispatcher ->
-            val gate = CompletableDeferred<Unit>()
-            val server =
-                FakeServer(dispatcher) {
-                    gate.await()
-                    json("""{"id":"v1"}""")
-                }
-            val viewModel = PasteViewModel(server.api())
+            val viewModel = PasteViewModel(null, null, outbox(dispatcher))
+            assertEquals(PasteState(draft = ""), viewModel.state.value)
             repeat(2) { viewModel.onIntent(PasteIntent.Submit("text")) }
-            assertEquals(PasteState(isSending = true), viewModel.state.value)
-            gate.complete(Unit)
-            assertEquals("v1", viewModel.state.value.vacancyId)
-            assertEquals(1, server.requests.size)
+            assertEquals(
+                dao.rows.value
+                    .single()
+                    .key,
+                assertNotNull(viewModel.state.value.savedKey),
+            )
+        }
+
+    @Test
+    fun `ac39 the refused text is in the field and the corrected one takes its place`() =
+        viewModelTest { dispatcher ->
+            dao.insert(Outgoing("old", "short", 0, OutgoingStatus.TEXT_TOO_SHORT))
+            val viewModel = PasteViewModel("old", null, outbox(dispatcher))
+            assertEquals(PasteState(draft = "short", problem = PasteProblem.TOO_SHORT), viewModel.state.value)
+            viewModel.onIntent(PasteIntent.Edit)
+            assertNull(viewModel.state.value.problem)
+            viewModel.onIntent(PasteIntent.Submit("longer"))
+            assertEquals(listOf(viewModel.state.value.savedKey), dao.rows.value.map { it.key })
+        }
+
+    @Test
+    fun `the refused text can be deleted`() =
+        viewModelTest { dispatcher ->
+            dao.insert(Outgoing("old", "short", 0, OutgoingStatus.TEXT_TOO_SHORT))
+            val viewModel = PasteViewModel("old", null, outbox(dispatcher))
+            viewModel.onIntent(PasteIntent.Delete)
+            assertTrue(viewModel.state.value.isDeleted)
+            assertEquals(emptyList(), dao.rows.value)
+        }
+
+    @Test
+    fun `a huge text stays in the field and is not saved`() =
+        viewModelTest { dispatcher ->
+            val viewModel = PasteViewModel(null, PasteProblem.NOTHING_SHARED, outbox(dispatcher))
+            assertEquals(PasteProblem.NOTHING_SHARED, viewModel.state.value.problem)
+            viewModel.onIntent(PasteIntent.Submit("x".repeat(40_001)))
+            assertEquals(PasteState(draft = "", problem = PasteProblem.TOO_LONG), viewModel.state.value)
+            assertEquals(emptyList(), dao.rows.value)
         }
 
     @Test
@@ -70,4 +75,13 @@ class PasteViewModelTest {
     }
 
     private fun save(text: String): String? = with(VacancyTextSaver) { SaverScope { true }.save(TextFieldState(text)) }
+
+    private fun TestScope.outbox(context: CoroutineContext) =
+        Outbox(
+            dao,
+            FakeServer { json("""{"id":"v1"}""") }.api(),
+            CoroutineScope(backgroundScope.coroutineContext + context),
+            isOnline = { true },
+            schedule = { },
+        )
 }

@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To say "no network" or "the server does not answer" (spec 003, FR-3). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- No backup and no copy to a new phone: everything comes from the server (spec 003, FR-28).
          Before Android 12 allowBackup="false" is enough, so lint is silenced. -->
@@ -22,6 +24,20 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- A task of its own, so "Back" leads to the app that shares and not to the list (spec 002, FR-18).
+             It leaves the recent apps together with the screen, so nobody opens an old "Share" again. -->
+        <activity
+            android:name=".share.ShareActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
     </application>

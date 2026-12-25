@@ -30,7 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.analysis.VACANCY_TEXT_LENGTH
 import com.jobhunter2.app.R
 import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.FailureMessage
+import com.jobhunter2.app.ui.DeleteButton
+import com.jobhunter2.app.ui.ErrorText
 import com.jobhunter2.app.ui.PrimaryButton
 import kotlinx.coroutines.flow.drop
 
@@ -45,78 +46,75 @@ internal val VacancyTextSaver =
     )
 
 @Composable
-fun PasteScreen(
-    viewModel: PasteViewModel,
-    onBack: () -> Unit,
-    onConnect: () -> Unit,
-    onSent: (vacancyId: String) -> Unit,
-) {
+fun PasteScreen(viewModel: PasteViewModel, onBack: () -> Unit, onSaved: (key: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.vacancyId) { state.vacancyId?.let(onSent) }
-    PasteContent(state, viewModel::onIntent, onBack, onConnect)
+    LaunchedEffect(state.savedKey) { state.savedKey?.let(onSaved) }
+    LaunchedEffect(state.isDeleted) { if (state.isDeleted) onBack() }
+    Scaffold(topBar = { BackBar(stringResource(R.string.paste_title), onBack) }) { padding ->
+        val draft = state.draft ?: return@Scaffold
+        PasteForm(state, draft, viewModel::onIntent, Modifier.padding(padding).consumeWindowInsets(padding))
+    }
 }
 
 @Composable
-private fun PasteContent(
+private fun PasteForm(
     state: PasteState,
+    draft: String,
     onIntent: (PasteIntent) -> Unit,
-    onBack: () -> Unit,
-    onConnect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val field = rememberSaveable(saver = VacancyTextSaver) { TextFieldState() }
+    val field = rememberSaveable(saver = VacancyTextSaver) { TextFieldState(draft) }
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.drop(1).collect { onIntent(PasteIntent.Edit) }
     }
     val focus = LocalFocusManager.current
-    Scaffold(topBar = { BackBar(stringResource(R.string.paste_title), onBack) }) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .consumeWindowInsets(padding)
-                    .imePadding()
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            OutlinedTextField(
-                state = field,
-                modifier = Modifier.fillMaxWidth(),
-                // The text that is on its way must stay the text on the screen.
-                readOnly = state.isSending,
-                label = { Text(stringResource(R.string.paste_label)) },
-                supportingText = {
-                    Text(stringResource(R.string.paste_hint, VACANCY_TEXT_LENGTH.first, VACANCY_TEXT_LENGTH.last))
-                },
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = 10),
-                shape = MaterialTheme.shapes.small,
-                colors =
-                    OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-            )
-            state.failure?.let { failure ->
-                FailureMessage(
-                    failure = failure,
-                    onConnect = {
-                        // The message is old news when the user comes back with a token.
-                        onIntent(PasteIntent.Edit)
-                        onConnect()
-                    },
-                )
-            }
-            PrimaryButton(
-                text = stringResource(if (state.failure == null) R.string.paste_submit else R.string.paste_again),
-                onClick = {
-                    // Closes the keyboard: it would cover the answer.
-                    focus.clearFocus()
-                    onIntent(PasteIntent.Submit(field.text.toString()))
-                },
-                enabled = field.text.isNotBlank(),
-                isBusy = state.isSending,
-            )
-        }
+    Column(
+        modifier =
+            modifier
+                .imePadding()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        OutlinedTextField(
+            state = field,
+            modifier = Modifier.fillMaxWidth(),
+            // The text that is saved must stay the text on the screen.
+            readOnly = state.isSaving,
+            label = { Text(stringResource(R.string.paste_label)) },
+            supportingText = {
+                Text(stringResource(R.string.paste_hint, VACANCY_TEXT_LENGTH.first, VACANCY_TEXT_LENGTH.last))
+            },
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = 10),
+            shape = MaterialTheme.shapes.small,
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
+        )
+        state.problem?.let { ErrorText(stringResource(it.text)) }
+        PrimaryButton(
+            text = stringResource(R.string.paste_submit),
+            onClick = {
+                // Closes the keyboard: it would cover the answer.
+                focus.clearFocus()
+                onIntent(PasteIntent.Submit(field.text.toString()))
+            },
+            enabled = field.text.isNotBlank(),
+            isBusy = state.isSaving,
+        )
+        // The corrected vacancy is still in the list of the unsent ones.
+        if (draft.isNotEmpty()) DeleteButton(onDelete = { onIntent(PasteIntent.Delete) })
     }
 }
+
+private val PasteProblem.text: Int
+    get() =
+        when (this) {
+            PasteProblem.TOO_SHORT -> R.string.failure_text_too_short
+            PasteProblem.TOO_LONG -> R.string.failure_text_too_long
+            PasteProblem.NOTHING_SHARED -> R.string.share_nothing
+            PasteProblem.SHARED_TOO_LONG -> R.string.share_too_long
+        }

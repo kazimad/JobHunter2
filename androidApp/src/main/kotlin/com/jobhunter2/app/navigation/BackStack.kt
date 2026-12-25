@@ -15,8 +15,7 @@ fun MutableList<NavKey>.open(screen: Screen) {
 
 /** "Back" from [screen] must not return to the current one. */
 fun MutableList<NavKey>.replaceWith(screen: Screen) {
-    back()
-    open(screen)
+    this[lastIndex] = screen
 }
 
 /** The stack is never empty: NavDisplay fails without a screen. */

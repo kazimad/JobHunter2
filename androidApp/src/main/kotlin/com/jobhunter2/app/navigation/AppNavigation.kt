@@ -19,8 +19,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -31,12 +33,15 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.AnalysisScreen
 import com.jobhunter2.app.analysis.AnalysisViewModel
 import com.jobhunter2.app.applications.ApplicationsScreen
+import com.jobhunter2.app.applications.ApplicationsViewModel
 import com.jobhunter2.app.connection.ConnectionScreen
 import com.jobhunter2.app.connection.ConnectionViewModel
 import com.jobhunter2.app.paste.PasteScreen
 import com.jobhunter2.app.paste.PasteViewModel
 import com.jobhunter2.app.profile.ProfileScreen
 import com.jobhunter2.app.profile.ProfileViewModel
+import com.jobhunter2.app.sending.SendingScreen
+import com.jobhunter2.app.sending.SendingViewModel
 import kotlinx.coroutines.flow.first
 
 private enum class Tab(
@@ -66,49 +71,72 @@ fun AppNavigation(app: JobHunterApp) {
         // Every screen has its own Scaffold, which keeps its content away from the system bars and the keyboard.
         contentWindowInsets = WindowInsets(),
     ) { padding ->
-        NavDisplay(
-            backStack = backStack,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-            onBack = { backStack.back() },
-            // A ViewModel lives as long as its screen is in the stack.
-            entryDecorators =
-                listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-            entryProvider =
-                entryProvider {
-                    entry<Applications> { ApplicationsScreen(onPaste = { backStack.open(Paste) }) }
-                    entry<Profile> {
-                        ProfileScreen(
-                            viewModel = viewModel { ProfileViewModel(app.tokens) },
-                            onConnection = { backStack.open(Connection) },
-                        )
-                    }
-                    entry<Paste> {
-                        PasteScreen(
-                            viewModel = viewModel { PasteViewModel(app.api) },
-                            onBack = { backStack.back() },
-                            onConnect = { backStack.open(Connection) },
-                            onSent = { backStack.replaceWith(Analysis(it)) },
-                        )
-                    }
-                    entry<Analysis> { screen ->
-                        AnalysisScreen(
-                            viewModel = viewModel { AnalysisViewModel(screen.vacancyId, app.api) },
-                            onBack = { backStack.back() },
-                            onConnect = { backStack.open(Connection) },
-                        )
-                    }
-                    entry<Connection> {
-                        ConnectionScreen(
-                            viewModel = viewModel { ConnectionViewModel(app.api, app.tokens) },
-                            onBack = { backStack.back() },
-                        )
-                    }
-                },
-        )
+        AppScreens(app, backStack, onExit = {}, Modifier.padding(padding).consumeWindowInsets(padding))
     }
+}
+
+/** All screens. "Back" on the first one is [onExit]: after "Share" it returns to the other app. */
+@Composable
+fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () -> Unit, modifier: Modifier = Modifier) {
+    LifecycleStartEffect(app) {
+        app.outbox.resume()
+        onStopOrDispose { }
+    }
+    val back = { if (backStack.size > 1) backStack.back() else onExit() }
+    val connect = { backStack.open(Connection) }
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = back,
+        // A ViewModel lives as long as its screen is in the stack.
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+        entryProvider =
+            entryProvider {
+                entry<Applications> {
+                    ApplicationsScreen(
+                        viewModel = viewModel { ApplicationsViewModel(app.outbox) },
+                        onPaste = { backStack.open(Paste()) },
+                        onOpen = { backStack.open(Sending(it)) },
+                    )
+                }
+                entry<Profile> {
+                    ProfileScreen(viewModel = viewModel { ProfileViewModel(app.tokens) }, onConnection = connect)
+                }
+                entry<Paste> { screen ->
+                    PasteScreen(
+                        viewModel = viewModel { PasteViewModel(screen.key, screen.problem, app.outbox) },
+                        onBack = back,
+                        onSaved = { backStack.replaceWith(Sending(it)) },
+                    )
+                }
+                entry<Sending> { screen ->
+                    SendingScreen(
+                        viewModel = viewModel { SendingViewModel(screen.key, app.outbox) },
+                        onBack = back,
+                        onConnect = connect,
+                        onEdit = { backStack.replaceWith(Paste(screen.key)) },
+                        onSent = { backStack.replaceWith(Analysis(it)) },
+                    )
+                }
+                entry<Analysis> { screen ->
+                    AnalysisScreen(
+                        viewModel = viewModel { AnalysisViewModel(screen.vacancyId, app.api) },
+                        onBack = back,
+                        onConnect = connect,
+                    )
+                }
+                entry<Connection> {
+                    ConnectionScreen(
+                        viewModel = viewModel { ConnectionViewModel(app.api, app.tokens, app.outbox::resume) },
+                        onBack = back,
+                    )
+                }
+            },
+    )
 }
 
 @Composable

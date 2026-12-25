@@ -1,0 +1,121 @@
+package com.jobhunter2.app.outbox
+
+import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.api.ApiResult
+import com.jobhunter2.app.api.JobHunterApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+
+/** A longer text never goes to the server. In JSON it could be larger than a request may be, and the answer would get lost. */
+const val OUTGOING_TEXT_LENGTH = 40_000
+
+/**
+ * Vacancies on their way to the server (spec 002, FR-3). Every vacancy is saved first and sent after that, so neither a lost
+ * network nor the death of the process loses it.
+ *
+ * There are two ways to send. [scope] does it at once, while the user is looking. [schedule] asks the system to call [sendAll]
+ * when there is a network, even if the app is closed. When both take the same vacancy, the second one waits and finds it sent.
+ */
+class Outbox(
+    private val dao: OutgoingDao,
+    private val api: JobHunterApi,
+    private val scope: CoroutineScope,
+    private val isOnline: () -> Boolean,
+    private val schedule: () -> Unit,
+    private val clock: Clock = Clock.System,
+) {
+    private val locks = ConcurrentHashMap<String, Mutex>()
+
+    val unsent: Flow<List<Outgoing>> = dao.watchUnsent()
+
+    fun watch(key: String): Flow<Outgoing?> = dao.watch(key)
+
+    suspend fun find(key: String): Outgoing? = dao.find(key)
+
+    /** [replacedKey] is the vacancy that the user has corrected. Another text is another vacancy, so it needs another key. */
+    suspend fun add(text: String, key: String = UUID.randomUUID().toString(), replacedKey: String? = null): String {
+        val now = clock.now()
+        dao.deleteSentBefore((now - KEEP_SENT).toEpochMilliseconds())
+        val outgoing = Outgoing(key, text, now.toEpochMilliseconds())
+        if (replacedKey == null) dao.insert(outgoing) else dao.replace(replacedKey, outgoing)
+        start(key)
+        return key
+    }
+
+    /** The user asks to send [key] once more. */
+    suspend fun again(key: String) {
+        dao.find(key)?.takeIf { it.status != OutgoingStatus.SENT }?.let {
+            dao.update(it.copy(status = OutgoingStatus.NEW, requestId = null))
+            start(key)
+        }
+    }
+
+    suspend fun delete(key: String) = dao.delete(key)
+
+    /** The app is open again, or there is a new token: a good moment for everything that waits. */
+    fun resume() {
+        scope.launch {
+            if (dao.unsent().none { it.status.isAutomatic }) return@launch
+            schedule()
+            sendAll()
+        }
+    }
+
+    /** False when something is worth another try later. Without a good token it is not: a new token calls [resume]. */
+    suspend fun sendAll(): Boolean {
+        dao.unsent().filter { it.status.isAutomatic }.forEach { send(it.key) }
+        return dao.unsent().none { it.status in TRY_LATER }
+    }
+
+    private fun start(key: String) {
+        schedule()
+        scope.launch { send(key) }
+    }
+
+    private suspend fun send(key: String) {
+        locks.computeIfAbsent(key) { Mutex() }.withLock {
+            val outgoing = dao.find(key)?.takeIf { it.status.isAutomatic } ?: return
+            dao.update(
+                when (val result = api.createVacancy(outgoing.text, UUID.fromString(key))) {
+                    is ApiResult.Ok ->
+                        outgoing.copy(
+                            text = "",
+                            status = OutgoingStatus.SENT,
+                            requestId = null,
+                            vacancyId = result.value.id,
+                        )
+                    is ApiResult.Failed ->
+                        outgoing.copy(
+                            status = status(result.failure),
+                            requestId = (result.failure as? ApiFailure.Unknown)?.requestId,
+                        )
+                },
+            )
+        }
+    }
+
+    private fun status(failure: ApiFailure): OutgoingStatus =
+        when (failure) {
+            ApiFailure.NotConnected -> OutgoingStatus.NOT_CONNECTED
+            ApiFailure.WrongToken -> OutgoingStatus.WRONG_TOKEN
+            ApiFailure.TextTooShort -> OutgoingStatus.TEXT_TOO_SHORT
+            ApiFailure.TextTooLong -> OutgoingStatus.TEXT_TOO_LONG
+            ApiFailure.LimitReached -> OutgoingStatus.LIMIT_REACHED
+            ApiFailure.ServerSilent -> if (isOnline()) OutgoingStatus.SERVER_SILENT else OutgoingStatus.NO_NETWORK
+            ApiFailure.AppOutdated -> OutgoingStatus.APP_OUTDATED
+            ApiFailure.NotFound, is ApiFailure.Unknown -> OutgoingStatus.UNKNOWN
+        }
+
+    private companion object {
+        /** An open screen may still look for the id of its analysis. */
+        val KEEP_SENT = 7.days
+        val TRY_LATER = setOf(OutgoingStatus.NEW, OutgoingStatus.NO_NETWORK, OutgoingStatus.SERVER_SILENT)
+    }
+}

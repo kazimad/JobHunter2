@@ -27,14 +27,14 @@ class BackStackTest {
 
     @Test
     fun `a double tap opens one screen`() {
-        stack.open(Paste)
-        stack.open(Paste)
-        assertEquals(listOf<NavKey>(Applications, Paste), stack)
+        stack.open(Paste())
+        stack.open(Paste())
+        assertEquals(listOf<NavKey>(Applications, Paste()), stack)
     }
 
     @Test
     fun `the first screen stays even after a quick second back`() {
-        stack.open(Paste)
+        stack.open(Paste())
         stack.back()
         stack.back()
         assertEquals(listOf<NavKey>(Applications), stack)
@@ -42,8 +42,16 @@ class BackStackTest {
 
     @Test
     fun `an analysis takes the place of the form`() {
-        stack.open(Paste)
+        stack.open(Paste())
         stack.replaceWith(Analysis("v1"))
         assertEquals(listOf<NavKey>(Applications, Analysis("v1")), stack)
+    }
+
+    /** After "Share" there is nothing under the first screen, so "Back" leaves the app (spec 002, FR-18). */
+    @Test
+    fun `an analysis takes the place of the only screen`() {
+        val shared = mutableListOf<NavKey>(Sending("key"))
+        shared.replaceWith(Analysis("v1"))
+        assertEquals(listOf<NavKey>(Analysis("v1")), shared)
     }
 }

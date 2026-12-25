@@ -342,7 +342,8 @@
   objects); a field for the address of the server (one more thing to type and a way to send the token to a stranger); a new endpoint
   to check the token (`GET /profile` comes with T23 anyway).
 - **Consequences:** until T23 the server has no `/profile`, and the check relies on its `404`. A move to iOS would take the client out of
-  `:androidApp`. The key is lost when the process dies before the answer: the queue of T26 will keep it.
+  `:androidApp`. The key was lost when the process died before the answer. The queue of T26
+  keeps it (ADR-021).
 
 ## ADR-019: One Lightsail server with Docker Compose, a certificate for its IP address
 - **Status:** accepted 2026-12-25 (T21), the hosting is chosen by the owner. The files are ready, the server in AWS does not exist yet.
@@ -394,3 +395,28 @@
 - **Consequences:** the cleaning is a guess. It keeps a bare domain, because it can be the name of a company, so the person checks the
   text (FR-15). A deleted analysis that still runs is not counted as running, so at most four of them, about $0.08, can pass the daily
   limit.
+
+## ADR-021: A vacancy is saved on the phone first, then two senders bring it to the server
+- **Status:** accepted 2026-12-25 (T26)
+- **Context:** the person shares a vacancy in two taps, often in a lift or in the metro (spec 002, FR-1, FR-3, FR-18). It must not be lost
+  without a network, without a token or after the death of the process, and it must not be paid for twice.
+- **Decision:**
+  - Every vacancy goes to a table of Room 3 before the first request. The row keeps the text, the `Idempotency-Key` and the reason why it
+    is not sent yet. The text is deleted from the phone when the server has accepted it, and the row when it is 7 days old.
+  - The app sends the vacancy at once. WorkManager sends what is left when there is a network: after the death of the process and after
+    a restart of the phone too. A lock for each key and the same `Idempotency-Key` make one record out of both.
+  - Only a failure that can pass on its own is repeated: no network, a silent server. Without a valid token the vacancy waits for a new
+    one. After the daily limit or an unknown error it waits for the person.
+  - `ShareActivity` is a separate activity in its own task with one screen in the stack, so "Back" returns to the browser. It shows the
+    same screens as the app.
+  - A text longer than 40,000 characters is not saved. A shorter one always fits into the 256 KB of a request, so the server can answer
+    with a clear reason. The other limits stay on the server (ADR-008).
+- **Rejected:** only WorkManager (the system chooses the moment, and the person waits for the answer on the screen); only a request from
+  the screen (lost with the process); a file or DataStore for the queue (the list of T29 needs Room anyway); a notification when the
+  analysis is ready (decision of the owner in T12).
+- **Consequences:**
+  - A vacancy that the person deletes while its request is on the way can still appear on the server.
+  - After "Force stop" in the settings Android starts nothing in the background. The vacancy goes when the person opens the app.
+  - Every app on the phone can send a text to `ShareActivity`, this is how "Share" works. The daily limit (ADR-015) caps the price.
+  - A change of the table needs a migration. The schema of each version is in `androidApp/schemas/`.
+  - A vacancy that went without the person is not visible in the app before the list of T29.

@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinCompose)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.ktlint)
 }
 
@@ -37,6 +39,11 @@ android {
     }
 }
 
+// The tables of every version are in git: a new version needs them to test its migration.
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
 // The app shows what the server decided. It must not depend on :rules (ADR-008).
 dependencies {
     implementation(project(":shared"))
@@ -51,6 +58,9 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.datastore.preferences)
+    implementation(libs.room.runtime)
+    implementation(libs.work.runtime)
+    ksp(libs.room.compiler)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 

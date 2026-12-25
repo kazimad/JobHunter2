@@ -109,7 +109,10 @@ another `HOST` the server asks for your own.
 
 ## Run the app
 
-The app sends the text of a vacancy to the server and shows the title, the company and the verdict. The full analysis comes with T27.
+Share a vacancy from a browser and choose JobHunter, or paste a link or a text in the app. The app shows the title, the company and the
+verdict. Without a network the vacancy waits on the phone and goes on its own later. The full analysis comes with T27, the list of sent
+vacancies with T29.
+
 Run the server first. With a phone or an emulator connected:
 
 ```bash
