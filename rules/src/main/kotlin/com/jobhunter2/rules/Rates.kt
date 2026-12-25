@@ -1,4 +1,7 @@
-package com.jobhunter2.analysis
+package com.jobhunter2.rules
+
+import com.jobhunter2.analysis.Currency
+import com.jobhunter2.analysis.Period
 
 /** Fixed rates: National Bank of Poland, table 249/A/NBP/2026 of 2026-12-23 (FR-11). */
 private val PLN_PER_UNIT =

@@ -1,28 +1,34 @@
-package com.jobhunter2.analysis
+package com.jobhunter2.extraction
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import com.jobhunter2.analysis.Fact
+import com.jobhunter2.analysis.Facts
+import com.jobhunter2.analysis.TextError
+import com.jobhunter2.analysis.VACANCY_TEXT_LENGTH
+import com.jobhunter2.api.PageProblem
 
-@Serializable
-enum class TextError {
-    @SerialName("text_too_short")
-    TOO_SHORT,
+private val LINK = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
 
-    @SerialName("text_too_long")
-    TOO_LONG,
-}
-
-private val TEXT_LENGTH = 200..20_000
-
-/** Checks the length before any LLM call (FR-1). Returns null when the text is fine. */
-fun checkVacancyText(text: String): TextError? {
-    val length = text.trim().length
-    return when {
-        length < TEXT_LENGTH.first -> TextError.TOO_SHORT
-        length > TEXT_LENGTH.last -> TextError.TOO_LONG
+/**
+ * Checks the length before any LLM call (FR-1). Returns null when the text is fine.
+ * Links do not make a short text longer, but they count for the upper limit: the LLM reads them too (spec 002, FR-2).
+ */
+fun checkVacancyText(text: String): TextError? =
+    when {
+        text.trim().length > VACANCY_TEXT_LENGTH.last -> TextError.TOO_LONG
+        text.replace(LINK, "").trim().length < VACANCY_TEXT_LENGTH.first -> TextError.TOO_SHORT
         else -> null
     }
-}
+
+/** The same check for a text that came from a page (spec 002, FR-12). */
+fun checkPageText(text: String): PageProblem? =
+    when (checkVacancyText(text)) {
+        TextError.TOO_SHORT -> PageProblem.NO_TEXT
+        TextError.TOO_LONG -> PageProblem.TOO_LARGE
+        null -> null
+    }
+
+/** The link that the text came with, without the punctuation after it. */
+fun firstLink(text: String): String? = LINK.find(text)?.value?.trimEnd { it in ".,;:!?)]}>\"'»”" }
 
 /** Marks every stated fact whose quote is not in [text] word for word (FR-3, FR-4). */
 fun verifyQuotes(facts: Facts, text: String): Facts {

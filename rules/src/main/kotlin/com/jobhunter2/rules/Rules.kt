@@ -1,4 +1,22 @@
-package com.jobhunter2.analysis
+package com.jobhunter2.rules
+
+import com.jobhunter2.analysis.Analysis
+import com.jobhunter2.analysis.ContractFact
+import com.jobhunter2.analysis.ContractType
+import com.jobhunter2.analysis.Criteria
+import com.jobhunter2.analysis.Exclusivity
+import com.jobhunter2.analysis.Facts
+import com.jobhunter2.analysis.Field
+import com.jobhunter2.analysis.LanguageLevel
+import com.jobhunter2.analysis.LanguageSkill
+import com.jobhunter2.analysis.MinRate
+import com.jobhunter2.analysis.RateFact
+import com.jobhunter2.analysis.Region
+import com.jobhunter2.analysis.StopFactor
+import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.analysis.Workload
+import com.jobhunter2.analysis.WorkloadFact
+import com.jobhunter2.analysis.wireName
 
 /**
  * Compares facts with the user's criteria (FR-7…FR-13). No LLM and no network: the same input always gives the same answer.
@@ -100,9 +118,10 @@ private fun checkWorkload(fact: WorkloadFact, maxHours: Double?): Outcome {
             Workload.FULL_TIME -> fact.hoursMin ?: fact.hoursMax ?: FULL_TIME_HOURS
             Workload.PART_TIME -> fact.hoursMin
         }
+    val maximum = fact.hoursMax
     return when {
         minimum != null && minimum > maxHours -> Outcome.Stop(listOf(maxHours.toPlainText()))
-        minimum != null || fact.hoursMax != null && fact.hoursMax <= maxHours -> Outcome.Pass
+        minimum != null || maximum != null && maximum <= maxHours -> Outcome.Pass
         else -> Outcome.Ask
     }
 }

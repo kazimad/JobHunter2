@@ -11,7 +11,9 @@ application {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":rules"))
     implementation(project(":extraction"))
+    implementation(project(":pages"))
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
 }
@@ -21,6 +23,13 @@ tasks.register<JavaExec>("measure") {
     description = "Measures the quality of LLMs. Claude models cost money. Example: --args=\"haiku\""
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("com.jobhunter2.evals.MeasureKt")
+}
+
+tasks.register<JavaExec>("links") {
+    group = "application"
+    description = "Loads the pages of the labelled vacancies and measures the quality on them. Example: --args=\"load\""
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.jobhunter2.evals.MeasureLinksKt")
 }
 
 tasks.test {

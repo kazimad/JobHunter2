@@ -7,7 +7,7 @@ import com.jobhunter2.analysis.LanguageSkill
 import com.jobhunter2.analysis.TextError
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.analysis.WorkMode
-import com.jobhunter2.analysis.evaluate
+import com.jobhunter2.rules.evaluate
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource

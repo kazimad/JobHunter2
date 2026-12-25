@@ -63,14 +63,14 @@ private fun StringBuilder.appendMistakes(title: String, score: Score, set: TaskS
     }
 }
 
-private fun Facts.show(field: Field): String =
+internal fun Facts.show(field: Field): String =
     answer(field)
         .values
         .joinToString(" ")
         .replace("\"", "")
         .ifEmpty { "not_stated" }
 
-private fun operations(results: List<RunResult>): String =
+internal fun operations(results: List<RunResult>): String =
     buildString {
         val records = results.map { it.record }
         if (records.isEmpty()) return@buildString
@@ -100,7 +100,7 @@ private fun operations(results: List<RunResult>): String =
         appendLine("Сбои: ${failures.entries.joinToString { "${it.key} ${it.value}" }.ifEmpty { "нет" }}")
     }
 
-private fun List<String>.withCount(): String = if (isEmpty()) "0" else "$size (${joinToString()})"
+internal fun List<String>.withCount(): String = if (isEmpty()) "0" else "$size (${joinToString()})"
 
 private fun Accuracy.toText(): String = "$correct/$total %3.0f%%".format(Locale.ROOT, percent)
 

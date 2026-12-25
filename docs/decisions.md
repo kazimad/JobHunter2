@@ -118,7 +118,7 @@
   or a key field falls below 90%, fix the prompt or switch to Opus: only the model name changes, but the average price breaks NFR-2.
 
 ## ADR-008: The server decides, the app only shows
-- **Status:** accepted by the owner, 2026-12-23. The code moves in T13.
+- **Status:** accepted by the owner, 2026-12-23. The code moved in T13, 2026-12-25.
 - **Context:** the brief put the stop factor rules into `:shared`, and `:shared` goes into the Android app. So the app could compute
   a verdict itself. An installed app can stay old for months. Then the phone and the server could give different verdicts.
 - **Options:** (a) keep the rules in `:shared`, the app can recompute a verdict without a network; (b) the rules run only on the
@@ -137,5 +137,122 @@
   - New criteria go to the server, and the server recomputes the verdict without an LLM call (FR-14). This needs a network.
   - Without a network the app shows the last verdict it saved.
   - A changed rule works for everyone after a server deploy. Nobody has to update the app.
-  - Until T13 the rules stay in `:shared`. No app exists yet, so nothing can misuse them.
   - ADR-004 stays: the quality check and the server still call the same rules. Only the module changes.
+
+## ADR-009: The server skeleton
+- **Status:** accepted 2026-12-25, during T13.
+- **Context:** the brief picks Ktor. The skeleton fixes how the server starts, reads settings and reports errors. T14–T21 build on it.
+- **Decision:**
+  - Ktor 3.6.3 with Netty, started from `main`. No Ktor Gradle plugin and no configuration file: the `application` plugin of Gradle
+    already makes a folder that runs, and T21 can put it into Docker.
+  - Settings come only from environment variables, `ServerConfig` reads them once. A wrong value stops the start and the message
+    names the variable, not the value: later variables hold secrets.
+  - By default only the same computer can connect (`HOST=127.0.0.1`). Docker sets `HOST=0.0.0.0`.
+  - Every error has one body: `code` and `request_id` (FR-17). Codes are in `:shared` and are only added, never renamed.
+  - Exception messages go neither to the answer nor to the logs. The log has the type and the place in the code. A JSON error quotes
+    the text it could not read, so its message can hold a vacancy.
+  - The request number is always made by the server. A number from the client could put any text into the logs.
+- **Consequences:** debugging has less to look at: the log shows where it broke, but not on what data. No dependency injection
+  library yet: `main` creates the few objects by hand.
+
+## ADR-010: PostgreSQL 18, plain JDBC and SQL migrations
+- **Status:** accepted 2026-12-25, during T14.
+- **Context:** the brief picks PostgreSQL. FR-14 wants facts and verdicts apart, FR-16 wants a record of every analysis.
+  Later B-008 needs vector search in the same database.
+- **Options for access:** (a) plain JDBC with a small transaction helper; (b) Exposed: queries in Kotlin, but the tables are described
+  twice, in the migration and in the code; (c) SQLDelight or jOOQ: code from SQL, one more build step.
+- **Decision:**
+  - (a). The server needs about ten queries, and SQL stays visible. HikariCP keeps the connections, Flyway runs the migrations
+    from `server/src/main/resources/db/migration` when the server starts.
+  - PostgreSQL 18 from the official Debian image. pgvector has an image with the same base (`pg18-trixie`), so B-008 can switch
+    without a rebuild of text indexes.
+  - Four tables:
+
+    | Table | One row is | When a vacancy is deleted |
+    |---|---|---|
+    | `vacancies` | a vacancy: text and status | |
+    | `llm_runs` | one analysis: model, prompt, tokens, price, time, error | stays without the link: it holds no text, and the daily limit needs the price |
+    | `facts` | the current facts of a vacancy, JSON in the shape of `Facts` | deleted |
+    | `verdicts` | the current verdict and the criteria it was computed with | deleted |
+
+  - A verdict cannot exist without facts: the database checks it.
+  - Facts are JSON, not eight tables: the server always reads them together, and the shape is already fixed by `:shared`.
+- **Vacancy text in logs (FR-16):** a PostgreSQL error can quote the whole row. The driver option `logServerErrorDetail=false` keeps it
+  out of exceptions, `log_error_verbosity=terse` keeps it out of the log of the database.
+- **Tests:** they run on a real PostgreSQL in Docker (Testcontainers), not on a replacement such as H2. Without Docker they fail
+  and are not skipped: a green build must mean that the database code works.
+- **Consequences:** `./gradlew build` needs a running Docker. An applied migration is never edited, a change is a new file.
+  T18 adds the link, the site and the status `page_unavailable` (spec 002) that way. The allowed values of statuses and errors
+  are both in the migration and in Kotlin, a test keeps them equal.
+
+## ADR-011: Analyses run in the background inside the server
+- **Status:** accepted 2026-12-25, during T15.
+- **Context:** an analysis takes up to 60 seconds and costs money. A phone can lose the network in that time, so `POST` answers at once
+  and the app asks for the result later. The work must survive a restart and must not be paid for twice.
+- **Options:** (a) coroutines in the server, the state is in PostgreSQL; (b) a queue in PostgreSQL that workers poll; (c) a separate
+  broker such as RabbitMQ.
+- **Decision:** (a). There is one server and one user. The row itself is the queue:
+  - `processing` means "to be analysed". At the start the server takes all such rows again.
+  - Every new text gets the next `revision`. A result is saved only when the row still has the revision it was made for.
+    The journal gets its row in any case: the money is spent.
+  - The server remembers the revisions it works on, so a repeated request does not start a second analysis.
+  - At most four analyses go to the LLM at the same time, the rest wait.
+  - An unexpected exception gives `failed`, so no vacancy waits forever.
+- **The user's criteria** come from the variable `CRITERIA` until the profile appears (T23). The verdict is stored with the criteria
+  it was computed with.
+- **Size of a request:** 256 KB. It is enough for 20,000 characters in any JSON encoding. A larger body is `text_too_long` and is not
+  read to the end.
+- **Consequences:**
+  - Only one server may work with a database: a second one would take the same rows at its start.
+  - An analysis that a stop interrupts is paid for, but is not in the journal: its tokens are unknown.
+  - Until T19 anyone who reaches the port can spend money. Do not set `HOST=0.0.0.0` before that.
+
+## ADR-012: Verdicts are stored and computed again when the server starts
+- **Status:** accepted 2026-12-25, during T16.
+- **Context:** a verdict depends on the facts, the criteria and the code of the rules. The facts cost money, the other two are free
+  to apply again. FR-14 forbids showing a verdict for old criteria.
+- **Options:** (a) store only the facts and compute the verdict on every read; (b) store the verdict and compute it again when
+  the criteria or the rules change.
+- **Decision:** (b). The list of vacancies (T29) and the metrics (T31) need the verdict in SQL, and the row shows which criteria gave it.
+  - At the start, before the first request, the server computes every verdict from the saved facts and updates only the rows
+    that differ. It always checks all rows: a new version may have new rules with the same criteria.
+  - It is one transaction: after an error all verdicts stay as they were, and the server does not start.
+  - Facts that the new version cannot read are skipped, and the log has the number of the vacancy.
+- **Consequences:** until the profile appears, new criteria need a restart. T23 calls the same code when the profile changes.
+  An analysis can run at that moment, so T23 has to make sure that it does not save a verdict for the old criteria.
+
+## ADR-013: Pages are loaded and cleaned in the module `:pages`
+- **Status:** accepted 2026-12-25, during T18.
+- **Context:** the server opens links that strangers can choose (spec 002). Such a link can lead into the internal network, and the page
+  can be huge, slow, or full of other vacancies. The measurement in `:evals` needs the same code as the server.
+- **Decision:**
+  - A separate JVM module `:pages`: one link in, the text of the vacancy or a reason out. It does not know the database or the LLM.
+  - **OkHttp** makes the requests. The Anthropic SDK already brings it, so the version is the same. Redirects are followed by our code:
+    every step goes through the same checks.
+  - **The address is checked in the socket**, at the moment of the connection. A check of the name before the request is not enough:
+    the name can point to another address a moment later. One check covers names, plain addresses and redirects. Only public
+    addresses are allowed, everything else is refused, IPv6 included. System proxies are switched off, they would hide the address.
+  - **`robots.txt`** is read by our own parser (RFC 9309, about 100 lines): the longest rule wins. Patterns are compared without
+    regular expressions, because the file is written by strangers. The first 500 KB are used. Rules live in memory for a day.
+  - The program calls itself `vacancy-reader/0.1`: honest, but without personal data.
+  - **jsoup** reads HTML. Our code removes hidden blocks, menus and other vacancies, then adds those lines of the `JobPosting`
+    markup that the visible text does not have.
+- **Rejected:** a browser on the server (heavy, and it runs scripts of strangers); only the markup (it is incomplete);
+  an instruction for the LLM to skip other vacancies (it changes the prompt, and tests cannot prove it).
+- **Consequences:** pages that are built only by scripts give `no_text`, and the user pastes the text. A new site can need a new rule
+  for its block of similar vacancies.
+
+## ADR-014: The title and the company come from the same LLM call
+- **Status:** accepted 2026-12-25. The owner chose the same call (spec 003) and one common measurement for the new prompt.
+- **Context:** a list of applications needs a name for every vacancy (spec 003, FR-1). The page of a site also names the site,
+  its partners and sometimes other companies.
+- **Decision:**
+  - The answer of the LLM gets two strings, `title` and `company`. An empty string means that the text does not name it.
+  - Code keeps a value only if the text has it word for word, by the same rules as for quotes. Otherwise the field is empty.
+    There is no second call for it: a missing name does not change the verdict.
+  - The company is the one that published the offer, a recruiting agency too. This is the one the user talks to.
+  - Both values are stored next to the facts, in the same row. A new text removes them together with the facts.
+- **Rejected:** the title of the page (sites add their own name and advertising to it, and a pasted text has no page);
+  the `JobPosting` markup alone (pasted texts do not have it); a separate call (it costs almost as much as the analysis).
+- **Consequences:** the prompt and the schema are new, so the measurement of 001 is repeated. Vacancies that were analysed
+  before have no title until the next analysis.

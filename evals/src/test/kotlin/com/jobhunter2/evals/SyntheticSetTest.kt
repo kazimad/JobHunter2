@@ -2,9 +2,9 @@ package com.jobhunter2.evals
 
 import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
-import com.jobhunter2.analysis.checkVacancyText
-import com.jobhunter2.analysis.evaluate
-import com.jobhunter2.analysis.verifyQuotes
+import com.jobhunter2.extraction.checkVacancyText
+import com.jobhunter2.extraction.verifyQuotes
+import com.jobhunter2.rules.evaluate
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

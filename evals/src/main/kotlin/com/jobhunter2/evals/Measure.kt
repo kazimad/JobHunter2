@@ -1,7 +1,7 @@
 package com.jobhunter2.evals
 
-import com.jobhunter2.analysis.verifyQuotes
 import com.jobhunter2.extraction.FailureReason
+import com.jobhunter2.extraction.verifyQuotes
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -133,9 +133,9 @@ suspend fun measure(
     return results
 }
 
-private val prettyJson = Json { prettyPrint = true }
+internal val prettyJson = Json { prettyPrint = true }
 
-private fun fail(message: String): Nothing {
+internal fun fail(message: String): Nothing {
     System.err.println(message)
     exitProcess(1)
 }

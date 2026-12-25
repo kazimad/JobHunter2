@@ -2,8 +2,6 @@ package com.jobhunter2.extraction
 
 import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
-import com.jobhunter2.analysis.checkVacancyText
-import com.jobhunter2.analysis.verifyQuotes
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

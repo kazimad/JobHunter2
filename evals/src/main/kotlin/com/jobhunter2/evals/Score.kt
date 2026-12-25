@@ -3,10 +3,10 @@ package com.jobhunter2.evals
 import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
 import com.jobhunter2.analysis.Verdict
-import com.jobhunter2.analysis.evaluate
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FailureReason
 import com.jobhunter2.extraction.LlmRecord
+import com.jobhunter2.rules.evaluate
 import kotlinx.serialization.Serializable
 
 /** What a model returned for one task. The facts hold quotes, so results of real vacancies are private. */

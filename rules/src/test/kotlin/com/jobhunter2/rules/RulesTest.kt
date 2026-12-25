@@ -1,5 +1,26 @@
-package com.jobhunter2.analysis
+package com.jobhunter2.rules
 
+import com.jobhunter2.analysis.Analysis
+import com.jobhunter2.analysis.ChoiceFact
+import com.jobhunter2.analysis.ContractFact
+import com.jobhunter2.analysis.ContractType
+import com.jobhunter2.analysis.Criteria
+import com.jobhunter2.analysis.Currency
+import com.jobhunter2.analysis.Exclusivity
+import com.jobhunter2.analysis.Facts
+import com.jobhunter2.analysis.Field
+import com.jobhunter2.analysis.LanguageLevel
+import com.jobhunter2.analysis.LanguageSkill
+import com.jobhunter2.analysis.MinRate
+import com.jobhunter2.analysis.Period
+import com.jobhunter2.analysis.RateAnswer
+import com.jobhunter2.analysis.RateFact
+import com.jobhunter2.analysis.Region
+import com.jobhunter2.analysis.StopFactor
+import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.analysis.WorkMode
+import com.jobhunter2.analysis.Workload
+import com.jobhunter2.analysis.WorkloadFact
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

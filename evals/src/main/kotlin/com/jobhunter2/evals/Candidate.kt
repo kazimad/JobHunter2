@@ -1,12 +1,12 @@
 package com.jobhunter2.evals
 
 import com.jobhunter2.analysis.Facts
-import com.jobhunter2.analysis.verifyQuotes
 import com.jobhunter2.extraction.ClaudeClient
 import com.jobhunter2.extraction.ClaudeModel
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FactExtractor
 import com.jobhunter2.extraction.LlmRecord
+import com.jobhunter2.extraction.verifyQuotes
 import kotlin.time.Duration.Companion.minutes
 
 /** A model to measure. */

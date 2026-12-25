@@ -1,0 +1,87 @@
+package com.jobhunter2.server
+
+import com.jobhunter2.api.ApiError
+import com.jobhunter2.api.ErrorCode
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
+import io.ktor.server.application.log
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.NotFoundException
+import io.ktor.server.plugins.PayloadTooLargeException
+import io.ktor.server.plugins.UnsupportedMediaTypeException
+import io.ktor.server.plugins.callid.callId
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.ContentTransformationException
+import io.ktor.server.response.respond
+import kotlinx.coroutines.CancellationException
+import java.sql.SQLException
+import java.sql.SQLTransientConnectionException
+
+private val ErrorCode.status: HttpStatusCode
+    get() =
+        when (this) {
+            ErrorCode.BAD_REQUEST -> HttpStatusCode.BadRequest
+            ErrorCode.NOT_FOUND -> HttpStatusCode.NotFound
+            ErrorCode.METHOD_NOT_ALLOWED -> HttpStatusCode.MethodNotAllowed
+            ErrorCode.UNSUPPORTED_MEDIA_TYPE -> HttpStatusCode.UnsupportedMediaType
+            ErrorCode.TEXT_TOO_SHORT, ErrorCode.TEXT_TOO_LONG -> HttpStatusCode.BadRequest
+            ErrorCode.INTERNAL_ERROR -> HttpStatusCode.InternalServerError
+            ErrorCode.UNAVAILABLE -> HttpStatusCode.ServiceUnavailable
+        }
+
+suspend fun ApplicationCall.respondError(code: ErrorCode) = respond(code.status, ApiError(code, callId.orEmpty()))
+
+/** An expected problem of a request. */
+class ApiException(
+    val code: ErrorCode,
+) : Exception()
+
+/** Gives every error the same body (FR-17). */
+fun Application.installErrors() {
+    install(StatusPages) {
+        exception<Throwable> { call, error ->
+            when (error) {
+                is CancellationException -> throw error
+                is ApiException -> call.respondError(error.code)
+                // Only a vacancy text can be that large.
+                is PayloadTooLargeException -> call.respondError(ErrorCode.TEXT_TOO_LONG)
+                is BadRequestException -> call.respondError(ErrorCode.BAD_REQUEST)
+                is NotFoundException -> call.respondError(ErrorCode.NOT_FOUND)
+                is UnsupportedMediaTypeException, is ContentTransformationException ->
+                    call.respondError(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
+
+                else -> {
+                    call.application.log.error(error.withoutMessages())
+                    call.respondError(if (error.isLostDatabase()) ErrorCode.UNAVAILABLE else ErrorCode.INTERNAL_ERROR)
+                }
+            }
+        }
+        // Answers that Ktor makes itself, without an exception and without a body.
+        for (code in listOf(ErrorCode.NOT_FOUND, ErrorCode.METHOD_NOT_ALLOWED, ErrorCode.UNSUPPORTED_MEDIA_TYPE)) {
+            status(code.status) { call, _ -> call.respondError(code) }
+        }
+    }
+}
+
+/** The database does not answer or is stopping: class 08 is a connection problem, 57P is a shutdown. */
+private fun Throwable.isLostDatabase(): Boolean =
+    this is SQLTransientConnectionException ||
+        this is SQLException &&
+        sqlState.orEmpty().let { it.startsWith("08") || it.startsWith("57P") }
+
+/**
+ * Types and places in the code, without messages: a message may hold a piece of a vacancy (FR-16).
+ * For example, a JSON error quotes the text that it could not read.
+ */
+internal fun Throwable.withoutMessages(): String =
+    generateSequence(this) { it.cause }
+        .take(MAX_CAUSES)
+        .joinToString("\nCaused by: ") { error ->
+            val places = error.stackTrace.take(MAX_PLACES).joinToString("") { "\n    at $it" }
+            error.javaClass.name + places
+        }
+
+private const val MAX_CAUSES = 5
+private const val MAX_PLACES = 15

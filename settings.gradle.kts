@@ -14,5 +14,8 @@ dependencyResolutionManagement {
 rootProject.name = "JobHunter2"
 
 include(":shared")
+include(":rules")
 include(":extraction")
+include(":pages")
+include(":server")
 include(":evals")

@@ -5,8 +5,8 @@ import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
 import com.jobhunter2.analysis.Verdict
-import com.jobhunter2.analysis.evaluate
 import com.jobhunter2.analysis.wireName
+import com.jobhunter2.rules.evaluate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 

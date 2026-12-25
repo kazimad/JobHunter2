@@ -1,0 +1,23 @@
+# The database for local work: docker compose up -d --wait
+# The password protects nothing here: the port is open only for this computer. The deployed server gets its own (T21).
+services:
+  db:
+    image: postgres:18.7
+    # Without "terse" an error writes the whole row, with the vacancy text, into the log (FR-16).
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
+    environment:
+      POSTGRES_DB: jobhunter2
+      POSTGRES_USER: jobhunter2
+      POSTGRES_PASSWORD: local-only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "jobhunter2", "-d", "jobhunter2"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db:

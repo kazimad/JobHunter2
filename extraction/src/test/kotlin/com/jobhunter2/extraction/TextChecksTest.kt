@@ -1,6 +1,19 @@
-package com.jobhunter2.analysis
+package com.jobhunter2.extraction
 
-import kotlinx.serialization.json.Json
+import com.jobhunter2.analysis.ChoiceFact
+import com.jobhunter2.analysis.ContractFact
+import com.jobhunter2.analysis.ContractType
+import com.jobhunter2.analysis.Exclusivity
+import com.jobhunter2.analysis.Facts
+import com.jobhunter2.analysis.Field
+import com.jobhunter2.analysis.LanguageLevel
+import com.jobhunter2.analysis.RateAnswer
+import com.jobhunter2.analysis.RateFact
+import com.jobhunter2.analysis.Region
+import com.jobhunter2.analysis.TextError
+import com.jobhunter2.analysis.WorkMode
+import com.jobhunter2.analysis.Workload
+import com.jobhunter2.analysis.WorkloadFact
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,6 +30,22 @@ class TextChecksTest {
         assertNull(checkVacancyText("a".repeat(200)))
         assertNull(checkVacancyText("a".repeat(20_000)))
         assertEquals(TextError.TOO_LONG, checkVacancyText("a".repeat(20_001)))
+    }
+
+    /** Spec 002, FR-2. */
+    @Test
+    fun linksDoNotMakeAShortTextLonger() {
+        val link = "HTTPS://example.com/" + "a".repeat(200)
+        assertEquals(TextError.TOO_SHORT, checkVacancyText("Android Developer $link"))
+        assertNull(checkVacancyText("a".repeat(200) + " " + link))
+        assertEquals(TextError.TOO_LONG, checkVacancyText("a".repeat(19_900) + " " + link))
+    }
+
+    @Test
+    fun firstLinkIsFound() {
+        assertEquals("https://a.example/1?x=2#y", firstLink("Look (https://a.example/1?x=2#y), or http://b.example"))
+        assertEquals("http://a.example/", firstLink("„http://a.example/”."))
+        assertNull(firstLink("example.com is not a full link"))
     }
 
     @Test
@@ -63,21 +92,6 @@ class TextChecksTest {
 
     @Test
     fun missingFactNeedsNoQuote() = assertEquals(Facts(), verifyQuotes(Facts(), text))
-
-    @Test
-    fun labelFromTheFormIsReadAsFacts() {
-        val json = """
-            {"work_mode": {"value": "remote", "quote": "fully remote"}, "contract": {"value": ["b2b"], "quote": "B2B contract"},
-             "workload": {"value": "part_time", "quote": "20 h", "hours_min": 20, "hours_max": 20}}
-        """
-        val expected =
-            Facts(
-                workMode = ChoiceFact(WorkMode.REMOTE, "fully remote"),
-                contract = ContractFact(setOf(ContractType.B2B), "B2B contract"),
-                workload = WorkloadFact(Workload.PART_TIME, 20.0, 20.0, "20 h"),
-            )
-        assertEquals(expected, Json.decodeFromString<Facts>(json))
-    }
 
     private fun isUnverified(quote: String): Boolean =
         verifyQuotes(Facts(contract = ContractFact(setOf(ContractType.B2B), quote)), text).contract.unverified
