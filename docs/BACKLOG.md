@@ -14,3 +14,4 @@ Work outside the first version. One item = one section. Newest ideas go to the b
 | B-005 | Update exchange rates automatically (now fixed: NBP, 2026-12-23) | P3 | todo |
 | B-006 | Monthly rate with part-time or flexible hours: ask instead of dividing by 168 h. Owner's decision of 2026-12-23: keep FR-11 as is | P3 | todo |
 | B-007 | Control measurement with `gpt-oss:20b` in Ollama: a model from another family shows how much to trust the reference set (ADR-005) | P3 | todo |
+| B-009 | Copy the questions for the recruiter in Polish when the vacancy is in Polish. Now they are always copied in English (spec 003, FR-6). The server has to return the language of the vacancy | P3 | todo |
