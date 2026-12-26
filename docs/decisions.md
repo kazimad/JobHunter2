@@ -367,7 +367,7 @@
   - The free plan of AWS closes the account after six months or when the credit ends. Before that: a paid plan or a move.
   - The terms of the free plan do not allow sensitive data. Go to a paid plan before a CV is saved there (T28).
   - A certificate lives six days, so a failed renewal is noticed soon. Look at it after the first week. The address is a part of the app
-    (ADR-018), so buy a domain before the closed test (T41).
+    (ADR-018), so a new address needs a new build. One user can live with that and without a domain (ADR-023).
   - Job sites can refuse requests from a data centre. On 2026-12-25 the start pages of eight sites answered the server and the
     developer's computer in the same way: five opened, `bulldogjob.pl`, `theprotocol.it` and `pracuj.pl` refused both.
   - A deploy stops the server for about ten seconds. An analysis that runs at that moment starts again and is paid twice.
@@ -442,6 +442,27 @@
   - A new value of a fact needs a release of the app before the server may send it.
   - The app bundle is not split by language, so all words are on every phone.
   - Without a network the screen is empty after the death of the process. The cache comes with T29.
+
+## ADR-023: Sign in with Google, our own sessions, no closed test
+- **Status:** accepted 2026-12-25 (T32). The code comes with T33 and T34 and replaces the personal token of ADR-015.
+- **Context:** the plan had ten testers. The owner gave up the closed test, so there is one user. The owner still wants the sign-in and the
+  separation of data, to learn how it is done. The server has an IP address and no domain (ADR-019).
+- **Decision:**
+  - The app gets an ID token from Google through Credential Manager. The server checks it and opens its own session.
+  - The server knows a person by `sub`. Google says that it never changes and is never reused, an e-mail address can change.
+  - Only addresses from a list in the settings of the server may enter. The address is compared at sign-in and is not saved.
+  - A session is a random key, the database has only its hash. So a session can be closed at once, and Google is needed only at sign-in.
+  - A nonce from the server makes an ID token work once.
+  - A record of another person is `404`, not `403`: the answer does not say that the record exists.
+- **Rejected:** a code by e-mail (needs a domain, a mail service and saved addresses); an invitation code (a lost phone means lost data);
+  Firebase Authentication (one more service with user data between the app and our server); signed tokens without a table of sessions (they work
+  until they expire, even after a sign-out); passkeys (more work for the same single user).
+- **Consequences:**
+  - The owner has to create a project in Google Cloud before T33.
+  - Google shows the name of the app in its window only after a check of the brand, and that check needs a page on an own domain. Without
+    it the sign-in works, the window just does not show the name.
+  - A phone without Google services cannot sign in.
+  - Every table and every query gets an owner. T33 is easier after stage 3, when the app has its last tables.
 
 ## ADR-024: The criteria and the CV are only on the server, the app keeps no copy
 - **Status:** accepted 2026-12-25 (T28)
