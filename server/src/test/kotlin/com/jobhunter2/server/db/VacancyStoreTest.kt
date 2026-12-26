@@ -39,7 +39,7 @@ class VacancyStoreTest {
 
     /** What the rules say now. The real rules have their own tests in `:rules`. */
     private var verdict: Analysis
-    private val store = VacancyStore(database, BigDecimal("1000000")) { _, _ -> verdict }
+    private val store = VacancyStore(database, DailyLimits(BigDecimal("1000000"))) { _, _ -> verdict }
 
     private val criteria =
         Criteria(setOf(WorkMode.REMOTE), setOf(ContractType.B2B), LanguageSkill.UP_TO_B1, LanguageSkill.C1_PLUS, 40.0)

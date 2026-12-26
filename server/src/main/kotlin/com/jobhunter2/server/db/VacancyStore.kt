@@ -13,7 +13,6 @@ import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.pages.linkKey
 import com.jobhunter2.rules.evaluate
-import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.ResultSet
 import java.util.UUID
@@ -63,7 +62,7 @@ data class StoredVacancy(
  */
 class VacancyStore(
     private val database: Database,
-    private val dailyLimitUsd: BigDecimal,
+    private val limits: DailyLimits,
     private val rules: Rules = ::evaluate,
 ) {
     /** A known [key] returns the vacancy that it created and changes nothing (spec 002, AC-18). */
@@ -81,7 +80,7 @@ class VacancyStore(
                     sourceUrl,
                     key,
                     read = ::readTask,
-                )?.also { connection.checkLimit(dailyLimitUsd) }
+                )?.also { connection.checkLimits(account, limits) }
                 ?: connection.findByKey(account, key)!!
         }
 
@@ -121,7 +120,7 @@ class VacancyStore(
                         read = ::readTask,
                     )
             if (created != null) {
-                connection.checkLimit(dailyLimitUsd)
+                connection.checkLimits(account, limits)
                 return@transaction LinkTask(created, isReady = false)
             }
             connection.queryOne(
@@ -169,7 +168,7 @@ class VacancyStore(
             // The verdict goes with the facts.
             if (replaced != null) {
                 connection.update("delete from facts where vacancy_id = ?", id)
-                connection.checkLimit(dailyLimitUsd)
+                connection.checkLimits(account, limits)
             }
             replaced
                 ?: connection.queryOne(
@@ -264,7 +263,7 @@ class VacancyStore(
             val analysis = rules(result.facts, criteria)
             connection.saveVerdict(task.id, analysis, criteria)
             if (analysis.verdict == Verdict.STOP || connection.readCv(task.account) == null) return@transaction null
-            connection.startMatchIfAffordable(task.account, task.id, dailyLimitUsd)
+            connection.startMatchIfAffordable(task.account, task.id, limits)
         }
 
     /** The analysis ended without a verdict. [record] is null when the LLM has not answered and the price is unknown. */

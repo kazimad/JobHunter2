@@ -289,7 +289,7 @@ class AnalysisViewModelTest {
             pass(1.minutes)
             viewModel.state.value.let {
                 assertEquals(
-                    ApiFailure.LimitReached to VacancyStatus.PAGE_UNAVAILABLE,
+                    ApiFailure.LimitReached() to VacancyStatus.PAGE_UNAVAILABLE,
                     it.failure to it.vacancy?.status,
                 )
                 assertFalse(it.isBusy)

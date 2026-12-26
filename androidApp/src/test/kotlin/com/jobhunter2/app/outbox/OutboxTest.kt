@@ -129,13 +129,16 @@ class OutboxTest {
 
     @Test
     fun `after the limit the user sends the same vacancy again`() =
-        test({ json("""{"code":"limit_reached"}""", HttpStatusCode.TooManyRequests) }) { server, outbox ->
+        test({
+            json("""{"code":"limit_reached","opens_at":"1970-01-02T00:00:00Z"}""", HttpStatusCode.TooManyRequests)
+        }) { server, outbox ->
             val key = outbox.add("text")
+            assertEquals(86_400_000, dao.find(key)?.opensAt)
             server.answer = accepted
             assertTrue(outbox.sendAll())
             assertEquals(1, server.sent.size)
             outbox.again(key)
-            assertEquals(OutgoingStatus.SENT, dao.find(key)?.status)
+            assertEquals(OutgoingStatus.SENT to null, dao.find(key)?.let { it.status to it.opensAt })
             assertEquals(
                 1,
                 server.sent

@@ -41,7 +41,10 @@
     <string name="failure_session_ended">Your session has ended. Sign in again.</string>
     <string name="failure_text_too_short">The text is too short. You can add to it.</string>
     <string name="failure_text_too_long">The text is too long. You can cut it.</string>
-    <string name="failure_limit_reached">No more analyses for today: the limit is reached.</string>
+    <string name="limit_reached">The limit for today is reached.</string>
+    <!-- For example "December 27 at 1:00 AM". -->
+    <string name="limit_reached_until">The limit for today is reached. It opens again on %1$s.</string>
+    <string name="limit_is_over">The limit was reached, but it is open again.</string>
     <string name="failure_not_found">The server does not have this vacancy any more.</string>
     <string name="failure_server_silent">The server does not answer. Check the internet.</string>
     <string name="failure_app_outdated">Update the app to see the result.</string>
@@ -277,7 +280,6 @@
     <string name="skills_again">Compare again</string>
     <string name="skills_compare">Compare with the CV</string>
     <string name="skills_stop_factor">There is a dealbreaker, so the comparison did not start by itself</string>
-    <string name="skills_limit">The limit for today is reached, try tomorrow</string>
     <string name="skills_not_compared">Not compared with the CV yet</string>
     <string name="skills_no_cv">Add your CV to compare the skills</string>
     <string name="skills_add_cv">Add the CV</string>

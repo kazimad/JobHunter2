@@ -1,22 +1,29 @@
 package com.jobhunter2.server
 
 import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.api.ApiError
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.api.NoMatchReason
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancyText
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FailureReason
 import com.jobhunter2.pages.LoadedPage
+import com.jobhunter2.server.db.DailyLimits
 import com.jobhunter2.server.db.LIMIT_LOCK
+import com.jobhunter2.server.db.SessionKey
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -33,9 +40,13 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
-/** FR-19 and FR-20 of `docs/specs/001-vacancy-analysis.md`. One analysis costs $0.017 here. */
+/**
+ * FR-19 and FR-20 of `docs/specs/001-vacancy-analysis.md`, and FR-24…FR-27 of `docs/specs/005-sign-in-and-limits.md`.
+ * One analysis costs $0.017 here.
+ */
 class LimitApiTest : VacancyApiCase() {
     private val page = LoadedPage(VACANCY, null, "jobs.example.com", 50_000, 420)
     private val refusal = LoadedPage(null, PageProblem.BLOCKED, "jobs.example.com", 0, 80)
@@ -87,7 +98,7 @@ class LimitApiTest : VacancyApiCase() {
             assertEquals(calls, texts.size to links.size)
             assertContains(
                 logs,
-                "The daily limit is reached: 0.034000 of 0.053 USD, with the new one 1 analyses and 0 comparisons run",
+                "The daily limit is reached: with the new work 0.054000 of 0.053 USD together, 0.054000 of 0.053 USD for this person",
             )
             assertFalse("bike rental" in logs, logs)
             server({ stop }, store = storeWith("0.054")) { assertEquals(Verdict.STOP, result(send(VACANCY)).verdict) }
@@ -162,10 +173,79 @@ class LimitApiTest : VacancyApiCase() {
     @Test
     fun zeroStopsAllPaidWork() = server({ fit }, store = storeWith("0")) { post(VACANCY).assertLimit() }
 
-    private fun storeWith(limitUsd: String) = VacancyStore(TestDatabase.database, BigDecimal(limitUsd))
+    @Test
+    fun s005_ac26_onePersonDoesNotSpendTheMoneyOfOthers() =
+        server({ fit }, cv = "CV", store = storeWith("1", perPerson = "0.03")) {
+            signInSecond()
+            val vacancy = result(send(VACANCY))
+            // The analysis is saved, but a comparison would be too much for this person.
+            assertEquals(NoMatchReason.LIMIT_REACHED to nextDay(), vacancy.cvMatch?.run { reason to limitOpensAt })
+            post(VACANCY).assertLimit()
+            put(vacancy.id, "$VACANCY And more.").assertLimit()
+            assertEquals(vacancy, read(vacancy.id))
+            assertEquals(1, texts.size)
 
-    private suspend fun HttpResponse.assertLimit() =
+            assertEquals(HttpStatusCode.Accepted, sendAsSecond().status)
+            sendAsSecond().assertLimit()
+        }
+
+    @Test
+    fun s005_ac27_commonLimitStopsAPersonWhoHasSpentNothing() =
+        server({ fit }, store = storeWith("0.03", perPerson = "1")) {
+            signInSecond()
+            result(send(VACANCY))
+            sendAsSecond().assertLimit()
+            assertEquals(1, texts.size)
+            assertEquals("1", ask("select count(*) from vacancies"))
+        }
+
+    @Test
+    fun s005_ac26_manyVacanciesOfTwoPeopleAtOnce() {
+        val gate = CompletableDeferred<Unit>()
+        server({ fit.also { gate.await() } }, store = storeWith("0.14", perPerson = "0.10")) {
+            signInSecond()
+            // Everybody has money for five, but together there is money for seven.
+            val answers =
+                coroutineScope {
+                    List(20) { async { if (it % 2 == 0) post("$VACANCY Number $it.") else sendAsSecond() } }.awaitAll()
+                }
+            assertEquals(7, answers.count { it.status == HttpStatusCode.Accepted })
+            assertEquals("7", ask("select count(*) from vacancies"))
+            val most = ask("select max(n) from (select count(*) n from vacancies group by account_id) t")!!.toInt()
+            assertTrue(most <= 5, "$most")
+            gate.complete(Unit)
+        }
+    }
+
+    /** The deletion gives a new limit to the person, but not to the server. */
+    @Test
+    fun s005_ac29_deletionDoesNotGiveMoneyBack() =
+        server({ fit }, store = storeWith("0.04", perPerson = "0.03")) {
+            result(send(VACANCY))
+            post(VACANCY).assertLimit()
+            deleteEverythingAndComeBack()
+            // $0.017 is spent together, and one more analysis needs $0.037.
+            result(send(VACANCY))
+            assertEquals("0.034000", ask("select sum(cost_usd) from llm_runs"))
+            deleteEverythingAndComeBack()
+            post(VACANCY).assertLimit()
+        }
+
+    private suspend fun ApplicationTestBuilder.deleteEverythingAndComeBack() {
+        assertEquals(HttpStatusCode.NoContent, call(HttpMethod.Delete, "/profile").status)
+        TestDatabase.signIn(TestDatabase.account, SessionKey(TOKEN))
+    }
+
+    private suspend fun ApplicationTestBuilder.sendAsSecond(): HttpResponse =
+        call(HttpMethod.Post, "/vacancies", Json.encodeToString(VacancyText(VACANCY)), SECOND)
+
+    private fun storeWith(limitUsd: String, perPerson: String = limitUsd) =
+        VacancyStore(TestDatabase.database, DailyLimits(BigDecimal(limitUsd), BigDecimal(perPerson)))
+
+    private suspend fun HttpResponse.assertLimit() {
         assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)
+        assertEquals(nextDay(), Json.decodeFromString<ApiError>(bodyAsText()).opensAt)
+    }
 
     private suspend fun change(sql: String) {
         TestDatabase.database.transaction { it.createStatement().executeUpdate(sql) }

@@ -52,7 +52,7 @@ class MigrationTest {
                         ?.toSet(),
                 )
                 // The rules of this server do the rest at its start.
-                assertEquals(1, VacancyStore(database, BigDecimal.ONE).recalculate())
+                assertEquals(1, VacancyStore(database, DailyLimits(BigDecimal.ONE)).recalculate())
             }
         }
     }
@@ -82,9 +82,9 @@ class MigrationTest {
                 val account = AccountStore(database).signIn("google-1").account
                 assertEquals(
                     CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.NOT_REQUESTED),
-                    VacancyStore(database, BigDecimal.ONE).find(account, id)?.match,
+                    VacancyStore(database, DailyLimits(BigDecimal.ONE)).find(account, id)?.match,
                 )
-                val matches = MatchStore(database, BigDecimal.ONE)
+                val matches = MatchStore(database, DailyLimits(BigDecimal.ONE))
                 assertEquals(emptyList(), matches.unfinished())
                 assertIs<MatchRequest.Accepted>(matches.request(account, id))
                 assertEquals(

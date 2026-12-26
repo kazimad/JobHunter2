@@ -40,6 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JobHunterApiTest {
@@ -104,8 +105,15 @@ class JobHunterApiTest {
             assertEquals("POST /vacancies/v1/cv-match", "${request.method.value} ${request.url.encodedPath}")
             assertEquals("Bearer $SESSION", request.headers[HttpHeaders.Authorization])
 
-            server.answer = { json("""{"code":"limit_reached"}""", HttpStatusCode.TooManyRequests) }
-            assertEquals(ApiFailure.LimitReached, server.api().compareWithCv("v1"))
+            server.answer =
+                {
+                    json(
+                        """{"code":"limit_reached","opens_at":"2026-12-27T00:00:00Z"}""",
+                        HttpStatusCode.TooManyRequests,
+                    )
+                }
+            val opensAt = Instant.parse("2026-12-27T00:00:00Z")
+            assertEquals(ApiFailure.LimitReached(opensAt), server.api().compareWithCv("v1"))
             // The login page of a Wi-Fi network.
             server.answer = { respond("", HttpStatusCode.OK) }
             assertEquals(ApiFailure.ServerSilent, server.api().compareWithCv("v1"))
@@ -189,7 +197,7 @@ class JobHunterApiTest {
                     "too_many_requests" to ApiFailure.TooManyAttempts,
                     "text_too_short" to ApiFailure.TextTooShort,
                     "text_too_long" to ApiFailure.TextTooLong,
-                    "limit_reached" to ApiFailure.LimitReached,
+                    "limit_reached" to ApiFailure.LimitReached(opensAt = null),
                     "not_found" to ApiFailure.NotFound,
                     "internal_error" to ApiFailure.ServerSilent,
                     "unavailable" to ApiFailure.ServerSilent,

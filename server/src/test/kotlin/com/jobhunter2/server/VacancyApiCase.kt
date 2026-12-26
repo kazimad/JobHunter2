@@ -23,6 +23,7 @@ import com.jobhunter2.extraction.TokenUsage
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.server.db.AccountStore
 import com.jobhunter2.server.db.ApplicationStore
+import com.jobhunter2.server.db.DailyLimits
 import com.jobhunter2.server.db.MatchStore
 import com.jobhunter2.server.db.ProfileStore
 import com.jobhunter2.server.db.SessionKey
@@ -53,8 +54,10 @@ import java.math.BigDecimal
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.BeforeTest
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** The server with a real database. Only the LLM and the pages are not real. */
 abstract class VacancyApiCase {
@@ -207,6 +210,12 @@ abstract class VacancyApiCase {
         assertEquals(expected to code, status to Json.decodeFromString<ApiError>(bodyAsText()).code)
     }
 
+    protected suspend fun signInSecond() = TestDatabase.signIn(TestDatabase.stranger, SessionKey(SECOND))
+
+    /** The next UTC day: then the limit opens again (spec 005, FR-26). */
+    protected fun nextDay(): Instant =
+        Instant.fromEpochSeconds((Clock.System.now().epochSeconds / DAY_SECONDS + 1) * DAY_SECONDS)
+
     protected suspend fun journalOf(id: String): Int =
         ask("select count(*) from llm_runs where vacancy_id = '$id'")!!.toInt()
 
@@ -231,8 +240,13 @@ abstract class VacancyApiCase {
         /** The session of [TestDatabase.account]. */
         const val TOKEN = "0123456789abcdef0123456789abcdef"
 
+        private const val DAY_SECONDS = 86_400L
+
+        /** The session of the second person, see [signInSecond]. */
+        const val SECOND = "fedcba9876543210fedcba9876543210"
+
         /** All tests share one database, so together they spend more than one day allows. */
-        val NO_LIMIT = BigDecimal("1000000")
+        val NO_LIMIT = DailyLimits(BigDecimal("1000000"))
 
         /** What the LLM returns for [VACANCY]. */
         val ANSWER =

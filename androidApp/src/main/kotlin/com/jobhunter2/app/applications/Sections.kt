@@ -27,6 +27,8 @@ sealed interface ListRow {
         val title: String,
         val status: OutgoingStatus,
         override val createdAt: Instant,
+        /** Only for [OutgoingStatus.LIMIT_REACHED]. */
+        val opensAt: Instant? = null,
     ) : ListRow
 
     data class Saved(
@@ -80,4 +82,5 @@ internal fun unsentRow(outgoing: Outgoing) =
                 .take(200),
         status = outgoing.status,
         createdAt = Instant.fromEpochMilliseconds(outgoing.createdAt),
+        opensAt = outgoing.opensAt?.let(Instant::fromEpochMilliseconds),
     )

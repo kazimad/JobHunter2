@@ -1,5 +1,6 @@
 package com.jobhunter2.server
 
+import com.jobhunter2.server.db.DailyLimits
 import java.math.BigDecimal
 
 /** All settings come from environment variables. A wrong value stops the start: it is better than a server that half works. */
@@ -10,8 +11,7 @@ data class ServerConfig(
     /** The number of our app in Google. A token for another app does not let anybody in (spec 005, FR-2). */
     val googleClientId: String,
     val invited: Invited,
-    /** What all analyses of one UTC day may cost (FR-20). Zero stops them. */
-    val dailyLimitUsd: BigDecimal,
+    val limits: DailyLimits,
 ) {
     companion object {
         /** Only this computer can connect by default. In Docker set `HOST=0.0.0.0`. */
@@ -38,7 +38,7 @@ data class ServerConfig(
                     ),
                 googleClientId = readClientId(required("GOOGLE_CLIENT_ID")),
                 invited = readInvited(required("INVITED_EMAILS")),
-                dailyLimitUsd = settings["DAILY_LIMIT_USD"]?.let(::readLimit) ?: DEFAULT_DAILY_LIMIT_USD,
+                limits = readLimits(settings),
             )
         }
 
@@ -61,9 +61,16 @@ data class ServerConfig(
             return Invited(emails)
         }
 
-        private fun readLimit(value: String): BigDecimal =
-            value.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }
-                ?: throw ConfigException("DAILY_LIMIT_USD", "a number of dollars, 0 or more")
+        private fun readLimits(settings: Map<String, String>): DailyLimits {
+            fun read(name: String) =
+                settings[name]?.let { value ->
+                    value.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }
+                        ?: throw ConfigException(name, "a number of dollars, 0 or more")
+                }
+            val together = read("DAILY_LIMIT_USD") ?: DEFAULT_DAILY_LIMIT_USD
+            // Without its own number one person can spend everything (spec 005, FR-25).
+            return DailyLimits(together, read("DAILY_LIMIT_PER_PERSON_USD") ?: together)
+        }
     }
 }
 

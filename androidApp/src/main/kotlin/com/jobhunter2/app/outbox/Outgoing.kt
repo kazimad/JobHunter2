@@ -43,6 +43,8 @@ data class Outgoing(
     @ColumnInfo(name = "request_id") val requestId: String? = null,
     /** An open screen finds its analysis by this id, even if the text was sent while the app was closed. */
     @ColumnInfo(name = "vacancy_id") val vacancyId: String? = null,
+    /** Only for [OutgoingStatus.LIMIT_REACHED]: when the limit opens again (spec 005, FR-26). */
+    @ColumnInfo(name = "opens_at") val opensAt: Long? = null,
 ) {
     /** A text of a vacancy must not get into a log by accident. */
     override fun toString() = "Outgoing($key, $status)"

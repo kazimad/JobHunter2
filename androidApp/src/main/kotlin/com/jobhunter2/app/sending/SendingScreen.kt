@@ -72,7 +72,7 @@ private fun SendingContent(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (status == null) return@Column
-            StatusText(stringResource(status.title))
+            StatusText(outgoingText(status, state.opensAt))
             status.note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
             if (status == OutgoingStatus.UNKNOWN && state.requestId.isNotEmpty()) {
                 Text(

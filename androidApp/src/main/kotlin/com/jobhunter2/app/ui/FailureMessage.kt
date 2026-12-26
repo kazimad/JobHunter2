@@ -64,7 +64,7 @@ private fun ApiFailure.text(): String =
         ApiFailure.TooManyAttempts -> stringResource(R.string.sign_in_too_many_attempts)
         ApiFailure.TextTooShort -> stringResource(R.string.failure_text_too_short)
         ApiFailure.TextTooLong -> stringResource(R.string.failure_text_too_long)
-        ApiFailure.LimitReached -> stringResource(R.string.failure_limit_reached)
+        is ApiFailure.LimitReached -> limitText(opensAt)
         ApiFailure.NotFound -> stringResource(R.string.failure_not_found)
         ApiFailure.ServerSilent -> stringResource(R.string.failure_server_silent)
         ApiFailure.AppOutdated -> stringResource(R.string.failure_app_outdated)

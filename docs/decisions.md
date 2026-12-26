@@ -258,7 +258,7 @@
   before have no title until the next analysis.
 
 ## ADR-015: A personal token and a daily limit in dollars
-- **Status:** accepted 2026-12-25, during T19. The token is gone since T33 (ADR-031), the limit stays. The limit per user comes in T34.
+- **Status:** accepted 2026-12-25, during T19. The token is gone since T33 (ADR-031), the limit stays. The limit per user is ADR-034.
 - **Context:** every analysis costs money. Before T21 opens the port to the internet, a stranger must not be able to spend it, and
   a mistake in our own code must not spend it without an end.
 - **Decision, the token:**
@@ -685,3 +685,21 @@
   - Caddy writes the IP address of a request that the server did not answer. The policy says so.
   - The numbers about Anthropic (30 days, 2 and 7 years, storage in the US) come from privacy.claude.com on 2026-12-26. They can change.
   - The policy has no contact address: the author is the only user. It needs one before other people get access.
+
+## ADR-034: Two daily limits, and the server says when they open
+- **Status:** accepted 2026-12-26 (T34)
+- **Context:** one common limit (ADR-015) lets one person spend the money of everybody. The app has to say when the limit opens again
+  (spec 005, FR-26), but it must not know the rules of the server (ADR-008).
+- **Decision:**
+  - `DAILY_LIMIT_PER_PERSON_USD` limits every person, `DAILY_LIMIT_USD` all of them together. Without the first one a person may spend everything, so
+    nothing changes for a single user.
+  - One query counts both sums from the journal and from the work that still runs, under the same lock as before. A second lock or a counter per
+    person would only add a place for mistakes.
+  - The answer has one code for both limits and the time when the next UTC day begins: `opens_at`. The app shows it in the local time. The time is
+    saved with the vacancy that waits on the phone, so tomorrow the app does not say that the limit is still reached.
+  - A deletion of the account starts the limit of the person again, because the server forgets who has spent the money. The common limit
+    remembers it.
+- **Rejected:** the header `Retry-After` (seconds from now, and nobody knows how long the answer lies on the phone); two codes for two limits (the person
+  can only wait in both cases); the end of the UTC day computed in the app.
+- **Consequences:** the database of the app has a new column (version 4). A person who deletes the account and comes back can spend up to the
+  common limit.

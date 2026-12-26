@@ -79,7 +79,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 Only `GET /health` and the two requests of the sign-in are open. Every other one needs the header `Authorization: Bearer <session>`, otherwise
 the answer is `401 unauthorized`. Everybody sees only their own data: for a record of somebody else the answer is `404`.
-When the money for today is spent, `POST` and `PUT` of a vacancy answer `429 limit_reached`. Reading and links that were analysed before still work.
+When the money for today is spent, `POST` and `PUT` of a vacancy answer `429 limit_reached` with the time when the next day begins. Reading and links that were analysed before still work.
 
 The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md), [002](docs/specs/002-vacancy-intake.md),
 [003](docs/specs/003-analysis-and-applications.md), [004](docs/specs/004-profile-and-criteria.md), [005](docs/specs/005-sign-in-and-limits.md) and
@@ -115,7 +115,8 @@ The server loads a page once and respects `robots.txt` of the site. It opens onl
 | `DATABASE_PASSWORD` | none | Password of the database |
 | `GOOGLE_CLIENT_ID` | none | Number of the app in Google Cloud, the client of the type "Web application" |
 | `INVITED_EMAILS` | none | Who may sign in: addresses of Google accounts with commas between them |
-| `DAILY_LIMIT_USD` | `1` | What all analyses and comparisons of one UTC day may cost. `0` stops all paid work |
+| `DAILY_LIMIT_USD` | `1` | What all analyses and comparisons of one UTC day may cost, of all people together. `0` stops all paid work |
+| `DAILY_LIMIT_PER_PERSON_USD` | `DAILY_LIMIT_USD` | The same for one person |
 | `ANTHROPIC_API_KEY` | none | Key of the Claude API. Not needed after `ant auth login` |
 
 The server does not start without the `DATABASE_…`, `GOOGLE_CLIENT_ID` and `INVITED_EMAILS` variables. Only `./gradlew :server:run` fills them

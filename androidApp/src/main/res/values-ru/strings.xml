@@ -44,7 +44,10 @@
     <string name="failure_session_ended">Вход закончился. Войдите снова.</string>
     <string name="failure_text_too_short">Текст слишком короткий. Его можно дополнить.</string>
     <string name="failure_text_too_long">Текст слишком длинный. Его можно сократить.</string>
-    <string name="failure_limit_reached">Лимит разборов на сегодня исчерпан.</string>
+    <string name="limit_reached">Лимит на сегодня исчерпан.</string>
+    <!-- For example "27 декабря в 01:00". -->
+    <string name="limit_reached_until">Лимит на сегодня исчерпан. Он откроется %1$s.</string>
+    <string name="limit_is_over">Лимит был исчерпан, теперь он снова открыт.</string>
     <string name="failure_not_found">На сервере больше нет этой вакансии.</string>
     <string name="failure_server_silent">Сервер не отвечает. Проверьте интернет.</string>
     <string name="failure_app_outdated">Обновите приложение, чтобы увидеть результат.</string>
@@ -280,7 +283,6 @@
     <string name="skills_again">Сравнить заново</string>
     <string name="skills_compare">Сравнить с CV</string>
     <string name="skills_stop_factor">Есть стоп-фактор, поэтому сравнение не началось само</string>
-    <string name="skills_limit">Лимит на сегодня исчерпан, сравнить можно завтра</string>
     <string name="skills_not_compared">Сравнения с CV ещё не было</string>
     <string name="skills_no_cv">Добавьте CV, чтобы сравнить навыки</string>
     <string name="skills_add_cv">Добавить CV</string>

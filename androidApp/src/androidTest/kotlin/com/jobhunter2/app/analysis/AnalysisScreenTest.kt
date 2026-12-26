@@ -279,7 +279,7 @@ class AnalysisScreenTest {
         text("Разобрать текст").assertIsEnabled().performClick()
         assertEquals(listOf<AnalysisIntent>(AnalysisIntent.Replace("Android developer")), intents)
 
-        for (failure in listOf(ApiFailure.LimitReached, ApiFailure.TextTooShort, ApiFailure.ServerSilent)) {
+        for (failure in listOf(ApiFailure.LimitReached(), ApiFailure.TextTooShort, ApiFailure.ServerSilent)) {
             show(AnalysisState(vacancy))
             rule.onNodeWithText("Не получилось прочитать страницу").performScrollTo()
             show(AnalysisState(vacancy, failure))

@@ -11,6 +11,8 @@ data class CvMatch(
     val status: MatchStatus,
     /** Only for [MatchStatus.NOT_STARTED]. Null there means a reason that this version does not know. */
     val reason: NoMatchReason? = null,
+    /** Only for [NoMatchReason.LIMIT_REACHED]: when the money of the next day begins (spec 005, FR-26). */
+    @SerialName("limit_opens_at") val limitOpensAt: Instant? = null,
     /** The CV has changed after [requirements] were found. */
     val outdated: Boolean = false,
     @SerialName("matched_at") val matchedAt: Instant? = null,

@@ -19,6 +19,7 @@ import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.rules.evaluate
+import com.jobhunter2.server.db.DailyLimits
 import com.jobhunter2.server.db.ProfileStore
 import com.jobhunter2.server.db.SessionKey
 import com.jobhunter2.server.db.TestDatabase
@@ -291,7 +292,7 @@ class ProfileApiTest : VacancyApiCase() {
 
     @Test
     fun ac25_ac28_everythingIsDeletedButTheMoneyIsStillSpent() {
-        val poor = VacancyStore(TestDatabase.database, BigDecimal("0.03"))
+        val poor = VacancyStore(TestDatabase.database, DailyLimits(BigDecimal("0.03")))
         val page = LoadedPage(VACANCY, null, "jobs.example.com", 1, 1)
         server({ fit }, { page }, criteria = null, store = poor) {
             save("""{"criteria":$ALL_CRITERIA,"cv":"CV"}""")

@@ -7,7 +7,6 @@ import com.jobhunter2.api.NoMatchReason
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.extraction.Matching
 import com.jobhunter2.extraction.withoutLostQuotes
-import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.ResultSet
 import java.util.UUID
@@ -44,7 +43,7 @@ sealed interface MatchRequest {
 /** Reads and writes the comparisons of vacancies with the CV (spec 006). */
 class MatchStore(
     private val database: Database,
-    private val dailyLimitUsd: BigDecimal,
+    private val limits: DailyLimits,
 ) {
     /**
      * Starts a comparison, or finds the one that runs or is ready (section 6). A request that came twice costs nothing.
@@ -62,7 +61,7 @@ class MatchStore(
 
             val started = connection.startMatch(account, vacancy)
             if (started != null) {
-                connection.checkLimit(dailyLimitUsd)
+                connection.checkLimits(account, limits)
                 return@transaction MatchRequest.Accepted(started)
             }
             // The same request can come after a crash, so a running comparison is returned too.
@@ -155,9 +154,9 @@ internal fun Connection.startMatch(account: UUID, vacancy: UUID): MatchTask? =
     ) { MatchTask(account, vacancy, it.getUuid("task_id")) }
 
 /** The same without a request of the user, so a reached limit is not an error: the analysis is saved anyway (FR-25). */
-internal fun Connection.startMatchIfAffordable(account: UUID, vacancy: UUID, dailyLimitUsd: BigDecimal): MatchTask? {
+internal fun Connection.startMatchIfAffordable(account: UUID, vacancy: UUID, limits: DailyLimits): MatchTask? {
     val task = startMatch(account, vacancy) ?: return null
-    if (!isLimitExceeded(dailyLimitUsd)) return task
+    if (limitReachedUntil(account, limits) == null) return task
     update("update cv_matches set status = 'not_started', limit_reached_at = now() where vacancy_id = ?", vacancy)
     return null
 }
@@ -196,7 +195,7 @@ internal fun Connection.updateMatches(account: UUID, oldCv: String?, newCv: Stri
 internal const val MATCH_COLUMNS =
     """
     m.status as match_status, m.requirements, m.matched_at, m.outdated,
-    m.limit_reached_at >= date_trunc('day', now(), 'UTC') as is_limit_today,
+    case when m.limit_reached_at >= $TODAY then $TOMORROW end as limit_opens_at,
     exists (select from profile p where p.account_id = v.account_id and p.cv is not null) as has_cv,
     exists (select from profile p where p.account_id = v.account_id and p.criteria is not null) as has_criteria
     """
@@ -205,16 +204,17 @@ internal const val MATCH_COLUMNS =
 internal fun readMatch(row: ResultSet, isStop: Boolean): CvMatch {
     val status = row.getEnum<MatchStatus>("match_status") ?: MatchStatus.NOT_STARTED
     if (status == MatchStatus.NOT_STARTED) {
+        // Tomorrow it is not true any more.
+        val limitOpensAt = row.getInstant("limit_opens_at")
         val reason =
             when {
                 !row.getBoolean("has_cv") -> NoMatchReason.NO_CV
-                // Tomorrow it is not true any more.
-                row.getBoolean("is_limit_today") -> NoMatchReason.LIMIT_REACHED
+                limitOpensAt != null -> NoMatchReason.LIMIT_REACHED
                 isStop -> NoMatchReason.STOP_FACTOR
                 !row.getBoolean("has_criteria") -> NoMatchReason.NO_CRITERIA
                 else -> NoMatchReason.NOT_REQUESTED
             }
-        return CvMatch(status, reason)
+        return CvMatch(status, reason, limitOpensAt.takeIf { reason == NoMatchReason.LIMIT_REACHED })
     }
     return CvMatch(
         status = status,

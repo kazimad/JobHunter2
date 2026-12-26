@@ -205,7 +205,7 @@ class JobHunterApi(
             ErrorCode.TOO_MANY_REQUESTS -> ApiFailure.TooManyAttempts
             ErrorCode.TEXT_TOO_SHORT -> ApiFailure.TextTooShort
             ErrorCode.TEXT_TOO_LONG -> ApiFailure.TextTooLong
-            ErrorCode.LIMIT_REACHED -> ApiFailure.LimitReached
+            ErrorCode.LIMIT_REACHED -> ApiFailure.LimitReached(error.opensAt)
             ErrorCode.NOT_FOUND -> ApiFailure.NotFound
             ErrorCode.INTERNAL_ERROR, ErrorCode.UNAVAILABLE -> ApiFailure.ServerSilent
             // The app offers a comparison only when it can be, so what it knows is old. The vacancy has the new state.

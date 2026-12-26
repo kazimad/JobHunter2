@@ -22,6 +22,7 @@ import io.ktor.server.response.respond
 import kotlinx.coroutines.CancellationException
 import java.sql.SQLException
 import java.sql.SQLTransientConnectionException
+import kotlin.time.Instant
 
 private val ErrorCode.status: HttpStatusCode
     get() =
@@ -39,10 +40,10 @@ private val ErrorCode.status: HttpStatusCode
             ErrorCode.UNAVAILABLE -> HttpStatusCode.ServiceUnavailable
         }
 
-suspend fun ApplicationCall.respondError(code: ErrorCode) {
+suspend fun ApplicationCall.respondError(code: ErrorCode, opensAt: Instant? = null) {
     // HTTP requires the name of the scheme in every 401.
     if (code == ErrorCode.UNAUTHORIZED) response.header(HttpHeaders.WWWAuthenticate, "Bearer")
-    respond(code.status, ApiError(code, callId.orEmpty()))
+    respond(code.status, ApiError(code, callId.orEmpty(), opensAt))
 }
 
 /** An expected problem of a request. */
@@ -57,7 +58,7 @@ fun Application.installErrors() {
             when (error) {
                 is CancellationException -> throw error
                 is ApiException -> call.respondError(error.code)
-                is LimitReachedException -> call.respondError(ErrorCode.LIMIT_REACHED)
+                is LimitReachedException -> call.respondError(ErrorCode.LIMIT_REACHED, error.opensAt)
                 is GoogleUnavailableException -> call.respondError(ErrorCode.UNAVAILABLE)
                 is PayloadTooLargeException if call.request.path() == SIGN_IN ->
                     call.respondError(

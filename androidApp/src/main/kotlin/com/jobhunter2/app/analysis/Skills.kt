@@ -44,6 +44,7 @@ import com.jobhunter2.app.ui.Hint
 import com.jobhunter2.app.ui.PrimaryButton
 import com.jobhunter2.app.ui.Revealed
 import com.jobhunter2.app.ui.foldable
+import com.jobhunter2.app.ui.limitText
 
 /** The comparison with the CV (spec 006, FR-28). The app counts the answers, but it never changes or sorts them. */
 @Composable
@@ -59,7 +60,14 @@ internal fun Skills(match: CvMatch, state: AnalysisState, actions: AnalysisActio
                     // Any other failure is at the top of the screen, and nobody asks the server any more.
                     if (state.matchFailure == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-            MatchStatus.NOT_STARTED -> News(stringResource(match.reason.title))
+            MatchStatus.NOT_STARTED ->
+                News(
+                    if (match.reason == NoMatchReason.LIMIT_REACHED) {
+                        limitText(match.limitOpensAt)
+                    } else {
+                        stringResource(match.reason.title)
+                    },
+                )
             MatchStatus.FAILED -> News(stringResource(R.string.skills_failed))
             MatchStatus.DONE -> Unit
         }
@@ -87,8 +95,8 @@ private val NoMatchReason?.title: Int
         when (this) {
             NoMatchReason.NO_CV -> R.string.skills_no_cv
             NoMatchReason.STOP_FACTOR -> R.string.skills_stop_factor
-            NoMatchReason.LIMIT_REACHED -> R.string.skills_limit
-            NoMatchReason.NO_CRITERIA, NoMatchReason.NOT_REQUESTED, null -> R.string.skills_not_compared
+            NoMatchReason.LIMIT_REACHED, NoMatchReason.NO_CRITERIA, NoMatchReason.NOT_REQUESTED, null,
+            -> R.string.skills_not_compared
         }
 
 @get:StringRes

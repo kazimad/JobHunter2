@@ -131,7 +131,13 @@ interface ApplicationDao {
     suspend fun comparisonStarted(id: String) {
         val row = analysis(id) ?: return
         val old = row.vacancy.cvMatch
-        val match = CvMatch(MatchStatus.PROCESSING, null, old?.outdated ?: false, old?.matchedAt, old?.requirements)
+        val match =
+            CvMatch(
+                status = MatchStatus.PROCESSING,
+                outdated = old?.outdated ?: false,
+                matchedAt = old?.matchedAt,
+                requirements = old?.requirements,
+            )
         insertAnalysis(row.copy(vacancy = row.vacancy.copy(cvMatch = match)))
     }
 

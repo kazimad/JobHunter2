@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 data class SendingState(
     /** Null until the phone finds the vacancy in its database. */
@@ -18,6 +19,8 @@ data class SendingState(
     /** It was deleted, here or on another screen. */
     val isGone: Boolean = false,
     val isDeleted: Boolean = false,
+    /** Only for [OutgoingStatus.LIMIT_REACHED]. */
+    val opensAt: Instant? = null,
 )
 
 sealed interface SendingIntent {
@@ -35,7 +38,14 @@ class SendingViewModel(
         viewModelScope.launch {
             outbox.watch(key).collectLatest { outgoing ->
                 if (outgoing != null) {
-                    setState { SendingState(outgoing.status, outgoing.requestId.orEmpty(), outgoing.vacancyId) }
+                    setState {
+                        SendingState(
+                            outgoing.status,
+                            outgoing.requestId.orEmpty(),
+                            outgoing.vacancyId,
+                            opensAt = outgoing.opensAt?.let(Instant::fromEpochMilliseconds),
+                        )
+                    }
                 } else {
                     // After "Share" the screen can be faster than the database.
                     delay(2.seconds)

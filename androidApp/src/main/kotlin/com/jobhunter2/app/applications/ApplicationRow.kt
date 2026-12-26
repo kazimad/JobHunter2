@@ -39,7 +39,7 @@ import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.title
-import com.jobhunter2.app.sending.title
+import com.jobhunter2.app.sending.outgoingText
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.FoldArrow
 import com.jobhunter2.app.ui.Hint
@@ -99,7 +99,7 @@ internal fun ApplicationRow(row: ListRow, today: LocalDate, isFirst: Boolean, is
                 when (row) {
                     is ListRow.Unsent -> {
                         Names(row.title, place = null)
-                        Progress(R.drawable.ic_clock, stringResource(row.status.title))
+                        Progress(R.drawable.ic_clock, outgoingText(row.status, row.opensAt))
                     }
                     is ListRow.Saved -> {
                         val vacancy = row.summary.vacancy

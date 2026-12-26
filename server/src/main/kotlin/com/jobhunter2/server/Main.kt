@@ -53,9 +53,9 @@ fun main(arguments: Array<String>) {
 private fun serve(config: ServerConfig, database: Database, accounts: AccountStore) {
     val claude = ClaudeClient.fromEnv(SERVER_MODEL)
     val pages = PageLoader()
-    val matches = MatchStore(database, config.dailyLimitUsd)
+    val matches = MatchStore(database, config.limits)
     val matchRunner = MatchRunner(matches, CvMatcher(claude)::match)
-    val vacancies = VacancyStore(database, config.dailyLimitUsd)
+    val vacancies = VacancyStore(database, config.limits)
     val runner = AnalysisRunner(vacancies, pages::load, FactExtractor(claude)::extract, matchRunner::start)
     val services =
         Services(

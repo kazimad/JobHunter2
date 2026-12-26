@@ -15,6 +15,7 @@ import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FailureReason
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.extraction.Matching
+import com.jobhunter2.server.db.DailyLimits
 import com.jobhunter2.server.db.MatchStore
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
@@ -338,9 +339,12 @@ class MatchApiTest : VacancyApiCase() {
             val id = send(VACANCY)
             val vacancy = result(id)
             assertEquals(Verdict.FIT, vacancy.verdict)
-            assertEquals(CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.LIMIT_REACHED), vacancy.cvMatch)
+            // Spec 005, FR-26.
+            val limitReached =
+                CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.LIMIT_REACHED, limitOpensAt = nextDay())
+            assertEquals(limitReached, vacancy.cvMatch)
             compare(id).assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)
-            assertEquals(CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.LIMIT_REACHED), read(id).cvMatch)
+            assertEquals(limitReached, read(id).cvMatch)
 
             // Tomorrow the limit is not the reason any more, and the button works.
             change("update cv_matches set limit_reached_at = limit_reached_at - interval '1 day'")
@@ -550,8 +554,8 @@ class MatchApiTest : VacancyApiCase() {
         test: suspend ApplicationTestBuilder.() -> Unit,
     ) = server(
         extract,
-        store = VacancyStore(TestDatabase.database, BigDecimal(limitUsd)),
-        matches = MatchStore(TestDatabase.database, BigDecimal(limitUsd)),
+        store = VacancyStore(TestDatabase.database, DailyLimits(BigDecimal(limitUsd))),
+        matches = MatchStore(TestDatabase.database, DailyLimits(BigDecimal(limitUsd))),
         cv = cv,
         match = match,
         test = test,

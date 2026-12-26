@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.sql.Connection
 import java.util.UUID
+import kotlin.time.Instant
 
 private val log = LoggerFactory.getLogger("com.jobhunter2.server.db.Journal")
 
@@ -21,8 +22,19 @@ internal enum class LlmWork(
     CV_MATCH("cv_match", BigDecimal("0.04")),
 }
 
-/** A new work does not fit into the money for today (FR-20). Nothing is saved. */
-class LimitReachedException : Exception()
+/**
+ * What the paid work of one UTC day may cost: of all people [together] (FR-20) and of every person (spec 005, FR-24).
+ * Zero stops the work.
+ */
+class DailyLimits(
+    val together: BigDecimal,
+    val perPerson: BigDecimal = together,
+)
+
+/** A new work does not fit into the money for today (FR-20). Nothing is saved. The next day begins at [opensAt]. */
+class LimitReachedException(
+    val opensAt: Instant,
+) : Exception()
 
 /** The user can delete the vacancy during its analysis. When it is still there, it stays until the end of the transaction. */
 internal fun Connection.holdVacancy(id: UUID): UUID? =
@@ -56,40 +68,58 @@ internal fun Connection.addToJournal(account: UUID, vacancy: UUID, work: LlmWork
     ) { it.getUuid("id") }!!
 
 /** Call it after the new work is written: it counts too, and the exception undoes it. */
-internal fun Connection.checkLimit(dailyLimitUsd: BigDecimal) {
-    if (isLimitExceeded(dailyLimitUsd)) throw LimitReachedException()
+internal fun Connection.checkLimits(account: UUID, limits: DailyLimits) {
+    limitReachedUntil(account, limits)?.let { throw LimitReachedException(it) }
 }
 
+/** The UTC day of now, and the moment when the next one begins. A day of UTC always has 24 hours. */
+internal const val TODAY = "date_trunc('day', now(), 'UTC')"
+internal const val TOMORROW = "$TODAY + interval '24 hours'"
+
 /**
- * Counts the finished and the running work of this UTC day (FR-20, spec 006, FR-25).
+ * Counts the finished and the running work of this UTC day (FR-20, spec 005, FR-24, spec 006, FR-25).
+ * Returns null when all fits into both limits. Otherwise the time when the next day begins.
  * The lock lives until the end of the transaction. Without it, two requests at once would not see each other.
  */
-internal fun Connection.isLimitExceeded(dailyLimitUsd: BigDecimal): Boolean {
+internal fun Connection.limitReachedUntil(account: UUID, limits: DailyLimits): Instant? {
     query("select pg_advisory_xact_lock(?)", LIMIT_LOCK) { }
     val (facts, match) = LlmWork.FACTS.expectedUsd to LlmWork.CV_MATCH.expectedUsd
-    val (spent, analyses, matches) =
+    val day =
         queryOne(
             """
-            select
-                (select coalesce(sum(case when error = 'timeout'
-                                          then greatest(cost_usd, case kind when 'facts' then ? else ? end)
-                                          else cost_usd end), 0)
-                 from llm_runs where finished_at >= date_trunc('day', now(), 'UTC')) as spent,
-                (select count(*) from vacancies where status = 'processing') as analyses,
-                (select count(*) from cv_matches where status = 'processing') as matches
+            with work (account_id, usd) as (
+                select account_id,
+                       case when error = 'timeout' then greatest(cost_usd, case kind when 'facts' then ? else ? end)
+                            else cost_usd end
+                from llm_runs where finished_at >= $TODAY
+                union all
+                select account_id, ? from vacancies where status = 'processing'
+                union all
+                select v.account_id, ? from cv_matches m join vacancies v on v.id = m.vacancy_id where m.status = 'processing'
+            )
+            select coalesce(sum(usd), 0) as together, coalesce(sum(usd) filter (where account_id = ?), 0) as person,
+                   $TOMORROW as next_day
+            from work
             """,
             facts,
             match,
-        ) { Triple(it.getBigDecimal("spent"), it.getBigDecimal("analyses"), it.getBigDecimal("matches")) }!!
-    val isExceeded = spent + analyses * facts + matches * match > dailyLimitUsd
-    if (isExceeded) {
-        log.warn(
-            "The daily limit is reached: {} of {} USD, with the new one {} analyses and {} comparisons run",
-            spent,
-            dailyLimitUsd,
-            analyses,
-            matches,
-        )
-    }
-    return isExceeded
+            facts,
+            match,
+            account,
+        ) { Day(it.getBigDecimal("together"), it.getBigDecimal("person"), it.getInstant("next_day")!!) }!!
+    if (day.together <= limits.together && day.person <= limits.perPerson) return null
+    log.warn(
+        "The daily limit is reached: with the new work {} of {} USD together, {} of {} USD for this person",
+        day.together,
+        limits.together,
+        day.person,
+        limits.perPerson,
+    )
+    return day.next
 }
+
+private class Day(
+    val together: BigDecimal,
+    val person: BigDecimal,
+    val next: Instant,
+)

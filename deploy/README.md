@@ -99,7 +99,7 @@ and that the app has the id of the web client. The reason is in `adb logcat -s S
 
 - **What happens there:** `ssh jobhunter2 'cd jobhunter2 && docker compose ps'`. "unhealthy" at `backup` means that there is no copy from
   the last 25 hours. The log: `docker compose logs --tail 50 server`.
-- **Change the key, the daily limit or the list of invited people:** edit `~/jobhunter2/.env` on the server, then `docker compose up -d` in that
+- **Change the key, the daily limits (`DAILY_LIMIT_USD`, `DAILY_LIMIT_PER_PERSON_USD`) or the list of invited people:** edit `~/jobhunter2/.env` on the server, then `docker compose up -d` in that
   folder. Do not change `DATABASE_PASSWORD`: PostgreSQL remembers the first one.
 - **Shut somebody out:** remove the address from `INVITED_EMAILS` as above, then close the sessions of all people. The server does not keep
   addresses, so it cannot close the sessions of one person. The others sign in again, their data stay:

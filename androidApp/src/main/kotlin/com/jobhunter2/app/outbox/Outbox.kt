@@ -59,7 +59,7 @@ class Outbox(
     /** The user asks to send [key] once more. */
     suspend fun again(key: String) {
         dao.find(key)?.takeIf { it.status != OutgoingStatus.SENT }?.let {
-            dao.update(it.copy(status = OutgoingStatus.NEW, requestId = null))
+            dao.update(it.copy(status = OutgoingStatus.NEW, requestId = null, opensAt = null))
             start(key)
         }
     }
@@ -126,6 +126,7 @@ class Outbox(
                     outgoing.copy(
                         status = status(result.failure),
                         requestId = (result.failure as? ApiFailure.Unknown)?.requestId,
+                        opensAt = (result.failure as? ApiFailure.LimitReached)?.opensAt?.toEpochMilliseconds(),
                     )
             },
         )
@@ -137,7 +138,7 @@ class Outbox(
             ApiFailure.SessionEnded -> OutgoingStatus.WRONG_TOKEN
             ApiFailure.TextTooShort -> OutgoingStatus.TEXT_TOO_SHORT
             ApiFailure.TextTooLong -> OutgoingStatus.TEXT_TOO_LONG
-            ApiFailure.LimitReached -> OutgoingStatus.LIMIT_REACHED
+            is ApiFailure.LimitReached -> OutgoingStatus.LIMIT_REACHED
             ApiFailure.ServerSilent -> if (isOnline()) OutgoingStatus.SERVER_SILENT else OutgoingStatus.NO_NETWORK
             ApiFailure.AppOutdated -> OutgoingStatus.APP_OUTDATED
             ApiFailure.NotFound, ApiFailure.NotInvited, ApiFailure.TooManyAttempts, is ApiFailure.Unknown ->

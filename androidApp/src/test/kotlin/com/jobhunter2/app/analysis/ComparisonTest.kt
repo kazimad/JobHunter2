@@ -161,7 +161,7 @@ class ComparisonTest {
             pass(5.minutes)
             assertEquals(3, server.requests.size)
             viewModel.state.value.let {
-                assertEquals(null to ApiFailure.LimitReached, it.failure to it.matchFailure)
+                assertEquals(null to ApiFailure.LimitReached(), it.failure to it.matchFailure)
                 assertEquals(NoMatchReason.STOP_FACTOR, it.cvMatch?.reason)
             }
             // A new visit is a new start.

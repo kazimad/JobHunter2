@@ -79,7 +79,7 @@ class SkillsTest {
                 CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.STOP_FACTOR) to
                     listOf("Есть стоп-фактор, поэтому сравнение не началось само", "Сравнить с CV"),
                 CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.LIMIT_REACHED) to
-                    listOf("Лимит на сегодня исчерпан, сравнить можно завтра", "Сравнить с CV"),
+                    listOf("Лимит на сегодня исчерпан.", "Сравнить с CV"),
                 CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.NO_CRITERIA) to
                     listOf("Сравнения с CV ещё не было", "Сравнить с CV"),
                 CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.NOT_REQUESTED) to
@@ -201,8 +201,8 @@ class SkillsTest {
     @Test
     fun aFailureIsNextToTheButton() {
         val stopped = CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.STOP_FACTOR)
-        show(AnalysisState(vacancy(stopped), matchFailure = ApiFailure.LimitReached))
-        text("Лимит разборов на сегодня исчерпан.")
+        show(AnalysisState(vacancy(stopped), matchFailure = ApiFailure.LimitReached()))
+        text("Лимит на сегодня исчерпан.")
         text("Сравнить с CV")
         // The phone waits for a network, and the comparison goes on.
         show(AnalysisState(vacancy(CvMatch(MatchStatus.PROCESSING)), matchFailure = ApiFailure.ServerSilent))

@@ -35,7 +35,7 @@ class LockOrderTest {
         runBlocking {
             TestDatabase.clean()
             TestDatabase.setProfile(criteria, "Kotlin")
-            val limit = BigDecimal("1000000")
+            val limit = DailyLimits(BigDecimal("1000000"))
             val vacancies = VacancyStore(database, limit)
             val matches = MatchStore(database, limit)
             val analysis = vacancies.create("text")

@@ -1,5 +1,7 @@
 package com.jobhunter2.app.api
 
+import kotlin.time.Instant
+
 sealed interface ApiResult<out T> {
     data class Ok<T>(
         val value: T,
@@ -31,7 +33,10 @@ sealed interface ApiFailure {
 
     data object TextTooLong : ApiFailure
 
-    data object LimitReached : ApiFailure
+    /** The money for today is spent. The next day begins at [opensAt], null from an old server. */
+    data class LimitReached(
+        val opensAt: Instant? = null,
+    ) : ApiFailure
 
     data object NotFound : ApiFailure
 

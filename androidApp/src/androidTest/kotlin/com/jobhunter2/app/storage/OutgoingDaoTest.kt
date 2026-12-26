@@ -34,7 +34,7 @@ class OutgoingDaoTest {
     fun everyStatusAndTheLongestTextComeBack() =
         runBlocking {
             for (status in OutgoingStatus.entries) {
-                val row = Outgoing(status.name, "Ż\uD83D\uDEB2\u0000\n".repeat(8_000), 1, status, "r1", "v1")
+                val row = Outgoing(status.name, "Ż\uD83D\uDEB2\u0000\n".repeat(8_000), 1, status, "r1", "v1", 2)
                 dao.insert(row)
                 assertEquals(row, dao.find(status.name))
             }

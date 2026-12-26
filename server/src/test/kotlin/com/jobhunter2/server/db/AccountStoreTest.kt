@@ -20,7 +20,7 @@ import kotlin.time.measureTime
 /** Test names start with the acceptance criterion from `docs/specs/005-sign-in-and-limits.md`. */
 class AccountStoreTest {
     private val accounts = AccountStore(TestDatabase.database)
-    private val vacancies = VacancyStore(TestDatabase.database, BigDecimal("1000000"))
+    private val vacancies = VacancyStore(TestDatabase.database, DailyLimits(BigDecimal("1000000")))
     private val record = LlmRecord("model-1", "facts-1", 1, 1, 1, 0.01, 1)
 
     @BeforeTest

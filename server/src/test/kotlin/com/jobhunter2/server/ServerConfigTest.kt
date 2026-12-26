@@ -43,16 +43,24 @@ class ServerConfigTest {
 
     @Test
     fun dailyLimitIsOneDollarOrTheGivenNumber() {
-        assertEquals(BigDecimal("1"), ServerConfig.from(required).dailyLimitUsd)
+        assertEquals(BigDecimal("1"), ServerConfig.from(required).limits.together)
         for (limit in listOf("0", "0.50", "12")) {
-            assertEquals(BigDecimal(limit), ServerConfig.from(required + ("DAILY_LIMIT_USD" to limit)).dailyLimitUsd)
+            assertEquals(BigDecimal(limit), ServerConfig.from(required + ("DAILY_LIMIT_USD" to limit)).limits.together)
         }
-        for (limit in listOf("-1", "1,5", "NaN", "$2", "no")) {
-            assertRejected(
-                "DAILY_LIMIT_USD must be a number of dollars, 0 or more",
-                required + ("DAILY_LIMIT_USD" to limit),
-            )
+        for (name in listOf("DAILY_LIMIT_USD", "DAILY_LIMIT_PER_PERSON_USD")) {
+            for (limit in listOf("-1", "1,5", "NaN", "$2", "no")) {
+                assertRejected("$name must be a number of dollars, 0 or more", required + (name to limit))
+            }
         }
+    }
+
+    /** Spec 005, AC-28. */
+    @Test
+    fun ac28_withoutTheLimitOfAPersonTheCommonOneCounts() {
+        val common = required + ("DAILY_LIMIT_USD" to "3")
+        assertEquals(BigDecimal("3"), ServerConfig.from(common).limits.perPerson)
+        val limits = ServerConfig.from(common + ("DAILY_LIMIT_PER_PERSON_USD" to "0.5")).limits
+        assertEquals(BigDecimal("3") to BigDecimal("0.5"), limits.together to limits.perPerson)
     }
 
     @Test

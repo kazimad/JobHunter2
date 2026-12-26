@@ -19,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendingViewModelTest {
@@ -27,10 +28,12 @@ class SendingViewModelTest {
     @Test
     fun `the screen follows the vacancy until the server accepts it`() =
         viewModelTest { dispatcher ->
-            val server = FakeServer(dispatcher) { json("""{"code":"limit_reached"}""", HttpStatusCode.TooManyRequests) }
+            val answer = """{"code":"limit_reached","opens_at":"2026-12-27T00:00:00Z"}"""
+            val server = FakeServer(dispatcher) { json(answer, HttpStatusCode.TooManyRequests) }
             val outbox = outbox(server, dispatcher)
             val viewModel = SendingViewModel(outbox.add("text"), outbox)
-            assertEquals(SendingState(OutgoingStatus.LIMIT_REACHED), viewModel.state.value)
+            val opensAt = Instant.parse("2026-12-27T00:00:00Z")
+            assertEquals(SendingState(OutgoingStatus.LIMIT_REACHED, opensAt = opensAt), viewModel.state.value)
 
             server.answer = { json("""{"id":"v1"}""", HttpStatusCode.Accepted) }
             viewModel.onIntent(SendingIntent.Again)

@@ -6,7 +6,6 @@ import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancyText
 import com.jobhunter2.extraction.Matching
 import com.jobhunter2.pages.LoadedPage
-import com.jobhunter2.server.db.SessionKey
 import com.jobhunter2.server.db.TestDatabase
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
@@ -45,7 +44,7 @@ class TwoPeopleTest : VacancyApiCase() {
         runBlocking {
             TestDatabase.clean()
             TestDatabase.setProfile(criteria, cv = "Second CV", account = TestDatabase.stranger)
-            TestDatabase.signIn(TestDatabase.stranger, SessionKey(SECOND))
+            signInSecond()
         }
 
     @Test
@@ -209,9 +208,5 @@ class TwoPeopleTest : VacancyApiCase() {
                 "select string_agg(t::text, '' order by id) from page_loads t where account_id = '$account'",
             )
         return ask("select concat_ws('|', ${parts.joinToString { "($it)" }})").orEmpty()
-    }
-
-    private companion object {
-        const val SECOND = "fedcba9876543210fedcba9876543210"
     }
 }
