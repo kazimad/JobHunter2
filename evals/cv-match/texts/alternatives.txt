@@ -1,0 +1,13 @@
+Mobile Engineer (Android)
+
+Our app helps farmers to plan their work. The team has two mobile engineers and a designer.
+
+What you need:
+- commercial experience with Kotlin or Java
+- a local database: Room or SQLDelight
+- dependency injection with Dagger or Hilt
+
+What would be a plus:
+- NFC or Bluetooth LE
+
+Remote from anywhere in Poland, B2B or an employment contract.

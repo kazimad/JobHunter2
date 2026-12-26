@@ -103,4 +103,5 @@ private fun StoredVacancy.toApi() =
         sourceUrl = sourceUrl,
         analyzedAt = analyzedAt,
         application = application,
+        cvMatch = match,
     )

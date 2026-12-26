@@ -23,7 +23,7 @@ Docker must be running: the server tests start their own PostgreSQL and remove i
 
 - `:shared` — data models that the server and the app exchange, Kotlin Multiplatform.
 - `:rules` — facts and criteria in, verdict out. Kotlin/JVM, no LLM and no network.
-- `:extraction` — prompt, JSON schema and the LLM client, Kotlin/JVM.
+- `:extraction` — prompts, JSON schemas and the LLM client, Kotlin/JVM.
 - `:pages` — one link in, the text of the vacancy or a reason out. Kotlin/JVM.
 - `:server` — HTTP API on Ktor, PostgreSQL, Kotlin/JVM.
 - `:evals` — quality check, Kotlin/JVM.
@@ -57,7 +57,8 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | Request | Answer |
 |---|---|
 | `POST /vacancies` with `{"text": "..."}` | `202` and the `id`. The text is a vacancy or a link to it. The analysis runs in the background and costs about $0.014. A link that was analysed before: `200` and the old `id`, for free |
-| `GET /vacancies/{id}` | Status, verdict, facts with quotes, questions for the recruiter. `page_unavailable` with a `reason`: send the text with `PUT` |
+| `GET /vacancies/{id}` | Status, verdict, facts with quotes, questions for the recruiter, and `cv_match`: the comparison with the CV. `page_unavailable` with a `reason`: send the text with `PUT` |
+| `POST /vacancies/{id}/cv-match` | `202`. Compares the vacancy with the CV in the background. Without a stop factor this starts by itself after the analysis. A comparison that runs or is up to date is not paid for again |
 | `PUT /vacancies/{id}/text` with `{"text": "..."}` | `202`. Replaces the text and analyses it again |
 | `DELETE /vacancies/{id}` | `204`. Deletes the vacancy and its application, only the price of the analysis stays |
 | `GET /applications` | All applications with short data of their vacancies, the newest first. Every vacancy is an application |
@@ -68,10 +69,10 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer. The only request without a token |
 
 Every other request needs the header `Authorization: Bearer <ACCESS_TOKEN>`, otherwise the answer is `401 unauthorized`.
-When the money for today is spent, `POST` and `PUT` answer `429 limit_reached`. Reading and links that were analysed before still work.
+When the money for today is spent, `POST` and `PUT` of a vacancy answer `429 limit_reached`. Reading and links that were analysed before still work.
 
 The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md), [002](docs/specs/002-vacancy-intake.md),
-[003](docs/specs/003-analysis-and-applications.md) and [004](docs/specs/004-profile-and-criteria.md).
+[003](docs/specs/003-analysis-and-applications.md), [004](docs/specs/004-profile-and-criteria.md) and [006](docs/specs/006-cv-match.md).
 
 A new database has no criteria, so an analysis has facts but no verdict. This command saves the invented criteria. Use
 `evals/private/criteria.json` for your own:
@@ -96,7 +97,7 @@ The server loads a page once and respects `robots.txt` of the site. It opens onl
 | `DATABASE_USER` | none | User of the database |
 | `DATABASE_PASSWORD` | none | Password of the database |
 | `ACCESS_TOKEN` | none | Secret that every request must carry, at least 32 characters. Make one with `openssl rand -hex 32` |
-| `DAILY_LIMIT_USD` | `1` | What all analyses of one UTC day may cost. `0` stops all paid work |
+| `DAILY_LIMIT_USD` | `1` | What all analyses and comparisons of one UTC day may cost. `0` stops all paid work |
 | `ANTHROPIC_API_KEY` | none | Key of the Claude API. Not needed after `ant auth login` |
 
 The server does not start without the `DATABASE_…` variables and `ACCESS_TOKEN`. Only `./gradlew :server:run` fills them in: the

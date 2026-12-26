@@ -1,0 +1,13 @@
+Cross-platform Mobile Developer
+
+We rewrite two old apps for hotels into one. The first release is planned for the spring.
+
+Must have:
+- commercial experience with Flutter
+- Kotlin
+
+Nice to have:
+- Rust
+- React Native
+
+Full-time, remote within the European Union, B2B contract.

@@ -178,7 +178,10 @@ class JobHunterApi(
             ErrorCode.LIMIT_REACHED -> ApiFailure.LimitReached
             ErrorCode.NOT_FOUND -> ApiFailure.NotFound
             ErrorCode.INTERNAL_ERROR, ErrorCode.UNAVAILABLE -> ApiFailure.ServerSilent
-            ErrorCode.BAD_REQUEST, ErrorCode.METHOD_NOT_ALLOWED, ErrorCode.UNSUPPORTED_MEDIA_TYPE, null ->
+            // The comparison with the CV has no screen before T36.
+            ErrorCode.NO_CV, ErrorCode.NOT_ANALYZED,
+            ErrorCode.BAD_REQUEST, ErrorCode.METHOD_NOT_ALLOWED, ErrorCode.UNSUPPORTED_MEDIA_TYPE, null,
+            ->
                 if (status.value >= 500) {
                     ApiFailure.ServerSilent
                 } else {

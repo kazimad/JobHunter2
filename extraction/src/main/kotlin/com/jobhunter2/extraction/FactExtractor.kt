@@ -2,7 +2,6 @@ package com.jobhunter2.extraction
 
 import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -20,9 +19,9 @@ class FactExtractor(
     suspend fun extract(text: String): Extraction {
         checkVacancyText(text)?.let { return Extraction.Rejected(it) }
 
-        val session = Session(text)
-        var attempt = session.ask()
-        if (attempt == Attempt.Failed(FailureReason.BROKEN_ANSWER)) attempt = session.ask(SCHEMA_NOTE)
+        val session = LlmSession(llm, PROMPT_VERSION, timeLimit, timeSource)
+        var attempt = session.askFacts(text)
+        if (attempt == Attempt.BROKEN) attempt = session.askFacts(text, SCHEMA_NOTE)
 
         return when (attempt) {
             is Attempt.Failed -> {
@@ -33,13 +32,13 @@ class FactExtractor(
                 when (attempt.answer.kind) {
                     TextKind.NOT_A_VACANCY -> Extraction.NotAVacancy(session.record())
                     TextKind.OTHER_LANGUAGE -> Extraction.UnsupportedLanguage(session.record())
-                    TextKind.VACANCY -> session.check(attempt.answer)
+                    TextKind.VACANCY -> session.check(attempt.answer, text)
                 }
             }
         }
     }
 
-    private suspend fun Session.check(answer: LlmAnswer): Extraction.Done {
+    private suspend fun LlmSession.check(answer: LlmAnswer, text: String): Extraction.Done {
         val facts = verifyQuotes(answer.facts, text)
         val badQuotes = Field.entries.filter { facts[it].unverified }.toSet()
 
@@ -47,66 +46,16 @@ class FactExtractor(
         fun done(facts: Facts) =
             Extraction.Done(facts, record(), verifyName(answer.title, text), verifyName(answer.company, text))
 
-        if (badQuotes.isEmpty() || calls == MAX_CALLS) return done(facts)
+        if (badQuotes.isEmpty() || !canRepeat) return done(facts)
 
         // The repair failed: the first answer is still complete, and its bad quotes stay marked.
-        val second = (ask(quoteNote(badQuotes)) as? Attempt.Parsed)?.answer?.takeIf { it.kind == TextKind.VACANCY }
-        val repaired = if (second == null) facts else facts.replace(badQuotes, verifyQuotes(second.facts, text))
-        return done(repaired)
+        val second = (askFacts(text, quoteNote(badQuotes)) as? Attempt.Parsed)?.answer
+        if (second?.kind != TextKind.VACANCY) return done(facts)
+        return done(facts.replace(badQuotes, verifyQuotes(second.facts, text)))
     }
 
-    /** Counts calls, tokens and time of one analysis. */
-    private inner class Session(
-        val text: String,
-    ) {
-        var calls = 0
-            private set
-        private val started = timeSource.markNow()
-        private var usage = TokenUsage.NONE
-        private var lastError: FailureReason? = null
-
-        suspend fun ask(note: String? = null): Attempt {
-            calls++
-            val reply =
-                withTimeoutOrNull(timeLimit - started.elapsedNow()) { llm.ask(factsRequest(text, note)) }
-                    ?: LlmReply.Failure(FailureReason.TIMEOUT)
-            usage += reply.usage
-            val attempt =
-                when (reply) {
-                    is LlmReply.Failure -> Attempt.Failed(reply.reason)
-                    is LlmReply.Answer -> parseAnswer(reply.json)?.let(Attempt::Parsed) ?: BROKEN
-                }
-            lastError = (attempt as? Attempt.Failed)?.reason
-            return attempt
-        }
-
-        fun record() =
-            LlmRecord(
-                model = llm.model,
-                promptVersion = PROMPT_VERSION,
-                calls = calls,
-                inputTokens = usage.input,
-                outputTokens = usage.output,
-                costUsd = llm.price.costOf(usage),
-                durationMs = started.elapsedNow().inWholeMilliseconds,
-                error = lastError,
-            )
-    }
-
-    private sealed interface Attempt {
-        data class Parsed(
-            val answer: LlmAnswer,
-        ) : Attempt
-
-        data class Failed(
-            val reason: FailureReason,
-        ) : Attempt
-    }
-
-    private companion object {
-        const val MAX_CALLS = 2
-        val BROKEN = Attempt.Failed(FailureReason.BROKEN_ANSWER)
-    }
+    private suspend fun LlmSession.askFacts(text: String, note: String? = null): Attempt<LlmAnswer> =
+        ask(factsRequest(text, note), ::parseAnswer)
 }
 
 /** Takes only [fields] from [other]: confirmed facts must not change because of a repeat. */

@@ -103,12 +103,14 @@ internal fun quoteNote(fields: Set<Field>): String = QUOTE_NOTE.format(fields.jo
 
 /** Changes by itself with any edit of the prompt or the schema, so two versions never share a name (FR-16). */
 internal val PROMPT_VERSION: String =
+    promptVersion("facts", INSTRUCTIONS, SCHEMA_NOTE, QUOTE_NOTE, ANSWER_SCHEMA.toString())
+
+internal fun promptVersion(name: String, vararg parts: String): String =
     MessageDigest
         .getInstance("SHA-256")
-        .digest(
-            listOf(INSTRUCTIONS, SCHEMA_NOTE, QUOTE_NOTE, ANSWER_SCHEMA.toString()).joinToString("\n").toByteArray(),
-        ).joinToString("") { "%02x".format(it) }
-        .let { "facts-${it.take(8)}" }
+        .digest(parts.joinToString("\n").toByteArray())
+        .joinToString("") { "%02x".format(it) }
+        .let { "$name-${it.take(8)}" }
 
 internal fun factsRequest(text: String, note: String? = null): LlmRequest {
     // The text cannot close the tag and continue as if it were outside.

@@ -486,6 +486,34 @@
   - A long text of a CV that is not saved is lost when Android stops the app.
   - The list of T29 has to use the same number. The answer to a save gets its button «Список» there too: today the list has no verdicts.
 
+## ADR-025: The comparison with the CV is a second LLM call with its own row, and it shows only quotes
+- **Status:** accepted 2026-12-25 (T35).
+- **Context:** the analysis answers "may I apply", the comparison answers "do I know enough". The worst mistake is a skill that the CV does
+  not have. The CV is private, the vacancy is a text of a stranger, and both go to the LLM together.
+- **Decision:**
+  - The comparison is a separate call after the verdict. The verdict does not wait for it and does not depend on it (ADR-008).
+  - The LLM returns rows: a quote from the vacancy, `must` or `nice`, a quote from the CV and `have`, `partial` or `missing`. It writes no
+    words of its own, so code can check everything that the user sees.
+  - A quote is found only as whole words and only in its own text. `have` without a quote in the CV becomes `missing` with a mark.
+  - One second call repairs only the rows with a wrong quote. The rows have numbers. A second answer about another requirement is ignored.
+  - The rows of the first answer stand in the user message, not in the instructions: they can hold words of the vacancy.
+  - The table `cv_matches` has one row for one analysis. A `task_id` marks the comparison that may write its result: a new text, a new CV or a
+    deleted record changes it, and a late answer is dropped. Its price stays in the journal.
+  - Analyses and comparisons use the same runner, the same journal `llm_runs` with a new column `kind`, and the same daily limit.
+    A running comparison counts as $0.04.
+  - Contacts are removed by the code in `:extraction`, so the server and the measurement send the same text.
+- **Rejected:** one call for facts and comparison (the verdict would wait, and a stop factor would not save the money); embeddings or RAG (one
+  CV fits into the prompt, see B-008); a percentage of the match and free explanations (nothing can check them); a new comparison of all
+  vacancies after every change of the CV (50 vacancies cost about two dollars).
+- **Consequences:**
+  - A vacancy without a stop factor costs about three and a half times more than before: a comparison took $0.036 on average with a real CV
+    and ten real vacancies, an analysis takes $0.014. On the short invented texts it was $0.011.
+  - Saved analyses are not compared by themselves, they wait for the button.
+  - After a change of the CV the old answers stay with a mark, and quotes that the new CV does not have are deleted from the database.
+  - A server that dies in the middle loses the price of that one call. The next start pays for it again, at most three times. The same
+    happens when the database does not answer for ten seconds right after the LLM: the comparison stays `processing` until the next start.
+  - A change of the profile takes the facts before the comparisons, as a deletion does. In the other order the two would block each other.
+
 ## ADR-026: The phone keeps a copy of the list and a queue of changes
 - **Status:** accepted 2026-12-26 (T29)
 - **Context:** the list, the opened analyses, a status, a date, a note and a deletion must work without a network (spec 003, FR-25…FR-27).

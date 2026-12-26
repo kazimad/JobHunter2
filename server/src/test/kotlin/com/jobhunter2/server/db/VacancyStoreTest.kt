@@ -61,7 +61,7 @@ class VacancyStoreTest {
     }
 
     @BeforeTest
-    fun saveCriteria() = runBlocking { TestDatabase.setCriteria(criteria) }
+    fun saveCriteria() = runBlocking { TestDatabase.setProfile(criteria) }
 
     @Test
     fun newVacancyIsProcessing() =
@@ -285,7 +285,7 @@ class VacancyStoreTest {
     fun newCriteriaAreSavedNextToTheSameVerdict() =
         runTest {
             val id = store.create("text").also { store.saveDone(it, Extraction.Done(facts, record)) }.id
-            TestDatabase.setCriteria(criteria.copy(maxHoursPerWeek = 20.0))
+            TestDatabase.setProfile(criteria.copy(maxHoursPerWeek = 20.0))
             store.recalculate()
             assertEquals("20.0", ask("select criteria ->> 'max_hours_per_week' from verdicts where vacancy_id = '$id'"))
         }

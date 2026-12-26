@@ -10,6 +10,7 @@ import com.jobhunter2.api.ContactKind
 import com.jobhunter2.api.ErrorCode
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
+import com.jobhunter2.extraction.removeContacts
 import com.jobhunter2.server.db.ProfileStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.install

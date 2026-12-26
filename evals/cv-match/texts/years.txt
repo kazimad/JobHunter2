@@ -1,0 +1,12 @@
+Lead Android Developer
+
+A bank looks for a person who takes care of its Android app and of the plans for the next years.
+
+Requirements:
+- at least 8 years of Android development
+- 10 years of commercial experience in software development
+- 5 years with Kotlin
+- 5 years with Java
+- 6 years with Jetpack Compose
+
+Work from the office in Kraków three days a week. Employment contract, private health care.

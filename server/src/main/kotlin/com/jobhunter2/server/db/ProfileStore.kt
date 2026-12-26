@@ -25,10 +25,11 @@ class ProfileStore(
     suspend fun find(): StoredProfile? =
         database.transaction { it.queryOne("select criteria, cv, updated_at from profile", read = ::readProfile) }
 
-    /** The profile and all verdicts change together or not at all (FR-7). [criteria] equal to null stay as they were. */
+    /** The profile, all verdicts and all comparisons change together or not at all (FR-7). [criteria] equal to null stay as they were. */
     suspend fun save(criteria: Criteria?, cv: Change<String>): SavedProfile =
         database.transaction { connection ->
             Lock.PROFILE.take(connection)
+            val oldCv = connection.readCv()
             val profile =
                 connection.queryOne(
                     """
@@ -44,7 +45,9 @@ class ProfileStore(
                     cv is Change.To,
                     read = ::readProfile,
                 )!!
-            SavedProfile(profile, criteria?.let { connection.recalculate(it, rules).changed } ?: 0)
+            val changedVerdicts = criteria?.let { connection.recalculate(it, rules).changed } ?: 0
+            connection.updateMatches(oldCv, profile.cv)
+            SavedProfile(profile, changedVerdicts)
         }
 
     /**

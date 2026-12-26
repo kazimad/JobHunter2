@@ -1,0 +1,17 @@
+Programista Android
+
+Tworzymy aplikację do zakupu biletów na pociągi. Korzysta z niej ponad milion osób.
+
+Wymagania:
+- minimum 5 lat doświadczenia w tworzeniu aplikacji na Androida
+- znajomość Kotlina
+- testy jednostkowe
+- doświadczenie z Bluetooth LE
+- język angielski na poziomie B2
+- samodzielność i dobra organizacja pracy
+
+Mile widziane:
+- doświadczenie w branży płatniczej
+- Kotlin Multiplatform
+
+Oferujemy umowę o pracę, pracę hybrydową we Wrocławiu i dofinansowanie posiłków.

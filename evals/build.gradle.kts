@@ -32,6 +32,13 @@ tasks.register<JavaExec>("links") {
     mainClass.set("com.jobhunter2.evals.MeasureLinksKt")
 }
 
+tasks.register<JavaExec>("matches") {
+    group = "application"
+    description = "Measures the comparison with a CV. Claude models cost money. Example: --args=\"sonnet invented\""
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.jobhunter2.evals.MeasureMatchesKt")
+}
+
 tasks.test {
     val fields = layout.projectDirectory.file("fields.json")
     inputs.file(fields)
@@ -40,4 +47,8 @@ tasks.test {
     val synthetic = layout.projectDirectory.dir("synthetic")
     inputs.dir(synthetic)
     systemProperty("evals.synthetic", synthetic.asFile.path)
+
+    val matches = layout.projectDirectory.dir("cv-match")
+    inputs.dir(matches)
+    systemProperty("evals.matches", matches.asFile.path)
 }

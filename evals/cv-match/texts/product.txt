@@ -1,0 +1,13 @@
+Android Developer
+
+Our product counts the calories of a meal from a photo. The backend is written in Go, the iOS app in Swift, and the
+models run in Python. Four other people look after them, and you will never have to touch that code.
+
+Your duties: new screens of the Android app, code review, planning with a designer in Figma.
+
+What we need from you:
+- Kotlin
+- experience with CameraX
+- WorkManager
+
+B2B, 140 PLN per hour, remote.

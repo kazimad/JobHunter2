@@ -2,13 +2,18 @@ package com.jobhunter2.server.db
 
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.CvMatch
+import com.jobhunter2.api.MatchStatus
+import com.jobhunter2.api.NoMatchReason
 import com.jobhunter2.server.DatabaseConfig
 import kotlinx.coroutines.runBlocking
 import org.flywaydb.core.Flyway
 import java.math.BigDecimal
 import java.sql.DriverManager
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /** An update of the server must keep what the old version saved. */
@@ -48,6 +53,43 @@ class MigrationTest {
                 )
                 // The rules of this server do the rest at its start.
                 assertEquals(1, VacancyStore(database, BigDecimal.ONE).recalculate())
+            }
+        }
+    }
+
+    /** Old analyses can be compared on request, and their prices stay prices of analyses. */
+    @Test
+    fun v7_savedAnalysesWaitForTheButton() {
+        val config = emptyDatabase("from_v6")
+        migrateTo("6", config)
+        val vacancy = "0197a3c2-0000-7000-8000-000000000001"
+        execute(
+            config,
+            """
+            insert into vacancies (id, text, status, analyzed_at) values ('$vacancy', 'text', 'done', now());
+            insert into llm_runs (id, model, prompt_version, calls, input_tokens, output_tokens, cost_usd, duration_ms)
+                values ('$vacancy', 'm', 'p', 1, 1, 1, 0.01, 1);
+            insert into facts (vacancy_id, llm_run_id, facts) values ('$vacancy', '$vacancy', '{}');
+            insert into verdicts (vacancy_id, verdict, stop_factors, questions, criteria)
+                values ('$vacancy', 'fit', '[]', '[]', '{}');
+            insert into profile (criteria, cv) values ('{}', 'CV');
+            """,
+        )
+        Database(config).use { database ->
+            database.migrate()
+            runBlocking {
+                val id = UUID.fromString(vacancy)
+                assertEquals(
+                    CvMatch(MatchStatus.NOT_STARTED, NoMatchReason.NOT_REQUESTED),
+                    VacancyStore(database, BigDecimal.ONE).find(id)?.match,
+                )
+                val matches = MatchStore(database, BigDecimal.ONE)
+                assertEquals(emptyList(), matches.unfinished())
+                assertIs<MatchRequest.Accepted>(matches.request(id))
+                assertEquals(
+                    "facts",
+                    database.transaction { it.queryOne("select kind from llm_runs") { row -> row.getString("kind") } },
+                )
             }
         }
     }

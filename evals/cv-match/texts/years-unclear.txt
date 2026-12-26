@@ -1,0 +1,10 @@
+Android Build Engineer
+
+Forty developers wait for our builds every day. You will make them faster and explain the slow parts to the teams.
+
+We expect:
+- at least 3 years of writing Gradle plugins
+- experience with apps that have many Gradle modules
+- Jenkins
+
+The position is fully remote. Contract: B2B, 40 hours a week.

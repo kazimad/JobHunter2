@@ -68,7 +68,7 @@ class JsonConverters {
     fun toSummary(value: String): ApplicationSummary = json.decodeFromString(value)
 
     @ColumnTypeConverter
-    fun fromVacancy(value: Vacancy): String = json.encodeToString(value)
+    fun fromVacancy(value: Vacancy): String = json.encodeToString(value.withoutCvQuotes())
 
     @ColumnTypeConverter
     fun toVacancy(value: String): Vacancy = json.decodeFromString(value)
@@ -105,3 +105,7 @@ private fun Application.with(patch: ApplicationPatch): Application {
         note = patch.note.applyTo(note),
     )
 }
+
+/** The CV is not on the phone, so pieces of it are not there either (spec 006, FR-35). */
+private fun Vacancy.withoutCvQuotes(): Vacancy =
+    copy(cvMatch = cvMatch?.run { copy(requirements = requirements?.map { it.copy(cvQuote = null) }) })

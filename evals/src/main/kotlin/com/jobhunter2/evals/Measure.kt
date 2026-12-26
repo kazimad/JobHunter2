@@ -1,6 +1,7 @@
 package com.jobhunter2.evals
 
 import com.jobhunter2.extraction.FailureReason
+import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.extraction.verifyQuotes
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -101,13 +102,29 @@ suspend fun measure(
     tasks: List<Task>,
     budget: Budget,
     log: (String) -> Unit = ::println,
-): List<RunResult> {
-    suspend fun run(task: Task): RunResult? {
+): List<RunResult> = runWithin(budget, tasks, candidate.parallel, log) { candidate.extract(it).toResult(it.id) }
+
+/** One answer of a model with its price. */
+interface Measured {
+    val id: String
+    val failure: FailureReason?
+    val record: LlmRecord
+}
+
+/** The common part of all measurements: see [measure]. */
+internal suspend fun <T, R : Measured> runWithin(
+    budget: Budget,
+    tasks: List<T>,
+    parallel: Int,
+    log: (String) -> Unit,
+    ask: suspend (T) -> R,
+): List<R> {
+    suspend fun run(task: T): R? {
         if (budget.isSpent) return null
-        val result = candidate.extract(task).toResult(task.id)
+        val result = ask(task)
         budget.add(result.record.costUsd)
         val outcome = result.failure?.let { "сбой ${it.name}" } ?: "готово"
-        log("  ${task.id}: $outcome, %.1f с, ${usd(result.record.costUsd)}".format(result.record.durationMs / 1000.0))
+        log("  ${result.id}: $outcome, %.1f с, ${usd(result.record.costUsd)}".format(result.record.durationMs / 1000.0))
         return result
     }
 
@@ -127,7 +144,7 @@ suspend fun measure(
         else -> {}
     }
 
-    val permits = Semaphore(candidate.parallel)
+    val permits = Semaphore(parallel)
     val rest =
         coroutineScope {
             tasks.drop(1).map { task -> async { permits.withPermit { run(task) } } }.awaitAll()

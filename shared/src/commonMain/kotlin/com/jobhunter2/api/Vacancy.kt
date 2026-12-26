@@ -39,4 +39,6 @@ data class Vacancy(
     @SerialName("analyzed_at") val analyzedAt: Instant? = null,
     /** Null only in an answer of a server older than T23. */
     val application: Application? = null,
+    /** Only for [VacancyStatus.DONE]. Null also in an answer of a server older than T35. */
+    @SerialName("cv_match") val cvMatch: CvMatch? = null,
 )

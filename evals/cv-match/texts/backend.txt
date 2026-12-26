@@ -1,0 +1,15 @@
+Backend Developer
+
+Our platform sells electricity to shops and offices. You will write services that count the usage of every hour.
+
+Requirements:
+- at least 5 years of experience with Java
+- Spring Boot
+- PostgreSQL
+- Kafka
+- Kubernetes
+
+Nice to have:
+- Go
+
+Remote, B2B or an employment contract, 40 hours a week.

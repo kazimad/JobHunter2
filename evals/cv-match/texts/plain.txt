@@ -1,0 +1,15 @@
+Android Developer
+
+We make an app for booking tennis courts. You will build new screens and look after the booking calendar.
+
+Requirements:
+- 5+ years of Android development
+- Kotlin, Coroutines, Flow
+- Jetpack Compose
+- English at B2 level
+- You are a team player with good communication skills
+
+Nice to have:
+- screenshot tests
+
+We offer a B2B contract, 150-180 PLN per hour, and hybrid work: two days a week in the Gdańsk office.

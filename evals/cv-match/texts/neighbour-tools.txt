@@ -1,0 +1,12 @@
+Android Engineer
+
+We build an app for public libraries. The code is modern, and we want to keep it that way.
+
+You have worked with:
+- Jetpack Compose
+- SQLDelight
+- Hilt
+- Mockito
+- GitLab CI
+
+The work is remote. We meet in Warsaw twice a year.

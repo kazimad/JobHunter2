@@ -30,7 +30,8 @@ private val ErrorCode.status: HttpStatusCode
             ErrorCode.NOT_FOUND -> HttpStatusCode.NotFound
             ErrorCode.METHOD_NOT_ALLOWED -> HttpStatusCode.MethodNotAllowed
             ErrorCode.UNSUPPORTED_MEDIA_TYPE -> HttpStatusCode.UnsupportedMediaType
-            ErrorCode.TEXT_TOO_SHORT, ErrorCode.TEXT_TOO_LONG -> HttpStatusCode.BadRequest
+            ErrorCode.TEXT_TOO_SHORT, ErrorCode.TEXT_TOO_LONG, ErrorCode.NO_CV, ErrorCode.NOT_ANALYZED ->
+                HttpStatusCode.BadRequest
             ErrorCode.LIMIT_REACHED -> HttpStatusCode.TooManyRequests
             ErrorCode.INTERNAL_ERROR -> HttpStatusCode.InternalServerError
             ErrorCode.UNAVAILABLE -> HttpStatusCode.ServiceUnavailable

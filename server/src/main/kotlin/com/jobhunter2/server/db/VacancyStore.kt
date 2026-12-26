@@ -5,6 +5,7 @@ import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.analysis.wireName
 import com.jobhunter2.api.Application
+import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.extraction.Extraction
@@ -12,8 +13,6 @@ import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.pages.linkKey
 import com.jobhunter2.rules.evaluate
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.ResultSet
@@ -34,9 +33,6 @@ data class TaskInput(
     val attempt: Int,
 )
 
-/** A new analysis does not fit into the money for today (FR-20). Nothing is saved. */
-class LimitReachedException : Exception()
-
 /** [isReady] means that the link was analysed before, and nothing has to be done. */
 data class LinkTask(
     val task: AnalysisTask,
@@ -55,6 +51,8 @@ data class StoredVacancy(
     val company: String?,
     val facts: Facts?,
     val analysis: Analysis?,
+    /** Only for [VacancyStatus.DONE]. */
+    val match: CvMatch?,
     val application: Application,
 )
 
@@ -78,7 +76,7 @@ class VacancyStore(
                     sourceUrl,
                     key,
                     read = ::readTask,
-                )?.also { connection.checkLimit() }
+                )?.also { connection.checkLimit(dailyLimitUsd) }
                 ?: connection.findByKey(key)!!
         }
 
@@ -116,7 +114,7 @@ class VacancyStore(
                         read = ::readTask,
                     )
             if (created != null) {
-                connection.checkLimit()
+                connection.checkLimit(dailyLimitUsd)
                 return@transaction LinkTask(created, isReady = false)
             }
             connection.queryOne(
@@ -154,42 +152,22 @@ class VacancyStore(
             // The verdict goes with the facts.
             if (replaced != null) {
                 connection.update("delete from facts where vacancy_id = ?", id)
-                connection.checkLimit()
+                connection.checkLimit(dailyLimitUsd)
             }
             replaced ?: connection.queryOne("select id, revision from vacancies where id = ?", id, read = ::readTask)
         }
-
-    /**
-     * Call it after the new analysis is written: it counts too, and the exception undoes it.
-     * The lock lives until the end of the transaction. Without it, two requests at once would not see each other.
-     */
-    private fun Connection.checkLimit() {
-        Lock.LIMIT.take(this)
-        val (spent, running) =
-            queryOne(
-                """
-                select
-                    (select coalesce(sum(case when error = 'timeout' then greatest(cost_usd, ?) else cost_usd end), 0)
-                     from llm_runs where finished_at >= date_trunc('day', now(), 'UTC')) as spent,
-                    (select count(*) from vacancies where status = 'processing') as running
-                """,
-                EXPECTED_COST_USD,
-            ) { it.getBigDecimal("spent") to it.getBigDecimal("running") }!!
-        if (spent + running * EXPECTED_COST_USD > dailyLimitUsd) {
-            log.warn("The daily limit is reached: {} of {} USD, {} analyses run", spent, dailyLimitUsd, running.dec())
-            throw LimitReachedException()
-        }
-    }
 
     suspend fun find(id: UUID): StoredVacancy? =
         database.transaction { connection ->
             connection.queryOne(
                 """
                 select v.id, v.text, v.source_url, v.status, v.reason, v.analyzed_at,
-                       f.title, f.company, f.facts, r.verdict, r.stop_factors, r.questions, $APPLICATION_COLUMNS
+                       f.title, f.company, f.facts, r.verdict, r.stop_factors, r.questions, $APPLICATION_COLUMNS,
+                       $MATCH_COLUMNS
                 from vacancies v
                 left join facts f on f.vacancy_id = v.id
                 left join verdicts r on r.vacancy_id = v.id
+                left join cv_matches m on m.vacancy_id = v.id
                 where v.id = ?
                 """,
                 id,
@@ -243,12 +221,13 @@ class VacancyStore(
     /**
      * The verdict is made for the criteria of this moment, and new criteria wait until it is saved (spec 004, FR-8).
      * For a replaced text or a deleted vacancy only the journal gets a row (AC-35).
+     * Returns the comparison with the CV that has to run now: nothing stops the vacancy, and there is a CV (spec 006, FR-1).
      */
-    suspend fun saveDone(task: AnalysisTask, result: Extraction.Done) {
+    suspend fun saveDone(task: AnalysisTask, result: Extraction.Done): MatchTask? =
         database.transaction { connection ->
             Lock.PROFILE.share(connection)
-            val run = connection.addToJournal(task.id, result.record)
-            if (!connection.finish(task, VacancyStatus.DONE)) return@transaction
+            val run = connection.addToJournal(task.id, LlmWork.FACTS, result.record)
+            if (!connection.finish(task, VacancyStatus.DONE)) return@transaction null
             connection.update(
                 "insert into facts (vacancy_id, llm_run_id, title, company, facts) values (?, ?, ?, ?, ?::jsonb)",
                 task.id,
@@ -257,11 +236,14 @@ class VacancyStore(
                 result.company,
                 dbJson.encodeToString(result.facts),
             )
-            connection.readCriteria()?.let { connection.saveVerdict(task.id, rules(result.facts, it), it) }
+            val criteria = connection.readCriteria() ?: return@transaction null
+            val analysis = rules(result.facts, criteria)
+            connection.saveVerdict(task.id, analysis, criteria)
+            if (analysis.verdict == Verdict.STOP || connection.readCv() == null) return@transaction null
+            connection.startMatchIfAffordable(task.id, dailyLimitUsd)
         }
-    }
 
-    /** The analysis ended without a verdict. [record] is null when it crashed and its price is unknown. */
+    /** The analysis ended without a verdict. [record] is null when the LLM has not answered and the price is unknown. */
     suspend fun saveWithoutVerdict(task: AnalysisTask, status: VacancyStatus, record: LlmRecord?) {
         require(
             status in setOf(VacancyStatus.NOT_A_VACANCY, VacancyStatus.UNSUPPORTED_LANGUAGE, VacancyStatus.FAILED),
@@ -269,7 +251,7 @@ class VacancyStore(
             "$status is not such a result"
         }
         database.transaction { connection ->
-            if (record != null) connection.addToJournal(task.id, record)
+            if (record != null) connection.addToJournal(task.id, LlmWork.FACTS, record)
             connection.finish(task, status)
         }
     }
@@ -284,33 +266,9 @@ class VacancyStore(
             connection.readCriteria()?.let { connection.recalculate(it, rules).outOfDate } ?: 0
         }
 
-    /** The user can delete the vacancy during its analysis. When it is still there, it stays until the end of the transaction. */
-    private fun Connection.hold(id: UUID): UUID? =
-        queryOne("select id from vacancies where id = ? for update", id) { it.getUuid("id") }
-
-    /** The money is spent even when the vacancy is deleted (spec 003, AC-24). */
-    private fun Connection.addToJournal(id: UUID, record: LlmRecord): UUID =
-        queryOne(
-            """
-            insert into llm_runs
-                (vacancy_id, model, prompt_version, calls, input_tokens, output_tokens, cost_usd, duration_ms, error)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            returning id
-            """,
-            hold(id),
-            record.model,
-            record.promptVersion,
-            record.calls,
-            record.inputTokens,
-            record.outputTokens,
-            record.costUsd.toBigDecimal(),
-            record.durationMs,
-            record.error?.wireName,
-        ) { it.getUuid("id") }!!
-
     /** No row for a deleted vacancy: nobody needs the name of the site any more. */
     private fun Connection.addToJournal(id: UUID, page: LoadedPage, problem: PageProblem?) {
-        val vacancy = hold(id) ?: return
+        val vacancy = holdVacancy(id) ?: return
         update(
             "insert into page_loads (vacancy_id, site, size_bytes, duration_ms, reason) values (?, ?, ?, ?, ?)",
             vacancy,
@@ -355,13 +313,11 @@ class VacancyStore(
                         questions = dbJson.decodeFromString(row.getString("questions")),
                     )
                 },
+            match =
+                row
+                    .getString(
+                        "facts",
+                    )?.let { readMatch(row, isStop = row.getEnum<Verdict>("verdict") == Verdict.STOP) },
             application = readApplication(row),
         )
-
-    private companion object {
-        val log: Logger = LoggerFactory.getLogger(VacancyStore::class.java)
-
-        /** The average price of one analysis (NFR-2). Stands for a price that is not known yet. */
-        val EXPECTED_COST_USD = BigDecimal("0.02")
-    }
 }

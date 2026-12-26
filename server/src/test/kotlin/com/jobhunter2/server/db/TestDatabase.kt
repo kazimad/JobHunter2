@@ -20,12 +20,25 @@ object TestDatabase {
     val config = DatabaseConfig(container.jdbcUrl, container.username, container.password)
     val database = Database(config).apply { migrate() }
 
+    /** For tests that count rows or money. */
+    suspend fun clean() {
+        database.transaction { connection ->
+            connection.update(
+                "truncate vacancies, llm_runs, facts, verdicts, cv_matches, page_loads, status_changes, profile",
+            )
+        }
+    }
+
     /** Without touching the verdicts, unlike `PUT /profile`. All tests share one profile, so each of them begins with this. */
-    suspend fun setCriteria(criteria: Criteria?) {
+    suspend fun setProfile(criteria: Criteria?, cv: String? = null) {
         database.transaction { connection ->
             connection.update("delete from profile")
-            if (criteria != null) {
-                connection.update("insert into profile (criteria) values (?::jsonb)", dbJson.encodeToString(criteria))
+            if (criteria != null || cv != null) {
+                connection.update(
+                    "insert into profile (criteria, cv) values (?::jsonb, ?)",
+                    criteria?.let { dbJson.encodeToString(it) },
+                    cv,
+                )
             }
         }
     }

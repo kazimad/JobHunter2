@@ -54,10 +54,7 @@ import kotlin.time.measureTime
 class ProfileApiTest : VacancyApiCase() {
     /** The tests count changed verdicts, so they need a database of their own. */
     @BeforeTest
-    fun clean() =
-        runBlocking {
-            execute("truncate vacancies, llm_runs, facts, verdicts, page_loads, status_changes, profile")
-        }
+    fun clean() = runBlocking { TestDatabase.clean() }
 
     @Test
     fun ac1_ac30_profileComesBackAsItWasSaved() =
@@ -302,7 +299,9 @@ class ProfileApiTest : VacancyApiCase() {
             post(VACANCY).assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)
 
             repeat(2) { assertEquals(HttpStatusCode.NoContent, call(HttpMethod.Delete, "/profile").status) }
-            for (table in listOf("vacancies", "facts", "verdicts", "status_changes", "page_loads", "profile")) {
+            val tables =
+                listOf("vacancies", "facts", "verdicts", "cv_matches", "status_changes", "page_loads", "profile")
+            for (table in tables) {
                 assertEquals("0", ask("select count(*) from $table"), table)
             }
             assertEquals("1", ask("select count(*) from llm_runs where vacancy_id is null"))

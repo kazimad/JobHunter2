@@ -12,16 +12,16 @@ import kotlinx.serialization.Serializable
 /** What a model returned for one task. The facts hold quotes, so results of real vacancies are private. */
 @Serializable
 data class RunResult(
-    val id: String,
+    override val id: String,
     /** Null when the analysis failed. */
     val kind: ExpectedKind?,
     /** Only for a vacancy. */
     val facts: Facts?,
-    val failure: FailureReason?,
-    val record: LlmRecord,
+    override val failure: FailureReason?,
+    override val record: LlmRecord,
     /** Runs before 2026-12-25 do not have it. */
     val name: VacancyName = VacancyName(),
-)
+) : Measured
 
 fun Extraction.toResult(id: String): RunResult =
     when (this) {

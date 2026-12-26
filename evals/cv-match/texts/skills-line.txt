@@ -1,0 +1,8 @@
+Title: Senior Android Developer
+Location: Remote, Poland
+Salary: 25 000 - 30 000 PLN net per month, B2B
+Skills: Kotlin, Jetpack Compose, Retrofit, Gradle, WebRTC
+Languages: English C1, Polish B2
+
+You will join a team that makes video calls for doctors. We start with a trial task of two hours and then talk about it.
+The project is planned for at least two years.

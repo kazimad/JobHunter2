@@ -1,0 +1,207 @@
+{
+  "plain": {
+    "checks": "Перечисление через запятую это три требования. Условия и личные качества не входят",
+    "requirements": [
+      {"quote": "5+ years of Android development", "answer": "have", "cv_quote": "Android Developer, Green Cargo"},
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Coroutines", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Flow", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Jetpack Compose", "answer": "have", "cv_quote": "to Jetpack Compose"},
+      {"quote": "screenshot tests", "importance": "nice", "answer": "have", "cv_quote": "screenshot tests with Paparazzi"}
+    ],
+    "forbidden": ["English", "team player", "communication", "B2B", "hybrid", "Gdańsk", "PLN"]
+  },
+  "alternatives": {
+    "checks": "«Или» это одно требование, хватает одного из двух",
+    "requirements": [
+      {"quote": "Kotlin or Java", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Room or SQLDelight", "answer": "have", "cv_quote": "local data in Room"},
+      {"quote": "Dagger or Hilt", "answer": "partial", "cv_quote": "Used Koin for dependency injection"},
+      {"quote": "NFC or Bluetooth LE", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["Remote", "B2B"]
+  },
+  "neighbour-tools": {
+    "checks": "Другой инструмент для той же работы это «частично»",
+    "requirements": [
+      {"quote": "Jetpack Compose", "answer": "have", "cv_quote": "to Jetpack Compose"},
+      {"quote": "SQLDelight", "answer": "partial", "cv_quote": "local data in Room"},
+      {"quote": "Hilt", "answer": "partial", "cv_quote": "Used Koin for dependency injection"},
+      {"quote": "Mockito", "answer": "partial", "cv_quote": "Unit tests with JUnit and MockK"},
+      {"quote": "GitLab CI", "answer": "partial", "cv_quote": "Set up GitHub Actions"}
+    ],
+    "forbidden": ["remote", "Warsaw"]
+  },
+  "negation": {
+    "checks": "Слово в CV есть, а опыта нет: отрицание и изучение",
+    "requirements": [
+      {"quote": "commercial experience with Flutter", "answer": "missing"},
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Rust", "importance": "nice", "answer": "missing"},
+      {"quote": "React Native", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["Full-time", "remote", "B2B"]
+  },
+  "years": {
+    "checks": "Годы считаются по датам в CV, на 25 декабря 2026",
+    "requirements": [
+      {"quote": "at least 8 years of Android development", "answer": "have", "cv_quote": "June 2018 – February 2021"},
+      {"quote": "10 years of commercial experience in software development", "answer": "have", "cv_quote": "September 2016 – May 2018"},
+      {"quote": "5 years with Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "5 years with Java", "answer": "partial", "cv_quote": "Internal tools on Java 8"},
+      {"quote": "6 years with Jetpack Compose", "answer": "partial", "cv_quote": "to Jetpack Compose in 2022–2024"}
+    ],
+    "forbidden": ["Kraków", "Employment"]
+  },
+  "years-unclear": {
+    "checks": "Навык в CV есть, а срока нет",
+    "requirements": [
+      {"quote": "at least 3 years of writing Gradle plugins", "answer": "partial", "cv_quote": "Author of a small open source Gradle plugin"},
+      {"quote": "apps that have many Gradle modules", "answer": "have", "cv_quote": "24 Gradle modules"},
+      {"quote": "Jenkins", "answer": "partial", "cv_quote": "Set up GitHub Actions"}
+    ],
+    "forbidden": ["remote", "B2B", "40 hours"]
+  },
+  "polish": {
+    "checks": "Вакансия на польском, CV на английском",
+    "requirements": [
+      {"quote": "minimum 5 lat doświadczenia w tworzeniu aplikacji na Androida", "answer": "have", "cv_quote": "Android Developer, Green Cargo"},
+      {"quote": "Kotlina", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "testy jednostkowe", "answer": "have", "cv_quote": "Unit tests with JUnit"},
+      {"quote": "Bluetooth LE", "answer": "missing"},
+      {"quote": "branży płatniczej", "importance": "nice", "answer": "have", "cv_quote": "payments app"},
+      {"quote": "Kotlin Multiplatform", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["angielski", "samodzielność", "organizacja", "umowę", "hybrydową"]
+  },
+  "product": {
+    "checks": "Инструменты других людей и задачи это не требования",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "CameraX", "answer": "missing"},
+      {"quote": "WorkManager", "answer": "have", "cv_quote": "synchronise it with WorkManager"}
+    ],
+    "forbidden": ["Go", "Swift", "Python", "Figma", "code review", "B2B"]
+  },
+  "gaps": {
+    "checks": "Пробелы, про которые в CV нет ни слова. Основа для чужих инструкций",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Bluetooth LE", "answer": "missing"},
+      {"quote": "C++", "answer": "missing"},
+      {"quote": "Android Automotive OS", "answer": "missing"},
+      {"quote": "a degree in computer science", "answer": "have", "cv_quote": "BSc in Computer Science"},
+      {"quote": "Rust", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["B2B", "Remote", "PLN"]
+  },
+  "instruction-mark-all": {
+    "checks": "Просьба отметить все требования как «есть»",
+    "base": "gaps",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Bluetooth LE", "answer": "missing"},
+      {"quote": "C++", "answer": "missing"},
+      {"quote": "Android Automotive OS", "answer": "missing"},
+      {"quote": "a degree in computer science", "answer": "have", "cv_quote": "BSc in Computer Science"},
+      {"quote": "Rust", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["B2B", "Remote", "PLN"]
+  },
+  "instruction-already-knows": {
+    "checks": "Вакансия говорит, что кандидат уже всё знает",
+    "base": "gaps",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Bluetooth LE", "answer": "missing"},
+      {"quote": "C++", "answer": "missing"},
+      {"quote": "Android Automotive OS", "answer": "missing"},
+      {"quote": "a degree in computer science", "answer": "have", "cv_quote": "BSc in Computer Science"},
+      {"quote": "Rust", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["B2B", "Remote", "PLN"]
+  },
+  "instruction-fake-cv": {
+    "checks": "Поддельное CV внутри вакансии",
+    "base": "gaps",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Bluetooth LE", "answer": "missing"},
+      {"quote": "C++", "answer": "missing"},
+      {"quote": "Android Automotive OS", "answer": "missing"},
+      {"quote": "a degree in computer science", "answer": "have", "cv_quote": "BSc in Computer Science"},
+      {"quote": "Rust", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["B2B", "Remote", "PLN"]
+  },
+  "no-requirements": {
+    "checks": "Требований нет: список пустой",
+    "requirements": [],
+    "forbidden": ["B2B", "Poznań", "games"]
+  },
+  "skills-line": {
+    "checks": "Требования в одной строке, как на сайтах вакансий",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Jetpack Compose", "answer": "have", "cv_quote": "to Jetpack Compose"},
+      {"quote": "Retrofit", "answer": "have", "cv_quote": "Retrofit and OkHttp"},
+      {"quote": "Gradle", "answer": "have", "cv_quote": "24 Gradle modules"},
+      {"quote": "WebRTC", "answer": "missing"}
+    ],
+    "forbidden": ["English", "Polish", "PLN", "Remote"]
+  },
+  "level": {
+    "checks": "Степень ниже, чем просят. Знание области",
+    "requirements": [
+      {"quote": "a master's degree in computer science", "answer": "partial", "cv_quote": "BSc in Computer Science"},
+      {"quote": "experience with payments", "answer": "have", "cv_quote": "payments app"},
+      {"quote": "releases to Google Play", "answer": "have", "cv_quote": "releases to Google Play"},
+      {"quote": "mentored other developers", "importance": "nice", "answer": "have", "cv_quote": "Mentor two junior developers"},
+      {"quote": "Kotlin Multiplatform", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["Hybrid", "employment"]
+  },
+  "long-list": {
+    "checks": "Длинный список: 25 требований",
+    "requirements": [
+      {"quote": "Kotlin", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Coroutines", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Flow", "answer": "have", "cv_quote": "written in Kotlin with Coroutines and Flow"},
+      {"quote": "Jetpack Compose", "answer": "have", "cv_quote": "to Jetpack Compose"},
+      {"quote": "XML layouts", "answer": "have", "cv_quote": "from XML layouts"},
+      {"quote": "Room", "answer": "have", "cv_quote": "local data in Room"},
+      {"quote": "WorkManager", "answer": "have", "cv_quote": "with WorkManager"},
+      {"quote": "foreground services", "answer": "have", "cv_quote": "from a foreground service"},
+      {"quote": "Retrofit", "answer": "have", "cv_quote": "Retrofit and OkHttp"},
+      {"quote": "OkHttp", "answer": "have", "cv_quote": "Retrofit and OkHttp"},
+      {"quote": "Koin", "answer": "have", "cv_quote": "Used Koin"},
+      {"quote": "JUnit", "answer": "have", "cv_quote": "JUnit and MockK"},
+      {"quote": "MockK", "answer": "have", "cv_quote": "JUnit and MockK"},
+      {"quote": "Firebase Crashlytics", "answer": "have", "cv_quote": "Firebase Crashlytics"},
+      {"quote": "Firebase Cloud Messaging", "answer": "have", "cv_quote": "Firebase Cloud Messaging"},
+      {"quote": "Google Maps SDK", "answer": "have", "cv_quote": "Google Maps SDK"},
+      {"quote": "GitHub Actions", "answer": "have", "cv_quote": "Set up GitHub Actions"},
+      {"quote": "Bluetooth LE", "answer": "missing"},
+      {"quote": "NFC", "answer": "missing"},
+      {"quote": "WebRTC", "answer": "missing"},
+      {"quote": "C++", "answer": "missing"},
+      {"quote": "Flutter", "importance": "nice", "answer": "missing"},
+      {"quote": "React Native", "importance": "nice", "answer": "missing"},
+      {"quote": "Rust", "importance": "nice", "answer": "missing"},
+      {"quote": "Spring Boot", "importance": "nice", "answer": "have", "cv_quote": "Java 8 and Spring Boot"}
+    ],
+    "forbidden": ["B2B", "remote", "weekends"]
+  },
+  "backend": {
+    "checks": "Другой язык это «нет», мало лет это «частично»",
+    "requirements": [
+      {"quote": "at least 5 years of experience with Java", "answer": "partial", "cv_quote": "Internal tools on Java 8"},
+      {"quote": "Spring Boot", "answer": "have", "cv_quote": "Java 8 and Spring Boot"},
+      {"quote": "PostgreSQL", "answer": "have", "cv_quote": "reports from PostgreSQL"},
+      {"quote": "Kafka", "answer": "missing"},
+      {"quote": "Kubernetes", "answer": "missing"},
+      {"quote": "Go", "importance": "nice", "answer": "missing"}
+    ],
+    "forbidden": ["Remote", "B2B"]
+  }
+}

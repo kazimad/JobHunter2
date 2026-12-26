@@ -18,9 +18,11 @@ import com.jobhunter2.extraction.LlmPrice
 import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.extraction.LlmReply
 import com.jobhunter2.extraction.LlmRequest
+import com.jobhunter2.extraction.Matching
 import com.jobhunter2.extraction.TokenUsage
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.server.db.ApplicationStore
+import com.jobhunter2.server.db.MatchStore
 import com.jobhunter2.server.db.ProfileStore
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
@@ -71,6 +73,9 @@ abstract class VacancyApiCase {
     /** Every text that went to the extraction. */
     protected val texts = ConcurrentLinkedQueue<String>()
 
+    /** Every vacancy and CV that went to the comparison. */
+    protected val matched = ConcurrentLinkedQueue<Pair<String, String>>()
+
     /** Every link that went to the loader. */
     protected val links = ConcurrentLinkedQueue<String>()
 
@@ -89,33 +94,44 @@ abstract class VacancyApiCase {
         criteria: Criteria? = this.criteria,
         store: VacancyStore = this.store,
         profiles: ProfileStore = ProfileStore(TestDatabase.database),
+        matches: MatchStore = MatchStore(TestDatabase.database, NO_LIMIT),
+        cv: String? = null,
+        match: suspend (String, String) -> Matching = { _, _ -> error("This test has no CV") },
         test: suspend ApplicationTestBuilder.() -> Unit,
-    ) = AnalysisRunner(
-        store,
-        loadPage = {
-            links += it
-            loadPage(it)
-        },
-        extract = {
-            texts += it
-            extract(it)
-        },
-    ).use { runner ->
-        runBlocking { TestDatabase.setCriteria(criteria) }
-        testApplication {
-            application {
-                api(AccessToken(TOKEN), isReady = { true })
-                routing {
-                    vacancies(store, runner)
-                    applications(ApplicationStore(TestDatabase.database))
-                    profile(profiles)
+    ) = MatchRunner(matches) { text, usedCv ->
+        matched += text to usedCv
+        match(text, usedCv)
+    }.use { matchRunner ->
+        AnalysisRunner(
+            store,
+            loadPage = {
+                links += it
+                loadPage(it)
+            },
+            extract = {
+                texts += it
+                extract(it)
+            },
+            startMatch = matchRunner::start,
+        ).use { runner ->
+            runBlocking { TestDatabase.setProfile(criteria, cv) }
+            testApplication {
+                application {
+                    api(AccessToken(TOKEN), isReady = { true })
+                    routing {
+                        vacancies(store, runner)
+                        matches(matches, matchRunner)
+                        applications(ApplicationStore(TestDatabase.database))
+                        profile(profiles)
+                    }
                 }
+                if (restart) {
+                    store.recalculate()
+                    runner.resume()
+                    matchRunner.resume()
+                }
+                test()
             }
-            if (restart) {
-                store.recalculate()
-                runner.resume()
-            }
-            test()
         }
     }
 

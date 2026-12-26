@@ -1,0 +1,24 @@
+Android Developer for many projects
+
+We are an agency, and every month brings another project. That is why our list is long. It is not a joke.
+
+Required:
+- Kotlin, Coroutines, Flow
+- Jetpack Compose and XML layouts
+- Room, WorkManager, foreground services
+- Retrofit, OkHttp
+- Koin
+- JUnit, MockK
+- Firebase Crashlytics, Firebase Cloud Messaging
+- Google Maps SDK
+- GitHub Actions
+- Bluetooth LE, NFC, WebRTC
+- C++
+
+A plus:
+- Flutter
+- React Native
+- Rust
+- Spring Boot
+
+B2B, 40 hours a week, remote. We do not work on weekends.

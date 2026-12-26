@@ -271,6 +271,17 @@ class VacancyApiTest : VacancyApiCase() {
         assertContains(logs, "crashed: java.lang.IllegalStateException")
     }
 
+    /** The LLM has answered, but the database does not take the zero character. */
+    @Test
+    fun ac18_priceOfAResultThatCannotBeSavedIsInTheJournal() {
+        val broken = fit.facts.copy(workMode = fit.facts.workMode.copy(quote = "remote \u0000"))
+        server({ fit.copy(facts = broken) }) {
+            val id = send(VACANCY)
+            assertEquals(VacancyStatus.FAILED, result(id).status)
+            assertEquals(1, journalOf(id))
+        }
+    }
+
     @Test
     fun ac34_restartFinishesTheAnalysis() {
         lateinit var id: String

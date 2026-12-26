@@ -17,16 +17,9 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
-import kotlinx.serialization.serializer
 
 /** What the LLM returns: [ANSWER_SCHEMA] describes exactly this class. */
 @Serializable
@@ -71,17 +64,6 @@ internal fun parseAnswer(json: String): LlmAnswer? =
         null
     }
 
-// Top-level values start in the order of the file, so the parts of the schema stay above it.
-private val STRING = buildJsonObject { put("type", "string") }
-
-private val NUMBER_OR_NULL =
-    buildJsonObject {
-        putJsonArray("type") {
-            add("number")
-            add("null")
-        }
-    }
-
 /**
  * Names and values come from the Kotlin types, so the schema cannot drift from the rules.
  * The quote goes before the value: the model finds the evidence first and then decides.
@@ -105,7 +87,7 @@ private fun factSchema(field: Field): JsonObject =
         }
 
         Field.CONTRACT -> {
-            objectSchema("quote" to STRING, "value" to listSchema(enumSchema<ContractType>()))
+            objectSchema("quote" to STRING, "value" to listSchema(enumSchema<ContractType>(), minItems = 1))
         }
 
         Field.POLISH, Field.ENGLISH -> {
@@ -134,34 +116,3 @@ private inline fun <reified T> choiceSchema(
     vararg extras: Pair<String, JsonObject>,
 ): JsonObject
     where T : Enum<T>, T : Answer = objectSchema("quote" to STRING, "value" to enumSchema<T>(), *extras)
-
-private inline fun <reified T : Enum<T>> enumSchema(): JsonObject {
-    val values = serializer<T>().descriptor
-    return buildJsonObject {
-        put("type", "string")
-        putJsonArray("enum") { repeat(values.elementsCount) { add(values.getElementName(it)) } }
-    }
-}
-
-private fun orNull(schema: JsonObject): JsonObject =
-    buildJsonObject {
-        putJsonArray("anyOf") {
-            add(schema)
-            add(buildJsonObject { put("type", "null") })
-        }
-    }
-
-private fun listSchema(items: JsonObject): JsonObject =
-    buildJsonObject {
-        put("type", "array")
-        put("items", items)
-        put("minItems", 1)
-    }
-
-private fun objectSchema(vararg properties: Pair<String, JsonElement>): JsonObject =
-    buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") { properties.forEach { (name, schema) -> put(name, schema) } }
-        putJsonArray("required") { properties.forEach { (name) -> add(name) } }
-        put("additionalProperties", false)
-    }

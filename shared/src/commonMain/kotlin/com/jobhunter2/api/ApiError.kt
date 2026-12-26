@@ -40,6 +40,14 @@ enum class ErrorCode {
     @SerialName("limit_reached")
     LIMIT_REACHED,
 
+    /** There is nothing to compare the vacancy with (spec 006, FR-4). */
+    @SerialName("no_cv")
+    NO_CV,
+
+    /** The vacancy has no facts, so it cannot be compared with the CV (spec 006, FR-3). */
+    @SerialName("not_analyzed")
+    NOT_ANALYZED,
+
     @SerialName("internal_error")
     INTERNAL_ERROR,
 

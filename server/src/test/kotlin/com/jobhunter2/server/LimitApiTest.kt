@@ -43,7 +43,7 @@ class LimitApiTest : VacancyApiCase() {
 
     /** The limit counts the whole database, so every test begins with an empty one. */
     @BeforeTest
-    fun clean() = runBlocking { change("truncate vacancies, llm_runs, facts, verdicts, page_loads, status_changes") }
+    fun clean() = runBlocking { TestDatabase.clean() }
 
     @Test
     fun ac38_strangerSpendsNothing() =
@@ -85,7 +85,10 @@ class LimitApiTest : VacancyApiCase() {
 
             assertEquals(rows, ask("select count(*) from vacancies"))
             assertEquals(calls, texts.size to links.size)
-            assertContains(logs, "The daily limit is reached: 0.034000 of 0.053 USD, 0 analyses run")
+            assertContains(
+                logs,
+                "The daily limit is reached: 0.034000 of 0.053 USD, with the new one 1 analyses and 0 comparisons run",
+            )
             assertFalse("bike rental" in logs, logs)
             server({ stop }, store = storeWith("0.054")) { assertEquals(Verdict.STOP, result(send(VACANCY)).verdict) }
         }

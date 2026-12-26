@@ -1,0 +1,35 @@
+Senior Android Developer
+
+Summary
+Android developer with a focus on offline-first apps and payments. I like small teams and clear code.
+
+Experience
+
+Senior Android Developer, Northwind Pay (payments app, 400,000 users)
+March 2021 – present
+- Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.
+- Moved 60 screens from XML layouts to Jetpack Compose in 2022–2024.
+- Split the app into 24 Gradle modules and cut the build time by half.
+- Set up GitHub Actions: tests, lint and releases to Google Play.
+- Keep the local data in Room and synchronise it with WorkManager.
+- Unit tests with JUnit and MockK, screenshot tests with Paparazzi.
+- Mentor two junior developers.
+
+Android Developer, Green Cargo (app for truck drivers)
+June 2018 – February 2021
+- Wrote the driver app in Kotlin, moved the old code from Java.
+- Used Koin for dependency injection, Retrofit and OkHttp for the REST API.
+- Showed routes with Google Maps SDK and sent positions from a foreground service.
+- Added Firebase Crashlytics and Firebase Cloud Messaging.
+
+Junior Java Developer, Lindgren Systems
+September 2016 – May 2018
+- Internal tools on Java 8 and Spring Boot, reports from PostgreSQL.
+
+Education
+BSc in Computer Science, 2016
+
+Other
+- Author of a small open source Gradle plugin.
+- No commercial experience with Flutter: I only went through the official tutorial.
+- Now learning Rust in my free time.

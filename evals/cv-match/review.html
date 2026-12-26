@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка сравнений с CV</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d8dc, #3b4046); --soft: light-dark(#f3f5f7, #202428);
+    --good: light-dark(#1b7a43, #6fd39a); --bad: light-dark(#b3261e, #ffb4ab); }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 24px 16px 120px; }
+  h1 { font-size: 24px; } h2 { font-size: 18px; margin: 40px 0 8px; }
+  details { background: var(--soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+  pre { white-space: pre-wrap; font: 14px/1.5 system-ui, sans-serif; max-height: 420px; overflow: auto; }
+  .row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row small { display: block; opacity: .75; }
+  .answer { font-weight: 600; }
+  button + button { margin-left: 8px; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; margin-top: 24px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent;
+    color: inherit; cursor: pointer; }
+  button[aria-pressed=true].yes { border-color: var(--good); color: var(--good); font-weight: 600; }
+  button[aria-pressed=true].no { border-color: var(--bad); color: var(--bad); font-weight: 600; }
+  label { display: block; padding: 8px 0; }
+  footer { position: fixed; inset: auto 0 0; background: Canvas; border-top: 1px solid var(--line); padding: 12px 16px;
+    display: flex; gap: 16px; align-items: center; justify-content: center; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Верны ли ответы про твоё CV?</h1>
+<p>Сначала слова вакансии, потом ответ и слова из CV. «Есть»: навык в CV написан прямо, лет не меньше, чем просят.
+«Частично»: лет меньше или другой инструмент для той же работы. Страница работает только на этом компьютере.</p>
+<main></main>
+<textarea id="result" rows="12" readonly hidden aria-label="Итог"></textarea>
+<footer><span id="left"></span><button id="copy">Показать итог</button></footer>
+<script>
+const cards = "CARDS";
+const key = "cv-match " + location.pathname;
+const marks = JSON.parse(localStorage.getItem(key) || "{}");
+const words = { have: "Есть", partial: "Частично", missing: "Нет в CV" };
+const main = document.querySelector("main");
+
+function make(tag, text, parent, className) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (className) element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function update() {
+  localStorage.setItem(key, JSON.stringify(marks));
+  document.querySelectorAll("button[data-row]").forEach(button =>
+    button.setAttribute("aria-pressed", String(marks[button.dataset.row] === button.dataset.mark)));
+  const all = cards.reduce((sum, card) => sum + card.rows.length, 0);
+  const done = cards.reduce((sum, card) => sum + card.rows.filter((_, i) => marks[card.id + "/" + (i + 1)]).length, 0);
+  document.getElementById("left").textContent = "Отмечено " + done + " из " + all;
+}
+
+for (const card of cards) {
+  make("h2", "Вакансия " + card.id, main);
+  const details = make("details", "", main);
+  make("summary", "Текст вакансии", details);
+  make("pre", card.text, details);
+  if (!card.rows.length) make("p", "Модель не нашла требований.", main);
+  card.rows.forEach((row, index) => {
+    const id = card.id + "/" + (index + 1);
+    const line = make("div", "", main, "row");
+    const left = make("div", (index + 1) + ". " + row.vacancy_quote, line);
+    make("small", row.importance === "must" ? "обязательное" : "желательное", left);
+    const right = make("div", "", line);
+    make("div", words[row.answer], right, "answer");
+    make("small", row.cv_quote || (row.unverified ? "Не нашёл подтверждения в CV, проверьте сами" : ""), right);
+    const buttons = make("div", "", line);
+    for (const [mark, text] of [["yes", "Верно"], ["no", "Неверно"]]) {
+      const button = make("button", text, buttons, mark);
+      button.dataset.row = id;
+      button.dataset.mark = mark;
+      button.onclick = () => { marks[id] = marks[id] === mark ? undefined : mark; update(); };
+    }
+  });
+  if (card.rows.length) {
+    make("button", "Остальные верны", main).onclick = () => {
+      card.rows.forEach((_, i) => { marks[card.id + "/" + (i + 1)] ??= "yes"; });
+      update();
+    };
+  }
+  const label = make("label", "", main);
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = Boolean(marks[card.id]);
+  box.onchange = () => { marks[card.id] = box.checked || undefined; update(); };
+  label.append(box, " В списке нет важного требования из текста");
+}
+
+document.getElementById("copy").onclick = () => {
+  const lines = cards.map(card => {
+    const of = mark => card.rows.map((_, i) => i + 1).filter(i => marks[card.id + "/" + i] === mark);
+    const wrong = of("no"), empty = card.rows.length - wrong.length - of("yes").length;
+    return card.id + ": " + (wrong.length ? "неверно " + wrong.join(", ") : "ошибок нет")
+      + (empty ? ", не отмечено " + empty : "") + (marks[card.id] ? ", пропущено требование" : "");
+  });
+  // Not every browser lets a local page write to the clipboard, so the text is on the page too.
+  const result = document.getElementById("result");
+  result.hidden = false;
+  result.value = lines.join("\n");
+  result.scrollIntoView();
+  result.select();
+  navigator.clipboard?.writeText(result.value);
+};
+update();
+</script>
+</body>
+</html>

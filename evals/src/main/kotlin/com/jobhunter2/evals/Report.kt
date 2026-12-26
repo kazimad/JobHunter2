@@ -73,41 +73,43 @@ internal fun Facts.show(field: Field): String =
         .replace("\"", "")
         .ifEmpty { "not_stated" }
 
-internal fun operations(results: List<RunResult>): String =
+internal fun operations(results: List<RunResult>): String {
+    val unverified = results.sumOf { result -> Field.entries.count { result.facts?.get(it)?.unverified == true } }
+    return operations(results, "один разбор", slowSeconds = 30, "фактов без цитаты в тексте: $unverified")
+}
+
+/** [one] names one work, and more than [slowSeconds] is too long for it. */
+internal fun operations(results: List<Measured>, one: String, slowSeconds: Int, unverified: String): String =
     buildString {
         val records = results.map { it.record }
         if (records.isEmpty()) return@buildString
         val seconds = records.map { it.durationMs / 1000.0 }.sorted()
         val costs = records.map { it.costUsd }
-        val unverified = results.sumOf { result -> Field.entries.count { result.facts?.get(it)?.unverified == true } }
         val failures = results.mapNotNull { it.failure }.groupingBy { it.wireName }.eachCount()
 
         appendLine(
-            "Цена: всего %s, один разбор %s, самый дорогой %s"
-                .format(usd(costs.sum()), usd(costs.average()), usd(costs.max())),
+            "Цена: всего %s, %s %s, самый дорогой %s"
+                .format(usd(costs.sum()), one, usd(costs.average()), usd(costs.max())),
         )
         appendLine(
-            "Время: обычно %.1f с, 95%% не дольше %.1f с, максимум %.1f с. Дольше 30 с: %d"
+            "Время: обычно %.1f с, 95%% не дольше %.1f с, максимум %.1f с. Дольше $slowSeconds с: %d"
                 .format(
                     Locale.ROOT,
                     seconds.percentile(50),
                     seconds.percentile(95),
                     seconds.last(),
-                    seconds.count {
-                        it >
-                            30
-                    },
+                    seconds.count { it > slowSeconds },
                 ),
         )
-        appendLine("Повторных вызовов: ${records.sumOf { it.calls - 1 }}, фактов без цитаты в тексте: $unverified")
+        appendLine("Повторных вызовов: ${records.sumOf { it.calls - 1 }}, $unverified")
         appendLine("Сбои: ${failures.entries.joinToString { "${it.key} ${it.value}" }.ifEmpty { "нет" }}")
     }
 
 internal fun List<String>.withCount(): String = if (isEmpty()) "0" else "$size (${joinToString()})"
 
-private fun Accuracy.toText(): String = "$correct/$total %3.0f%%".format(Locale.ROOT, percent)
+internal fun Accuracy.toText(): String = "$correct/$total %3.0f%%".format(Locale.ROOT, percent)
 
 internal fun usd(amount: Double): String = "$%.4f".format(Locale.ROOT, amount)
 
 /** The nearest-rank method on a sorted list. */
-private fun List<Double>.percentile(percent: Int): Double = this[ceil(size * percent / 100.0).toInt() - 1]
+internal fun List<Double>.percentile(percent: Int): Double = this[ceil(size * percent / 100.0).toInt() - 1]

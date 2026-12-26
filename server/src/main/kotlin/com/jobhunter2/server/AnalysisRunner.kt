@@ -6,64 +6,50 @@ import com.jobhunter2.extraction.LlmRecord
 import com.jobhunter2.extraction.checkPageText
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.server.db.AnalysisTask
+import com.jobhunter2.server.db.MatchTask
 import com.jobhunter2.server.db.VacancyStore
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import org.slf4j.LoggerFactory
-import java.util.concurrent.ConcurrentHashMap
 
 /** Loads pages and analyses vacancies in the background (ADR-011, ADR-013). The state is in the database, so a restart loses nothing. */
 class AnalysisRunner(
     private val store: VacancyStore,
     private val loadPage: suspend (link: String) -> LoadedPage,
     private val extract: suspend (text: String) -> Extraction,
+    /** Takes the comparison with the CV that a finished analysis began (spec 006, FR-1). */
+    private val startMatch: (MatchTask) -> Unit,
 ) : AutoCloseable {
     private val log = LoggerFactory.getLogger(AnalysisRunner::class.java)
-    private val job = SupervisorJob()
-    private val scope = CoroutineScope(job + Dispatchers.Default)
-    private val permits = Semaphore(MAX_PARALLEL)
-    private val active = ConcurrentHashMap.newKeySet<AnalysisTask>()
+    private val tasks = BackgroundTasks(::run)
 
     /** Returns at once. A task that is already running or finished is not repeated. */
-    fun start(task: AnalysisTask) {
-        if (!active.add(task)) return
-        scope.launch {
-            try {
-                permits.withPermit { run(task) }
-            } finally {
-                active.remove(task)
-            }
-        }
-    }
+    fun start(task: AnalysisTask) = tasks.start(task)
 
     /** Takes the analyses that the last stop of the server interrupted. */
     suspend fun resume() = store.unfinished().forEach(::start)
 
     /** Interrupted analyses stay `processing`, the next [resume] takes them. */
-    override fun close() = runBlocking { job.cancelAndJoin() }
+    override fun close() = tasks.close()
 
     private suspend fun run(task: AnalysisTask) {
+        // The money is spent as soon as the LLM has answered, whatever happens to the result after that (FR-16).
+        var record: LlmRecord? = null
         try {
             val input = store.begin(task) ?: return
             if (input.attempt > MAX_ATTEMPTS) {
                 log.error("Analysis {} was interrupted {} times", task.id, MAX_ATTEMPTS)
-                return saveCrash(task)
+                return saveCrash(task, record)
             }
             // A row has a text or a link, the database checks it.
             val text = input.text ?: textOfPage(task, input.sourceUrl!!) ?: return
-            save(task, extract(text))
+            val result = extract(text)
+            record = result.recordOrNull()
+            save(task, result)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             log.error("Analysis {} crashed: {}", task.id, e.withoutMessages())
-            saveCrash(task)
+            saveCrash(task, record)
         }
     }
 
@@ -90,8 +76,9 @@ class AnalysisRunner(
     private suspend fun save(task: AnalysisTask, result: Extraction) =
         when (result) {
             is Extraction.Done -> {
-                store.saveDone(task, result)
+                val match = store.saveDone(task, result)
                 log(task, VacancyStatus.DONE, result.record)
+                match?.let(startMatch)
             }
 
             is Extraction.NotAVacancy -> saveWithoutVerdict(task, VacancyStatus.NOT_A_VACANCY, result.record)
@@ -114,9 +101,9 @@ class AnalysisRunner(
         log(task, status, record)
     }
 
-    private suspend fun saveCrash(task: AnalysisTask) =
+    private suspend fun saveCrash(task: AnalysisTask, record: LlmRecord?) =
         try {
-            store.saveWithoutVerdict(task, VacancyStatus.FAILED, record = null)
+            store.saveWithoutVerdict(task, VacancyStatus.FAILED, record)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -136,11 +123,4 @@ class AnalysisRunner(
                 error,
             )
         }
-
-    private companion object {
-        const val MAX_PARALLEL = 4
-
-        /** An analysis that kills the server would be paid for again after every restart (FR-18). */
-        const val MAX_ATTEMPTS = 3
-    }
 }

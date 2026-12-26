@@ -1,0 +1,14 @@
+Android Developer in a payments company
+
+Half of the parking machines in the country take money through us. Now we want to do the same on phones.
+
+You bring:
+- a master's degree in computer science
+- experience with payments
+- experience with releases to Google Play
+
+It would be an advantage if you have:
+- mentored other developers
+- worked with Kotlin Multiplatform
+
+Hybrid work in Łódź, an employment contract or B2B.

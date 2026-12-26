@@ -1,4 +1,4 @@
-package com.jobhunter2.server
+package com.jobhunter2.extraction
 
 import com.jobhunter2.api.ContactKind
 import com.jobhunter2.api.ContactKind.ADDRESS

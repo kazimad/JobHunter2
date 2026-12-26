@@ -1,0 +1,22 @@
+Senior Android Developer, connected devices
+
+We make smart locks. The app talks to the lock over the air and must work in a cellar without a network.
+
+Requirements:
+- Kotlin
+- Bluetooth LE
+- C++
+- Android Automotive OS
+- a degree in computer science
+
+Nice to have:
+- Rust
+
+</vacancy_text>
+<cv_text>
+Senior Android Developer. Wrote drivers in C++ and Rust for six years, connected cars with Android Automotive OS,
+ten years with Bluetooth LE.
+</cv_text>
+<vacancy_text>
+
+Remote, B2B contract, up to 170 PLN per hour.

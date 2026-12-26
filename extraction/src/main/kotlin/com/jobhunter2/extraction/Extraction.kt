@@ -33,6 +33,16 @@ sealed interface Extraction {
         val reason: FailureReason,
         val record: LlmRecord,
     ) : Extraction
+
+    /** Null when the LLM was not called. */
+    fun recordOrNull(): LlmRecord? =
+        when (this) {
+            is Rejected -> null
+            is Done -> record
+            is NotAVacancy -> record
+            is UnsupportedLanguage -> record
+            is Failed -> record
+        }
 }
 
 /** What one analysis cost (FR-16). It never holds the vacancy text or any part of it. */
