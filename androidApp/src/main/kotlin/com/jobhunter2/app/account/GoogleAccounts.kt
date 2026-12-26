@@ -46,7 +46,7 @@ class PhoneGoogleAccounts(
     private val credentials by lazy { CredentialManager.create(context) }
 
     override suspend fun ask(activity: Context, nonce: String): GoogleAnswer {
-        if (clientId.isEmpty()) return noAnswer("The app was built without googleClientId, see README.md")
+        if (clientId.isEmpty()) return noAnswer("The app was built without googleClientId, see docs/DEVELOPMENT.md")
         val option = GetSignInWithGoogleOption.Builder(clientId).setNonce(nonce).build()
         return try {
             val credential =

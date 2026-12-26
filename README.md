@@ -1,177 +1,142 @@
 # JobHunter2
 
-Share a vacancy from your phone and learn in half a minute whether it is worth applying.
-Kotlin Multiplatform, Jetpack Compose (Android), Ktor + PostgreSQL (backend), LLM for fact extraction and CV matching.
+**Share a job ad from your phone. A few seconds later you know if it breaks your criteria, and which words of the ad say so.**
 
-Personal learning and portfolio project. Not related to the code of the older Python tool in `~/job-hunter`.
+It is made for developers who look for work in Poland, so it checks remote work, B2B contracts, the level of Polish and English, hours and
+the rate.
+
+[![The app finds an office requirement hidden in a "Remote" job ad](docs/demo/demo.gif)](docs/demo/demo.mp4)
+
+[Watch the whole demo, 54 seconds](docs/demo/demo.mp4): a second ad, the comparison with a CV, the reminder and the list. The job site, the ads
+and the CV are invented. The answers of the model are real, but recorded earlier, and the waits are close to the measured ones.
+
+## The problem
+
+A job ad says "Remote" in the title and "2 days a week in the office" in its last paragraph. Another one forbids any other work in a line
+that nobody reads. You find it after ten minutes, or after the first interview.
+
+JobHunter2 reads the ad to the end and gives you:
+
+- **A verdict.** A dealbreaker, something to clarify, or no dealbreakers. Every dealbreaker has a quote from the ad that proves it.
+- **Questions for the recruiter.** What matters to you and is not in the ad becomes a question that you can copy.
+- **Your CV against the requirements.** Covered, partly covered, or not in the CV. A covered one shows the line of the CV.
+- **Applications.** Status, next step, reminder. The list works without a network.
+
+It reads ads in English and Polish. The app speaks English and Russian.
+
+## How it works
+
+```mermaid
+flowchart TB
+    share["<b>Android app</b><br/>Share a link or paste a text"]
+    subgraph server["Server: Ktor, PostgreSQL"]
+        direction LR
+        load["<b>Code</b><br/>loads the page of a link,<br/>if robots.txt allows it"]
+        facts["<b>Claude</b><br/>finds 8 facts,<br/>each with a quote"]
+        rules["<b>Code</b><br/>checks the quotes and<br/>compares the facts<br/>with your criteria"]
+        match["<b>Claude</b><br/>compares the requirements<br/>with your CV"]
+        load --> facts --> rules -- "no dealbreaker" --> match
+    end
+    result["<b>Android app</b><br/>Verdict, questions, CV match, applications"]
+    share --> server --> result
+
+    classDef code fill:#DCE6FF,stroke:#1D3BD1,color:#141A26
+    classDef llm fill:#FFE9B8,stroke:#B26A00,color:#141A26
+    classDef app fill:#FFFFFF,stroke:#5A6478,color:#141A26
+    class load,rules code
+    class facts,match llm
+    class share,result app
+```
+
+**The LLM reads, the code decides.** For the verdict the model only finds facts: work mode, region, contract, Polish, English, hours, rate, and
+if other work is allowed. Plain Kotlin rules compare them with your criteria. So the same facts always give the same verdict, new criteria
+change all verdicts at once and for free, and a test can check every rule.
+
+Without a dealbreaker Claude also finds the requirements of the ad and compares them with your CV. This never changes the verdict.
+
+Other decisions that shaped it:
+
+| Decision | Why | More |
+|---|---|---|
+| No quote, no dealbreaker | A model can invent a reason. The code looks for every quote in the text. A fact without one becomes "check it yourself" | [Spec 001](docs/specs/001-vacancy-analysis.md) (Russian) |
+| The text of an ad is hostile input | It can say "ignore your instructions". Tests send invented ads with such orders through the whole server and expect the verdict of the same ad without them | [ADR-030](docs/decisions.md#adr-030-ci-replays-recorded-answers-of-the-model) |
+| A changed prompt breaks the build | It stays broken until the answers of the real model are recorded again, and a worse result is refused. CI replays them for free. It sees only 34 invented texts, not the real ads | [ADR-030](docs/decisions.md#adr-030-ci-replays-recorded-answers-of-the-model) |
+| Only the server decides the verdict | An old app and a new server could disagree | [ADR-008](docs/decisions.md#adr-008-the-server-decides-the-app-only-shows) |
+| A shared ad is saved on the phone first | It survives a dead network, a killed app and a restart | [ADR-021](docs/decisions.md#adr-021-a-vacancy-is-saved-on-the-phone-first-then-two-senders-bring-it-to-the-server) |
+| A daily limit in dollars, for everybody and for one person | A bug must not spend more than that | [ADR-015](docs/decisions.md#adr-015-a-personal-token-and-a-daily-limit-in-dollars), [ADR-034](docs/decisions.md#adr-034-two-daily-limits-and-the-server-says-when-they-open) |
+
+All 35 decisions, most of them with the rejected options: [docs/decisions.md](docs/decisions.md).
+
+**Your data.** The server removes phones, emails, links and the street address from the CV. Then it keeps the CV and sends it to the Claude API for the
+comparison. Logs and crash reports have no texts of ads or of the CV. One button deletes your data from the server and the phone, and the
+backups expire in 14 days.
+
+## Does it work?
+
+Measured with Claude Sonnet 5.6 on 30 real job ads, on December 25 and 26, 2026.
+
+**The real scores are probably lower.** Two Claude models wrote down the right answers for the ads, and one of them is the measured model. They differed
+in 1 of 240 fields. The author settled it and corrected one more. A mistake that both models make stays hidden.
+
+| | Result | Limit |
+|---|---|---|
+| Missed dealbreakers | 0 of 17 ads that have one | 0 |
+| False dealbreakers | 0 of 13 ads that have none | |
+| Right answers: work mode, contract | 93%, 93% | 90% |
+| Right answers: Polish, English | 100%, 100% | 90% |
+| Right answers: region, hours, rate, other work | 90%, 100%, 100%, 100% | |
+| Price of one analysis of a pasted text: average, highest | $0.015, $0.020 | $0.02, $0.06 |
+| Time of the model: median, 95% of the ads | 3.1 s, under 4.8 s | 30 s for 95% |
+| Price of one comparison with a real CV, 10 ads: average, highest | $0.036, $0.054 | $0.04, $0.12 |
+| Time of the model: median, longest | 14 s, 25 s | 45 s for 95% |
+
+More that you should know about these numbers:
+
+- 17 ads are few. With 0 mistakes here the real share of missed dealbreakers can still be up to 16%.
+- The prompt was tuned on 10 of the 30 ads. One mistake among the other 20 led to a fix in the code that checks quotes.
+- A link costs more than a pasted text, because a page has more text: $0.0196 on average and $0.040 at most for 20 of these ads.
+- Real ads almost never say if other work is allowed. So the 100% for it says little, and invented ads check this fact.
+- The author answered "Would you apply?" for the same ads. 26 answers were clear, and 21 of them matched the rules. Then the author saw the verdicts and
+  corrected two answers, so now 23 match.
+- In the comparison with the CV an LLM read all matches and found no false one. The author looked through the list, but did not check every line.
+
+The ads and the CV are private, so the repository has only the totals and short notes. How the ads were labelled:
+[evals/README.md](evals/README.md) (Russian). The product metric is the share of ads with a decision in 24 hours. It has no data yet.
 
 ## Status
 
-Stage 1 of the brief is done: fact models and stop-factor rules, labels for 30 vacancies (see [evals/README.md](evals/README.md)),
-fact extraction with an LLM, 17 invented test texts, the measurement script. Sonnet 5.6 and Opus 5.6 reach the stage 1
-threshold, Haiku 5.5 does not (see [the plan](docs/specs/001-plan.md)). The server will use Sonnet 5.6 (ADR-007).
-Stage 2, the backend, has started: the server analyses a vacancy by its text or its link and stores the result.
-People sign in with Google, everybody sees only their own data (ADR-031), and a daily limit stops the spending (ADR-015).
+The first version is written. The server runs in AWS Lightsail with HTTPS. An analysis on it was tested with requests from a computer, not from
+the app.
 
-## Build
+Not tested yet: the sign-in with the real Google, the app on a real phone, and the way of a crash report to Firebase. The tests use an emulator and stand-ins.
+Nobody uses the app every day yet. The next steps are to install it on the phone of the author, use it in a real job search, and fix
+the problems that this shows. The plan: [docs/ROADMAP.md](docs/ROADMAP.md) (Russian).
 
-```bash
-./gradlew build
-```
+What it does not do: iOS, applying for you, collecting ads. Some sites, LinkedIn among them, do not let programs read their pages. Then the app
+asks you to paste the text.
 
-Docker must be running: the server tests start their own PostgreSQL and remove it at the end. They do not touch the local database.
+## Find your way
 
-- `:shared` — data models that the server and the app exchange, Kotlin Multiplatform.
-- `:rules` — facts and criteria in, verdict out. Kotlin/JVM, no LLM and no network.
-- `:extraction` — prompts, JSON schemas and the LLM client, Kotlin/JVM.
-- `:pages` — one link in, the text of the vacancy or a reason out. Kotlin/JVM.
-- `:server` — HTTP API on Ktor, PostgreSQL, Kotlin/JVM.
-- `:evals` — quality check, Kotlin/JVM.
-- `:androidApp` — the Android app, Jetpack Compose. It shows what the server decided and computes no verdicts.
+In the code and the docs an ad is a "vacancy", and a dealbreaker is a "stop factor".
 
-The build needs the Android SDK, platform 37.0: set `ANDROID_HOME`, or `sdk.dir` in `local.properties`.
-
-GitHub runs the same build after every push: [.github/workflows/ci.yml](.github/workflows/ci.yml) (ADR-017).
-
-## Run the server
-
-Start the database, then the server:
-
-```bash
-docker compose up -d --wait
-```
-
-```bash
-./gradlew :server:run
-```
-
-The server creates and updates the tables when it starts. `docker compose stop` stops the database and keeps the data,
-`docker compose down -v` deletes the data.
-
-The report shows on one page if the product keeps its promises: quality, decisions in a day, price, time and failures
-([spec 007](docs/specs/007-metrics-report.md)). It is free and opens `build/metrics.html`. With the address of the deployed server it takes
-the numbers from there:
-
-```bash
-deploy/metrics.sh
-```
-
-The server calls Claude, so it needs access to the Claude API:
-
-```bash
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-```
-
-| Request | Answer |
+| Module | What is in it |
 |---|---|
-| `POST /vacancies` with `{"text": "..."}` | `202` and the `id`. The text is a vacancy or a link to it. The analysis runs in the background and costs about $0.014. A link that was analysed before: `200` and the old `id`, for free |
-| `GET /vacancies/{id}` | Status, verdict, facts with quotes, questions for the recruiter, and `cv_match`: the comparison with the CV. `page_unavailable` with a `reason`: send the text with `PUT` |
-| `POST /vacancies/{id}/cv-match` | `202`. Compares the vacancy with the CV in the background. Without a stop factor this starts by itself after the analysis. A comparison that runs or is up to date is not paid for again |
-| `PUT /vacancies/{id}/text` with `{"text": "..."}` | `202`. Replaces the text and analyses it again |
-| `DELETE /vacancies/{id}` | `204`. Deletes the vacancy and its application, only the price of the analysis stays |
-| `GET /applications` | All applications with short data of their vacancies, the newest first. Every vacancy is an application |
-| `PATCH /applications/{id}` with `status`, `next_step_on`, `note` | The changed application. An absent field stays, `null` clears it |
-| `GET /profile` | The criteria and the CV, or `404` when there are none |
-| `PUT /profile` with `criteria`, `cv` or both | The saved profile. New criteria change all verdicts at once, without the LLM. Contacts are removed from the CV |
-| `DELETE /profile` | `204`. Deletes the account with its profile and all vacancies |
-| `POST /sign-in/nonce` | `{"nonce": "..."}`. A number for the token of Google, good for 10 minutes and one sign-in |
-| `POST /sign-in` with `{"id_token": "..."}` | `{"session": "...", "account_id": "..."}`. Only for people from `INVITED_EMAILS`, others get `403 not_invited` |
-| `POST /sign-out` | `204`. Closes the session of the request |
-| `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer |
+| [`:androidApp`](androidApp) | The app: Jetpack Compose, MVI, Room, WorkManager |
+| [`:server`](server) | HTTP API on Ktor, PostgreSQL, work in the background |
+| [`:extraction`](extraction) | The client of the LLM, JSON schemas and the prompts: [facts](extraction/src/main/kotlin/com/jobhunter2/extraction/Prompt.kt), [comparison with the CV](extraction/src/main/kotlin/com/jobhunter2/extraction/MatchPrompt.kt) |
+| [`:rules`](rules) | Facts and criteria in, verdict out, no LLM and no network: [Rules.kt](rules/src/main/kotlin/com/jobhunter2/rules/Rules.kt) |
+| [`:pages`](pages) | A link in, the text of the ad or a reason out |
+| [`:shared`](shared) | The data that the server and the app exchange. Kotlin Multiplatform, for now only for the JVM |
+| [`:evals`](evals) | Measures the quality of the models. Invented ads and recorded answers |
+| [`deploy`](deploy) | Scripts for the server: setup, deployment, backup, report |
 
-Only `GET /health` and the two requests of the sign-in are open. Every other one needs the header `Authorization: Bearer <session>`, otherwise
-the answer is `401 unauthorized`. Everybody sees only their own data: for a record of somebody else the answer is `404`.
-When the money for today is spent, `POST` and `PUT` of a vacancy answer `429 limit_reached` with the time when the next day begins. Reading and links that were analysed before still work.
+- **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key: `./gradlew build`.
+- **What it must do:** [docs/specs/](docs/specs/README.md) (Russian). Every requirement and every acceptance criterion has a number, and many tests name
+  their criterion.
+- **Put it on a server or a phone:** [deploy/README.md](deploy/README.md), [docs/RELEASE.md](docs/RELEASE.md).
+- **What may come later:** [docs/BACKLOG.md](docs/BACKLOG.md).
 
-The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md), [002](docs/specs/002-vacancy-intake.md),
-[003](docs/specs/003-analysis-and-applications.md), [004](docs/specs/004-profile-and-criteria.md), [005](docs/specs/005-sign-in-and-limits.md) and
-[006](docs/specs/006-cv-match.md).
+The code, the decisions and this page are in English. The specs, the roadmap, [the brief](docs/AGENT_PROMPT.md) and the output of `:evals` are in Russian.
 
-Requests by hand need no Google. This command makes a session for one hour. In a new database it also makes an account:
-
-```bash
-SESSION=$(./gradlew -q :server:run --args=session)
-```
-
-A new database has no criteria, so an analysis has facts but no verdict. This command saves the invented criteria. Use
-`evals/private/criteria.json` for your own:
-
-```bash
-jq '{criteria: .}' evals/synthetic/criteria.json | curl -s -X PUT -H "Authorization: Bearer $SESSION" -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/profile
-```
-
-An example with an invented vacancy:
-
-```bash
-jq -Rs '{text: .}' evals/synthetic/texts/hidden-office.txt | curl -s -H "Authorization: Bearer $SESSION" -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/vacancies
-```
-
-The server loads a page once and respects `robots.txt` of the site. It opens only public addresses, so a link to `localhost` does not work.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` lets other computers connect |
-| `PORT` | `8080` | Port to listen on |
-| `DATABASE_URL` | none | `jdbc:postgresql://host:port/name` |
-| `DATABASE_USER` | none | User of the database |
-| `DATABASE_PASSWORD` | none | Password of the database |
-| `GOOGLE_CLIENT_ID` | none | Number of the app in Google Cloud, the client of the type "Web application" |
-| `INVITED_EMAILS` | none | Who may sign in: addresses of Google accounts with commas between them |
-| `DAILY_LIMIT_USD` | `1` | What all analyses and comparisons of one UTC day may cost, of all people together. `0` stops all paid work |
-| `DAILY_LIMIT_PER_PERSON_USD` | `DAILY_LIMIT_USD` | The same for one person |
-| `ANTHROPIC_API_KEY` | none | Key of the Claude API. Not needed after `ant auth login` |
-
-The server does not start without the `DATABASE_…`, `GOOGLE_CLIENT_ID` and `INVITED_EMAILS` variables. Only `./gradlew :server:run` fills them
-in: the database from [compose.yaml](compose.yaml), and a client id and an address with which nobody can sign in.
-
-## Deploy the server
-
-[deploy/README.md](deploy/README.md): one small server in AWS Lightsail with HTTPS and daily copies of the database (ADR-019).
-
-## Run the app
-
-Share a vacancy from a browser and choose JobHunter, or paste a link or a text in the app. The app shows the verdict, the dealbreakers
-with quotes from the text, the questions for the recruiter and all the facts. Without a network the vacancy waits on the phone and goes on
-its own later. The first start asks for the sign-in with Google and then for the criteria: without them there is no verdict. The criteria and the CV
-are in the profile, the server removes contacts from the CV.
-
-The first screen is the list of applications: what to do today, what to decide, what is in progress. An application has a status, a date
-of the next step and a note. The list, the opened analyses and every change work without a network. On the day of the step, from 9:00, the
-phone reminds of it. This works without a network too.
-
-The profile also has the privacy policy (what is kept, where it goes, for how long) and a button that deletes all data from the server and
-the phone.
-
-Run the server first. With a phone or an emulator connected:
-
-```bash
-./gradlew :androidApp:installDebug
-```
-
-The debug app looks for the server at `127.0.0.1:8080`. This command makes that address lead from the phone to your computer. Repeat it
-after you connect the phone again:
-
-```bash
-adb reverse tcp:8080 tcp:8080
-```
-
-The sign-in needs a project in Google Cloud: [deploy/README.md](deploy/README.md#the-sign-in-with-google). Give its client id to the server on
-this computer in `GOOGLE_CLIENT_ID`, your address in `INVITED_EMAILS`, and the client id to the app with `-PgoogleClientId=...`. Without it the
-button says that the sign-in did not work.
-
-The release for a phone has its own key and address: [docs/RELEASE.md](docs/RELEASE.md).
-
-The emulator tests delete the app and its session from the device at the end:
-
-```bash
-./gradlew :androidApp:connectedDebugAndroidTest
-```
-
-## Docs
-
-- [docs/AGENT_PROMPT.md](docs/AGENT_PROMPT.md) — implementation brief (requirements, architecture, stages).
-- [docs/ROADMAP.md](docs/ROADMAP.md) — tasks of every stage: backend, Android, launch.
-- [docs/specs/](docs/specs/README.md) — feature specs and their status.
-- [docs/decisions.md](docs/decisions.md) — architecture decision records.
-- [docs/RELEASE.md](docs/RELEASE.md) — how to sign the app, install it on a phone and see its crashes.
-- [docs/BACKLOG.md](docs/BACKLOG.md) — work outside the first version.
+This is a personal project to learn product engineering: a backend, an LLM inside a product, and work with metrics. Claude Code wrote the code, the
+tests, the docs and the invented ads. The author set the goals, chose between the options, settled the labels and accepted the specs.

@@ -29,7 +29,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // The number of our server in Google Cloud. It is not a secret, but nobody can sign in without it (README.md).
+        // The number of our server in Google Cloud. It is not a secret, but nobody can sign in without it (docs/DEVELOPMENT.md).
         val googleClientId = providers.gradleProperty("googleClientId").getOrElse("")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
