@@ -2,8 +2,8 @@
 <resources>
     <string name="back">Назад</string>
     <string name="applications_title">Отклики</string>
-    <string name="applications_empty_title">Добавьте первую вакансию</string>
-    <string name="applications_empty_text">Вставьте текст вакансии или ссылку на неё. Через полминуты вы увидите стоп-факторы.</string>
+    <string name="applications_empty_title">Поделитесь первой вакансией</string>
+    <string name="applications_empty_text">Откройте вакансию в браузере, нажмите «Поделиться» и выберите JobHunter. Через полминуты вы увидите стоп-факторы.</string>
     <string name="applications_paste">Вставить текст</string>
     <string name="profile_title">Профиль</string>
     <string name="paste_title">Новая вакансия</string>
@@ -33,7 +33,6 @@
     <string name="cancel">Отмена</string>
     <string name="delete">Удалить</string>
     <string name="delete_unsent_text">Она есть только на этом телефоне. Вернуть её текст нельзя.</string>
-    <string name="applications_unsent">Ещё не отправлено</string>
     <string name="sending_new">Отправляю вакансию.</string>
     <string name="sending_no_network">Отправлю, когда появится сеть.</string>
     <string name="sending_no_network_note">Вакансия сохранена на телефоне. Приложение можно закрыть.</string>
@@ -57,7 +56,7 @@
     <string name="analysis_processing">Разбираю вакансию</string>
     <string name="analysis_processing_note">Обычно это меньше 30 секунд. Экран можно закрыть, разбор продолжится.</string>
     <string name="analysis_late">Разбор идёт дольше обычного</string>
-    <string name="analysis_late_note">Экран можно закрыть, разбор продолжится.</string>
+    <string name="analysis_late_note">Результат будет в списке. Экран можно закрыть.</string>
     <string name="analysis_not_a_vacancy">Это не похоже на вакансию</string>
     <string name="analysis_not_a_vacancy_note">В тексте нет должности и условий работы. Возможно, скопировалась не та страница.</string>
     <string name="analysis_unsupported_language">Разбираю только английский и польский</string>
@@ -200,4 +199,33 @@
         <item quantity="many">Вердикт изменился у %d вакансий</item>
         <item quantity="other">Вердикт изменился у %d вакансии</item>
     </plurals>
+    <string name="applications_add">Добавить</string>
+    <string name="applications_offline">Нет связи с сервером. Обновлено %1$s</string>
+    <string name="applications_refreshed">Обновлено %1$s</string>
+    <string name="section_today">Сегодня</string>
+    <string name="section_active">В процессе</string>
+    <string name="section_finished">Завершены</string>
+    <string name="section_open">Развернуть</string>
+    <string name="section_close">Свернуть</string>
+    <string name="section_is_open">Развёрнуто</string>
+    <string name="section_is_closed">Свёрнуто</string>
+    <string name="row_processing">Разбираю</string>
+    <string name="status_deciding">Решаю</string>
+    <string name="status_change">Сменить</string>
+    <string name="step_today">сегодня</string>
+    <string name="step_none">без даты</string>
+    <string name="step_next">Следующий шаг %1$s</string>
+    <string name="step_after_a_week">Через 7 дней после отклика</string>
+    <string name="step_choose">Выбрать дату следующего шага</string>
+    <string name="step_remove">Убрать</string>
+    <string name="change">Изменить</string>
+    <string name="choose">Выбрать</string>
+    <string name="decide_applied">Отметить отклик</string>
+    <string name="decide_skipped">Пропустить</string>
+    <string name="undo">Вернуть</string>
+    <string name="note_title">Заметка</string>
+    <string name="note_add">Добавить заметку</string>
+    <string name="note_hint">До %1$,d символов.</string>
+    <string name="analysis_waits">Загрузится, когда появится сеть</string>
+    <string name="criteria_list">Список</string>
 </resources>

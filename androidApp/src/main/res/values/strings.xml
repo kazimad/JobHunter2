@@ -3,8 +3,8 @@
     <string name="app_name" translatable="false">JobHunter</string>
     <string name="back">Back</string>
     <string name="applications_title">Applications</string>
-    <string name="applications_empty_title">Add your first vacancy</string>
-    <string name="applications_empty_text">Paste the text of a vacancy or a link to it. In half a minute you will see the dealbreakers.</string>
+    <string name="applications_empty_title">Share your first vacancy</string>
+    <string name="applications_empty_text">Open a vacancy in the browser, tap Share and choose JobHunter. In half a minute you will see the dealbreakers.</string>
     <string name="applications_paste">Paste text</string>
     <string name="profile_title">Profile</string>
     <string name="paste_title">New vacancy</string>
@@ -34,7 +34,6 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="delete_unsent_text">It is only on this phone. Its text cannot be restored.</string>
-    <string name="applications_unsent">Not sent yet</string>
     <string name="sending_new">Sending the vacancy.</string>
     <string name="sending_no_network">Will be sent when there is a network.</string>
     <string name="sending_no_network_note">The vacancy is saved on the phone. You can close the app.</string>
@@ -58,7 +57,7 @@
     <string name="analysis_processing">Reading the vacancy</string>
     <string name="analysis_processing_note">It usually takes less than 30 seconds. You can close the screen, the analysis will go on.</string>
     <string name="analysis_late">The analysis takes longer than usual</string>
-    <string name="analysis_late_note">You can close the screen, the analysis will go on.</string>
+    <string name="analysis_late_note">The result will be in the list. You can close the screen.</string>
     <string name="analysis_not_a_vacancy">This does not look like a vacancy</string>
     <string name="analysis_not_a_vacancy_note">The text has no position and no working conditions. Perhaps it is from another page.</string>
     <string name="analysis_unsupported_language">Only English and Polish vacancies can be analysed</string>
@@ -203,4 +202,33 @@
         <item quantity="one">The verdict changed for %d vacancy</item>
         <item quantity="other">The verdict changed for %d vacancies</item>
     </plurals>
+    <string name="applications_add">Add</string>
+    <string name="applications_offline">No connection to the server. Updated %1$s</string>
+    <string name="applications_refreshed">Updated %1$s</string>
+    <string name="section_today">Today</string>
+    <string name="section_active">In progress</string>
+    <string name="section_finished">Finished</string>
+    <string name="section_open">Expand</string>
+    <string name="section_close">Collapse</string>
+    <string name="section_is_open">Expanded</string>
+    <string name="section_is_closed">Collapsed</string>
+    <string name="row_processing">Analysing</string>
+    <string name="status_deciding">Deciding</string>
+    <string name="status_change">Change</string>
+    <string name="step_today">today</string>
+    <string name="step_none">no date</string>
+    <string name="step_next">Next step %1$s</string>
+    <string name="step_after_a_week">7 days after the application</string>
+    <string name="step_choose">Choose the date of the next step</string>
+    <string name="step_remove">Remove</string>
+    <string name="change">Edit</string>
+    <string name="choose">Choose</string>
+    <string name="decide_applied">Mark as applied</string>
+    <string name="decide_skipped">Skip</string>
+    <string name="undo">Undo</string>
+    <string name="note_title">Note</string>
+    <string name="note_add">Add a note</string>
+    <string name="note_hint">Maximum length: %1$,d.</string>
+    <string name="analysis_waits">It will load when there is a network</string>
+    <string name="criteria_list">List</string>
 </resources>

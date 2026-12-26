@@ -4,13 +4,14 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.saveable.SaverScope
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
+import com.jobhunter2.app.appScope
 import com.jobhunter2.app.json
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.repository
 import com.jobhunter2.app.ui.VacancyTextSaver
 import com.jobhunter2.app.viewModelTest
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
@@ -77,12 +78,8 @@ class PasteViewModelTest {
 
     private fun save(text: String): String? = with(VacancyTextSaver) { SaverScope { true }.save(TextFieldState(text)) }
 
-    private fun TestScope.outbox(context: CoroutineContext) =
-        Outbox(
-            dao,
-            FakeServer { json("""{"id":"v1"}""") }.api(),
-            CoroutineScope(backgroundScope.coroutineContext + context),
-            isOnline = { true },
-            schedule = { },
-        )
+    private fun TestScope.outbox(context: CoroutineContext): Outbox {
+        val server = FakeServer { json("""{"id":"v1"}""") }
+        return Outbox(dao, server.api(), repository(server, context), appScope(context), { true }, { })
+    }
 }

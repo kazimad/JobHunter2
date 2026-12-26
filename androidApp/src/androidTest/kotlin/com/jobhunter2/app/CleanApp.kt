@@ -11,10 +11,17 @@ class CleanApp : ExternalResource() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as JobHunterApp
         // Works only before the app reads the token for the first time.
         app.filesDir.resolve("datastore").deleteRecursively()
+        if (!isDatabaseClean) app.deleteDatabase("app.db")
+        isDatabaseClean = true
         runBlocking {
             app.outbox.unsent
                 .first()
                 .forEach { app.outbox.delete(it.key) }
         }
+    }
+
+    private companion object {
+        /** An open database cannot be deleted, and all tests share one process. */
+        var isDatabaseClean = false
     }
 }

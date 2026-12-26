@@ -9,14 +9,14 @@ import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.connection.EncryptedTokenStore
 import com.jobhunter2.app.connection.KeystoreCipher
 import com.jobhunter2.app.connection.TokenStore
-import com.jobhunter2.app.outbox.AppDatabase
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.OutboxWorker
+import com.jobhunter2.app.storage.AppDatabase
+import com.jobhunter2.app.storage.ApplicationRepository
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 
 private val Application.connectionStore by preferencesDataStore("connection")
 
@@ -27,14 +27,20 @@ class JobHunterApp : Application() {
     val tokens: TokenStore by lazy { EncryptedTokenStore(connectionStore, KeystoreCipher()) }
     val api: JobHunterApi by lazy { JobHunterApi(BuildConfig.SERVER_URL, tokens, OkHttp.create()) }
     private val database by lazy { Room.databaseBuilder<AppDatabase>(this, "app.db").build() }
-
-    /** Grows when the criteria are saved: every open analysis has an old verdict then (spec 004, FR-10). */
-    val criteriaVersion = MutableStateFlow(0)
+    val applications: ApplicationRepository by lazy {
+        ApplicationRepository(database.applications(), api, scope, schedule = { OutboxWorker.schedule(this) })
+    }
     val outbox: Outbox by lazy {
-        Outbox(database.outgoing(), api, scope, ::isOnline, schedule = { OutboxWorker.schedule(this) })
+        Outbox(database.outgoing(), api, applications, scope, ::isOnline, schedule = { OutboxWorker.schedule(this) })
     }
 
-    private fun isOnline(): Boolean {
+    /** The app is open again, or there is a new token: a good moment for everything that waits. */
+    fun resume() {
+        applications.resume()
+        outbox.resume()
+    }
+
+    fun isOnline(): Boolean {
         val networks = getSystemService(ConnectivityManager::class.java)
         val network = networks.getNetworkCapabilities(networks.activeNetwork)
         return network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true

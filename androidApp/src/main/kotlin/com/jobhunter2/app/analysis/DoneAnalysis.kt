@@ -56,8 +56,9 @@ import com.jobhunter2.app.ui.dateText
 import com.jobhunter2.app.ui.dateTimeText
 import com.jobhunter2.app.ui.isFontLarge
 import com.jobhunter2.app.ui.language
+import kotlin.time.Instant
 
-/** The parts of a finished analysis in the order of spec 003, FR-4. All words of the vacancy are plain text (FR-9). */
+/** The parts of a finished analysis under its [Heading], in the order of spec 003, FR-4. All words of the vacancy are plain text (FR-9). */
 @Composable
 internal fun DoneAnalysis(
     vacancy: Vacancy,
@@ -67,7 +68,6 @@ internal fun DoneAnalysis(
     isOutdated: Boolean,
     failure: ApiFailure?,
 ) {
-    Heading(vacancy, link)
     val facts = vacancy.facts
     if (isOutdated) {
         // The facts do not depend on the criteria, everything else does (spec 004, FR-10).
@@ -85,17 +85,17 @@ internal fun DoneAnalysis(
 }
 
 @Composable
-private fun Heading(vacancy: Vacancy, link: WebLink?) =
+internal fun Heading(title: String?, company: String?, analyzedAt: Instant?, link: WebLink?) =
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = vacancy.title ?: stringResource(R.string.analysis_no_title),
+            text = title ?: stringResource(R.string.analysis_no_title),
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
         Column {
-            vacancy.company?.let { Hint(it) }
-            val date = vacancy.analyzedAt?.let { dateText(it, LocalResources.current.language) }
+            company?.let { Hint(it) }
+            val date = analyzedAt?.let { dateText(it, LocalResources.current.language) }
             when {
                 date == null -> link?.let { Hint(it.site) }
                 link == null -> Hint(stringResource(R.string.source_text_added, date))

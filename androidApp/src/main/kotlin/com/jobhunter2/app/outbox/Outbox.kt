@@ -3,6 +3,7 @@ package com.jobhunter2.app.outbox
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
+import com.jobhunter2.app.storage.ApplicationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ const val OUTGOING_TEXT_LENGTH = 40_000
 class Outbox(
     private val dao: OutgoingDao,
     private val api: JobHunterApi,
+    private val applications: ApplicationRepository,
     private val scope: CoroutineScope,
     private val isOnline: () -> Boolean,
     private val schedule: () -> Unit,
@@ -82,8 +84,13 @@ class Outbox(
     private suspend fun send(key: String) {
         locks.computeIfAbsent(key) { Mutex() }.withLock {
             val outgoing = dao.find(key)?.takeIf { it.status.isAutomatic } ?: return
+            val result =
+                applications.pushDeletions()?.let { ApiResult.Failed(it) }
+                    ?: api.createVacancy(outgoing.text, UUID.fromString(key))
+            // First there and then here: the vacancy is never missing in the list.
+            if (result is ApiResult.Ok) applications.accepted(result.value.id)
             dao.update(
-                when (val result = api.createVacancy(outgoing.text, UUID.fromString(key))) {
+                when (result) {
                     is ApiResult.Ok ->
                         outgoing.copy(
                             text = "",

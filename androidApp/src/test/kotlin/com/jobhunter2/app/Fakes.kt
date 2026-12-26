@@ -3,12 +3,26 @@ package com.jobhunter2.app
 import com.jobhunter2.analysis.ContractType
 import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.analysis.LanguageSkill
+import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.analysis.WorkMode
+import com.jobhunter2.api.Application
+import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.ApplicationSummary
+import com.jobhunter2.api.Applications
+import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.connection.TokenStore
 import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingDao
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.storage.ApplicationDao
+import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.ListRefresh
+import com.jobhunter2.app.storage.OpenApplication
+import com.jobhunter2.app.storage.PendingChange
+import com.jobhunter2.app.storage.SavedAnalysis
+import com.jobhunter2.app.storage.SavedApplication
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -20,9 +34,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
@@ -30,6 +46,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 const val TOKEN = "0123456789abcdef0123456789ab7f3a"
 
@@ -103,6 +124,112 @@ class FakeOutgoingDao : OutgoingDao {
 
     override fun watchUnsent() = rows.map { unsent().reversed() }
 }
+
+fun time(text: String) = Instant.parse(text)
+
+/** A row of the list as the server sends it. */
+fun row(
+    id: String,
+    status: ApplicationStatus = ApplicationStatus.DECIDING,
+    createdAt: String = "2026-12-20T10:00:00Z",
+    changedAt: String = createdAt,
+    step: String? = null,
+    vacancy: VacancyStatus = VacancyStatus.DONE,
+) = ApplicationSummary(
+    id = id,
+    application = Application(status, time(changedAt), step?.let(LocalDate::parse)),
+    vacancy =
+        VacancySummary(
+            status = vacancy,
+            verdict = Verdict.FIT.takeIf { vacancy == VacancyStatus.DONE },
+            createdAt = time(createdAt),
+        ),
+)
+
+/** The answer of `GET /applications`. */
+fun list(vararg rows: ApplicationSummary) = Json.encodeToString(Applications(rows.toList()))
+
+/** The tables without a database. The logic of [ApplicationDao] is the real one, only the queries are not. */
+class FakeApplicationDao : ApplicationDao {
+    val rows = MutableStateFlow(emptyMap<String, SavedApplication>())
+    val analyses = MutableStateFlow(emptyMap<String, SavedAnalysis>())
+    val changes = MutableStateFlow(emptyList<PendingChange>())
+    val refresh = MutableStateFlow<ListRefresh?>(null)
+    private var lastNumber = 0L
+
+    override fun watchAll() = rows.map { it.values.toList() }
+
+    override fun watchRefresh() = refresh.map { it?.time }
+
+    override fun watch(id: String) =
+        combine(rows, analyses) { rows, analyses ->
+            rows[id]?.let { OpenApplication(it.summary, analyses[id]?.vacancy, analyses[id]?.isOutdated) }
+        }.distinctUntilChanged()
+
+    override suspend fun changes() = changes.value
+
+    override suspend fun find(id: String) = rows.value[id]
+
+    override suspend fun insertApplications(rows: List<SavedApplication>) {
+        this.rows.value += rows.associateBy { it.id }
+    }
+
+    override suspend fun insertAnalysis(row: SavedAnalysis) {
+        analyses.value += row.id to row
+    }
+
+    override suspend fun insertChange(change: PendingChange) {
+        changes.value += change.copy(number = ++lastNumber)
+    }
+
+    override suspend fun insertRefresh(refresh: ListRefresh) {
+        this.refresh.value = refresh
+    }
+
+    override suspend fun deleteApplications() {
+        rows.value = emptyMap()
+    }
+
+    override suspend fun deleteApplication(id: String) {
+        rows.value -= id
+    }
+
+    override suspend fun deleteAnalysis(id: String) {
+        analyses.value -= id
+    }
+
+    override suspend fun deleteLostAnalyses() {
+        analyses.value = analyses.value.filterKeys { it in rows.value }
+    }
+
+    override suspend fun deleteChanges(id: String) {
+        changes.value = changes.value.filter { it.applicationId != id }
+    }
+
+    override suspend fun deleteChange(number: Long) {
+        changes.value = changes.value.filter { it.number != number }
+    }
+
+    override suspend fun outdateApplications() {
+        rows.value = rows.value.mapValues { it.value.copy(isOutdated = true) }
+    }
+
+    override suspend fun outdateAnalyses() {
+        analyses.value = analyses.value.mapValues { it.value.copy(isOutdated = true) }
+    }
+}
+
+/** The work of the app that lives longer than a screen. It ends with the test. */
+fun TestScope.appScope(dispatcher: CoroutineContext) = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
+
+fun TestScope.repository(
+    server: FakeServer,
+    dispatcher: CoroutineContext,
+    dao: ApplicationDao = FakeApplicationDao(),
+    tokens: TokenStore = FakeTokenStore(),
+    clock: Clock = Clock.System,
+    schedule: () -> Unit = {},
+) = ApplicationRepository(dao, server.api(tokens), appScope(dispatcher), schedule, clock)
 
 /** ViewModels start their work on the main thread, here it is the test one with virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -28,8 +28,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,23 +51,20 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.analysis.Field
 import com.jobhunter2.analysis.VACANCY_TEXT_LENGTH
-import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.PageProblem
-import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.applications.title
+import com.jobhunter2.app.applications.today
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.Card
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.DeleteDialog
 import com.jobhunter2.app.ui.FailureMessage
@@ -75,14 +74,15 @@ import com.jobhunter2.app.ui.Message
 import com.jobhunter2.app.ui.PrimaryButton
 import com.jobhunter2.app.ui.Revealed
 import com.jobhunter2.app.ui.SecondaryButton
+import com.jobhunter2.app.ui.StatusText
 import com.jobhunter2.app.ui.VacancyTextSaver
 import com.jobhunter2.app.ui.WebLink
-import com.jobhunter2.app.ui.dateText
-import com.jobhunter2.app.ui.language
 import com.jobhunter2.app.ui.webLink
 import com.jobhunter2.app.ui.withLanguage
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import java.util.Locale
+import kotlin.time.Clock
 
 /** What the screen shows. The other parts need the same vacancy, so they are not screens of their own. */
 private enum class Part(
@@ -95,6 +95,8 @@ private enum class Part(
 
     /** A field for another text of the same vacancy. */
     ANOTHER_TEXT(R.string.text_another),
+
+    NOTE(R.string.note_title),
 }
 
 internal class AnalysisActions(
@@ -103,6 +105,7 @@ internal class AnalysisActions(
     val onCriteria: () -> Unit,
     val onRead: () -> Unit,
     val onAnotherText: () -> Unit,
+    val onNote: () -> Unit,
     val onOpen: (WebLink) -> Unit,
     val onCopy: (List<Field>) -> Unit,
 )
@@ -125,6 +128,7 @@ internal fun AnalysisContent(
     onBack: () -> Unit,
     onConnect: () -> Unit,
     onCriteria: () -> Unit,
+    today: LocalDate = Clock.System.today(),
 ) {
     var part by rememberSaveable { mutableStateOf(Part.RESULT) }
     val field = rememberSaveable(saver = VacancyTextSaver) { TextFieldState() }
@@ -132,7 +136,8 @@ internal fun AnalysisContent(
     LaunchedEffect(vacancy) {
         // The server has the new text. A quick analysis can be over before the app sees that it runs.
         if (vacancy != null && (vacancy.status == VacancyStatus.PROCESSING || vacancy.text == field.text.toString())) {
-            part = Part.RESULT
+            // A note is not about the text, and it must not be lost.
+            if (part != Part.NOTE) part = Part.RESULT
             field.clearText()
         }
     }
@@ -147,23 +152,35 @@ internal fun AnalysisContent(
             onCriteria = onCriteria,
             onRead = { part = Part.TEXT },
             onAnotherText = { part = Part.ANOTHER_TEXT },
+            onNote = { part = Part.NOTE },
             onOpen = rememberPageOpener(snackbar),
             onCopy = rememberQuestionCopier(snackbar),
         )
+    val application = state.application
+    UndoOffer(state.decision, snackbar, onIntent)
     Scaffold(
         topBar = {
             BackBar(
                 title = stringResource(part.title),
                 onBack = { if (part == Part.RESULT) onBack() else part = Part.RESULT },
-                actions = { if (part == Part.RESULT && vacancy != null) Menu(vacancy, state.isBusy, actions) },
+                actions = { if (part == Part.RESULT && (vacancy != null || application != null)) Menu(state, actions) },
             )
+        },
+        bottomBar = {
+            val canDecide = vacancy?.status == VacancyStatus.DONE && application?.status == ApplicationStatus.DECIDING
+            if (part == Part.RESULT && canDecide) DecisionBar(onIntent)
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         when {
             part == Part.TEXT && vacancy?.text != null -> ReadText(vacancy.text.orEmpty(), padding)
             part == Part.ANOTHER_TEXT -> Scrolled(padding, rememberScrollState()) { TextForm(field, state, actions) }
-            else -> Result(state, field, actions, padding, scroll)
+            part == Part.NOTE ->
+                NoteForm(application?.note.orEmpty(), padding) {
+                    onIntent(AnalysisIntent.ChangeNote(it))
+                    part = Part.RESULT
+                }
+            else -> Result(state, field, actions, today, padding, scroll)
         }
     }
 }
@@ -173,19 +190,33 @@ private fun Result(
     state: AnalysisState,
     field: TextFieldState,
     actions: AnalysisActions,
+    today: LocalDate,
     padding: PaddingValues,
     scroll: ScrollState,
 ) {
     val vacancy = state.vacancy
-    val link = remember(vacancy?.sourceUrl) { webLink(vacancy?.sourceUrl) }
+    val row = state.summary?.vacancy
+    val url = vacancy?.sourceUrl ?: row?.sourceUrl
+    val link = remember(url) { webLink(url) }
+    // Without a network an analysis that was never opened is not an error (FR-25).
+    val isWaiting = vacancy == null && state.isOffline && state.failure == ApiFailure.ServerSilent
     val words = LocalResources.current.let { remember(it) { FactWords(it) } }
     Scrolled(padding, scroll) {
         // The form of an unavailable page has its own place for it, next to the button.
-        if (state.failure != null && vacancy?.status != VacancyStatus.PAGE_UNAVAILABLE) Failure(state.failure, actions)
-        vacancy?.application?.let { ApplicationCard(it) }
+        if (state.failure != null && !isWaiting && vacancy?.status != VacancyStatus.PAGE_UNAVAILABLE) {
+            Failure(state.failure, actions)
+        }
+        when {
+            vacancy?.status == VacancyStatus.DONE ->
+                Heading(vacancy.title, vacancy.company, vacancy.analyzedAt, link)
+            vacancy == null && row != null -> Heading(row.title, row.company, row.analyzedAt, link)
+        }
+        state.application?.let { ApplicationCard(it, today, actions) }
         when (vacancy?.status) {
             null ->
-                if (state.failure == null) {
+                if (isWaiting) {
+                    StatusText(stringResource(R.string.analysis_waits))
+                } else if (state.failure == null) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 } else if (state.failure == ApiFailure.AppOutdated) {
                     Delete(state.isBusy, actions)
@@ -201,7 +232,7 @@ private fun Result(
 }
 
 @Composable
-private fun Scrolled(padding: PaddingValues, scroll: ScrollState, content: @Composable () -> Unit) =
+internal fun Scrolled(padding: PaddingValues, scroll: ScrollState, content: @Composable () -> Unit) =
     Column(
         modifier =
             Modifier
@@ -298,7 +329,7 @@ private fun PageUnavailable(
 }
 
 /** The words of spec 003, FR-5. Null is a reason that this version of the app does not know. */
-private val PageProblem?.title: Int
+internal val PageProblem?.title: Int
     get() =
         when (this) {
             PageProblem.BLOCKED -> R.string.page_blocked
@@ -347,21 +378,42 @@ private fun Failure(failure: ApiFailure?, actions: AnalysisActions, button: @Com
 private fun Delete(isBusy: Boolean, actions: AnalysisActions) =
     DeleteButton(R.string.delete_saved_text, enabled = !isBusy, onDelete = { actions.onIntent(AnalysisIntent.Delete) })
 
+/** After a quick decision (FR-12). */
 @Composable
-private fun Menu(vacancy: Vacancy, isBusy: Boolean, actions: AnalysisActions) {
+private fun UndoOffer(decision: Decision?, snackbar: SnackbarHostState, onIntent: (AnalysisIntent) -> Unit) {
+    val message = decision?.let { stringResource(it.status.title) }.orEmpty()
+    val action = stringResource(R.string.undo)
+    LaunchedEffect(decision) {
+        if (decision == null) return@LaunchedEffect
+        val answer = snackbar.showSnackbar(message, action, duration = SnackbarDuration.Long)
+        onIntent(if (answer == SnackbarResult.ActionPerformed) AnalysisIntent.Undo else AnalysisIntent.KeepDecision)
+    }
+}
+
+@Composable
+private fun Menu(state: AnalysisState, actions: AnalysisActions) {
     var isOpen by remember { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { isOpen = true }, enabled = !isBusy) {
+    IconButton(onClick = { isOpen = true }, enabled = !state.isBusy) {
         Icon(painterResource(R.drawable.ic_more), contentDescription = stringResource(R.string.more))
     }
     DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
         // The other results have a button for it.
-        if (vacancy.status == VacancyStatus.DONE) {
+        if (state.vacancy?.status == VacancyStatus.DONE) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.text_another)) },
                 onClick = {
                     isOpen = false
                     actions.onAnotherText()
+                },
+            )
+        }
+        if (state.application?.hasCard == false) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.note_add)) },
+                onClick = {
+                    isOpen = false
+                    actions.onNote()
                 },
             )
         }
@@ -382,26 +434,6 @@ private fun Menu(vacancy: Vacancy, isBusy: Boolean, actions: AnalysisActions) {
             },
             onCancel = { isDeleting = false },
         )
-    }
-}
-
-/** What the user has already decided about this vacancy (spec 003, FR-10). */
-@Composable
-private fun ApplicationCard(application: Application) {
-    val title =
-        when (application.status) {
-            ApplicationStatus.DECIDING -> return
-            ApplicationStatus.APPLIED -> R.string.status_applied
-            ApplicationStatus.INTERVIEW -> R.string.status_interview
-            ApplicationStatus.OFFER -> R.string.status_offer
-            ApplicationStatus.REJECTED -> R.string.status_rejected
-            ApplicationStatus.SKIPPED -> R.string.status_skipped
-        }
-    Card(Modifier.semantics(mergeDescendants = true) {}) {
-        Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Hint(dateText(application.statusChangedAt, LocalResources.current.language))
-        }
     }
 }
 

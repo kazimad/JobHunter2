@@ -1,0 +1,175 @@
+package com.jobhunter2.app.storage
+
+import androidx.room3.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.api.Application
+import com.jobhunter2.api.ApplicationPatch
+import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.ApplicationSummary
+import com.jobhunter2.api.Change
+import com.jobhunter2.api.Vacancy
+import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.api.VacancySummary
+import com.jobhunter2.app.applications.sections
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import org.junit.After
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.measureTime
+
+/** The queries on the real database of the phone. The rules are tested without it. */
+class ApplicationDaoTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val database = Room.inMemoryDatabaseBuilder<AppDatabase>(context).build()
+    private val dao = database.applications()
+    private val now = Instant.parse("2026-12-25T10:00:00Z")
+    private val vacancy = Vacancy("a", VacancyStatus.DONE, title = "Żółw \uD83D\uDEB2", verdict = Verdict.STOP)
+
+    @After
+    fun close() {
+        database.close()
+        context.deleteDatabase(FILE)
+    }
+
+    @Test
+    fun everythingComesBack() =
+        runBlocking {
+            assertNull(dao.watchRefresh().first())
+            dao.replaceAll(listOf(row("a"), row("b")), now)
+            assertEquals(now.toEpochMilliseconds(), dao.watchRefresh().first())
+            assertEquals(
+                setOf(row("a"), row("b")),
+                dao
+                    .watchAll()
+                    .first()
+                    .map { it.summary }
+                    .toSet(),
+            )
+            assertEquals(OpenApplication(row("a"), null, null), dao.watch("a").first())
+            dao.save(vacancy, now)
+            assertEquals(vacancy to false, dao.watch("a").first()?.let { it.vacancy to it.isOutdated })
+            dao.outdateAll()
+            assertEquals(true, dao.watch("a").first()?.isOutdated)
+            dao.replaceAll(listOf(row("b")), now)
+            assertNull(dao.watch("a").first())
+            // The analysis has left with its row.
+            dao.replaceAll(listOf(row("a")), now)
+            assertNull(dao.watch("a").first()?.vacancy)
+        }
+
+    @Test
+    fun changesKeepTheirOrderAndTheDifferenceBetweenNullAndNothing() =
+        runBlocking {
+            dao.replaceAll(listOf(row("a"), row("b")), now)
+            val patches =
+                listOf(
+                    ApplicationPatch(ApplicationStatus.APPLIED, Change.To(LocalDate(2027, 1, 1)), changedAt = now),
+                    ApplicationPatch(note = Change.To("Ask about the team")),
+                    ApplicationPatch(nextStepOn = Change.To(null)),
+                )
+            patches.forEach { dao.change("a", it) }
+            assertEquals(patches, dao.changes().map { it.patch })
+            val changed = Application(ApplicationStatus.APPLIED, now, note = "Ask about the team")
+            assertEquals(changed, dao.find("a")?.summary?.application)
+
+            dao.finish(dao.changes().first(), Application(ApplicationStatus.APPLIED, now, LocalDate(2027, 1, 1)))
+            assertEquals(changed, dao.find("a")?.summary?.application)
+
+            dao.deleteLater("a")
+            dao.replaceAll(listOf(row("a"), row("b")), now)
+            assertEquals(listOf("b"), dao.watchAll().first().map { it.id })
+            assertEquals(listOf("a" to null), dao.changes().map { it.applicationId to it.patch })
+            dao.forget("a")
+            assertEquals(emptyList(), dao.changes())
+        }
+
+    /** The list must not blink when the server sends it again. */
+    @Test
+    fun aNewListNeverLooksEmpty() =
+        runBlocking {
+            dao.replaceAll(listOf(row("0")), now)
+            val sizes = mutableListOf<Int>()
+            val watcher =
+                launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) {
+                    dao
+                        .watchAll()
+                        .onEach { sizes += it.size }
+                        .takeWhile { rows -> rows.none { it.id == "20" } }
+                        .collect {}
+                }
+            for (i in 1..20) dao.replaceAll(List(100) { row("${it + i}") }, now)
+            dao.replaceAll(listOf(row("20")), now)
+            watcher.join()
+            assertTrue(sizes.none { it == 0 }, "$sizes")
+        }
+
+    /** AC-46: from a closed database to the sections. */
+    @Test
+    fun fiveHundredApplicationsOpenWithinASecond() =
+        runBlocking {
+            val statuses = ApplicationStatus.entries
+            val rows = List(500) { row("id$it", statuses[it % statuses.size]) }
+            open().apply {
+                applications().replaceAll(rows, now)
+                close()
+            }
+            val time =
+                measureTime {
+                    val database = open()
+                    val saved = database.applications().watchAll().first()
+                    assertEquals(500, sections(saved, emptyList(), LocalDate(2026, 12, 25)).sumOf { it.rows.size })
+                    database.close()
+                }
+            assertTrue(time < 1.seconds, "$time")
+        }
+
+    /** AC-58: the first version of the database had only the vacancies that are not sent. */
+    @Test
+    fun anUpdateOfTheAppKeepsTheUnsentVacancies() =
+        runBlocking {
+            context.openOrCreateDatabase(FILE, 0, null).use {
+                it.execSQL(
+                    "CREATE TABLE `outgoing` (`key` TEXT NOT NULL, `text` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `status` TEXT NOT NULL, `request_id` TEXT, " +
+                        "`vacancy_id` TEXT, PRIMARY KEY(`key`))",
+                )
+                it.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+                it.execSQL("INSERT INTO room_master_table VALUES(42, '7ffceb89020c90c6653bf0597f06ed4b')")
+                it.execSQL("INSERT INTO outgoing VALUES('k', 'text', 5, 'NO_NETWORK', NULL, NULL)")
+                it.version = 1
+            }
+            val database = open()
+            assertEquals(listOf("k" to "text"), database.outgoing().unsent().map { it.key to it.text })
+            database.applications().replaceAll(listOf(row("a")), now)
+            assertEquals(
+                1,
+                database
+                    .applications()
+                    .watchAll()
+                    .first()
+                    .size,
+            )
+            database.close()
+        }
+
+    private fun open() = Room.databaseBuilder<AppDatabase>(context, FILE).build()
+
+    private fun row(id: String, status: ApplicationStatus = ApplicationStatus.DECIDING) =
+        ApplicationSummary(id, Application(status, now), VacancySummary(VacancyStatus.DONE, createdAt = now))
+
+    private companion object {
+        const val FILE = "dao-test.db"
+    }
+}

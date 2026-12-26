@@ -80,6 +80,10 @@ data class ApplicationSummary(
 data class VacancySummary(
     val status: VacancyStatus,
     val verdict: Verdict? = null,
+    /** How many criteria the vacancy breaks. */
+    @SerialName("stop_count") val stopCount: Int = 0,
+    /** Only for [VacancyStatus.PAGE_UNAVAILABLE]. */
+    val reason: PageProblem? = null,
     val title: String? = null,
     val company: String? = null,
     @SerialName("source_url") val sourceUrl: String? = null,

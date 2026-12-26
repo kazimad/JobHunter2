@@ -1,27 +1,39 @@
 package com.jobhunter2.app.analysis
 
 import androidx.lifecycle.viewModelScope
+import com.jobhunter2.api.Application
+import com.jobhunter2.api.ApplicationPatch
+import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.ApplicationSummary
+import com.jobhunter2.api.Change
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
+import com.jobhunter2.app.applications.moveTo
+import com.jobhunter2.app.applications.today
 import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
+import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.OpenApplication
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import java.util.UUID
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 data class AnalysisState(
-    /** The last answer. It stays on the screen when the next request fails. */
+    /** The last analysis, also from the last visit. It stays on the screen when the next request fails. */
     val vacancy: Vacancy? = null,
     val failure: ApiFailure? = null,
+    /** The last request failed, and the phone has no network. */
+    val isOffline: Boolean = false,
     /** The analysis takes more than two minutes. */
     val isLate: Boolean = false,
     /** The server is asked to do what the user wants. */
@@ -29,6 +41,18 @@ data class AnalysisState(
     /** The criteria are new, and the server has not sent the new verdict yet (spec 004, FR-10). */
     val isOutdated: Boolean = false,
     val isDeleted: Boolean = false,
+    /** The row of the list. It is there without a network too, and it has the changes that are not sent yet. */
+    val summary: ApplicationSummary? = null,
+    /** While it is here, the user can take the quick decision back (FR-12). */
+    val decision: Decision? = null,
+) {
+    val application: Application? get() = summary?.application
+}
+
+/** One of the two big buttons made [status] out of [old]. */
+data class Decision(
+    val old: Application,
+    val status: ApplicationStatus,
 )
 
 sealed interface AnalysisIntent {
@@ -45,29 +69,66 @@ sealed interface AnalysisIntent {
     data object Repeat : AnalysisIntent
 
     data object Delete : AnalysisIntent
+
+    /** One of the two big buttons. */
+    data class Decide(
+        val status: ApplicationStatus,
+    ) : AnalysisIntent
+
+    data object Undo : AnalysisIntent
+
+    /** The offer to take the decision back is over. */
+    data object KeepDecision : AnalysisIntent
+
+    data class ChangeStatus(
+        val status: ApplicationStatus,
+    ) : AnalysisIntent
+
+    /** Null removes the date. */
+    data class ChangeStep(
+        val date: LocalDate?,
+    ) : AnalysisIntent
+
+    data class ChangeNote(
+        val text: String,
+    ) : AnalysisIntent
 }
 
-/** Shows what the server decided. Asks it while the analysis runs and the screen is visible (spec 003, FR-7). */
+/**
+ * Shows what the server decided and what the user decided. Everything comes from the database of the phone. The server is asked while
+ * the analysis runs and the screen is visible (spec 003, FR-7).
+ */
 class AnalysisViewModel(
     private val id: String,
     private val api: JobHunterApi,
-    /** Another number means that the user saved the criteria. */
-    private val criteriaVersion: StateFlow<Int> = MutableStateFlow(0),
+    private val applications: ApplicationRepository,
+    private val isOnline: () -> Boolean,
     private val time: TimeSource = TimeSource.Monotonic,
+    private val clock: Clock = Clock.System,
 ) : MviViewModel<AnalysisState, AnalysisIntent>(AnalysisState()) {
     private var started = time.markNow()
     private var isShown = false
     private var polling: Job? = null
 
-    /** The criteria that the verdict on the screen is about. */
-    private var shownVersion = criteriaVersion.value
+    init {
+        viewModelScope.launch {
+            applications.watch(id).collect { saved ->
+                setState {
+                    copy(
+                        summary = saved?.summary,
+                        vacancy = saved?.vacancy,
+                        isOutdated = saved?.hasOldVerdict == true,
+                    )
+                }
+            }
+        }
+    }
 
     override fun onIntent(intent: AnalysisIntent) {
         when (intent) {
             AnalysisIntent.Shown -> {
                 isShown = true
-                val isOutdated = shownVersion != criteriaVersion.value
-                setState { copy(failure = null, isOutdated = isOutdated && vacancy?.status == VacancyStatus.DONE) }
+                setState { copy(failure = null) }
                 poll()
             }
             AnalysisIntent.Hidden -> {
@@ -76,17 +137,39 @@ class AnalysisViewModel(
             }
             is AnalysisIntent.Replace -> act { replaceText(intent.text) }
             AnalysisIntent.Repeat -> act { repeat() }
-            AnalysisIntent.Delete ->
-                act {
-                    api.deleteVacancy(id).also {
-                        if (it ==
-                            null
-                        ) {
-                            setState { copy(isDeleted = true) }
-                        }
-                    }
-                }
+            AnalysisIntent.Delete -> {
+                if (state.value.isBusy) return
+                polling?.cancel()
+                applications.delete(id)
+                setState { copy(isDeleted = true) }
+            }
+            is AnalysisIntent.Decide -> {
+                val old = state.value.application ?: return
+                changeStatus(intent.status)
+                setState { copy(decision = Decision(old, intent.status)) }
+            }
+            AnalysisIntent.Undo -> {
+                val old =
+                    state.value.decision
+                        ?.old ?: return
+                change(ApplicationPatch(status = old.status, nextStepOn = Change.To(old.nextStepOn)))
+            }
+            AnalysisIntent.KeepDecision -> setState { copy(decision = null) }
+            is AnalysisIntent.ChangeStatus -> changeStatus(intent.status)
+            is AnalysisIntent.ChangeStep -> change(ApplicationPatch(nextStepOn = Change.To(intent.date)))
+            is AnalysisIntent.ChangeNote ->
+                change(ApplicationPatch(note = Change.To(intent.text.trim().ifEmpty { null })))
         }
+    }
+
+    private fun changeStatus(status: ApplicationStatus) {
+        val old = state.value.application ?: return
+        if (status != old.status) change(old.moveTo(status, clock.today()))
+    }
+
+    private fun change(patch: ApplicationPatch) {
+        applications.change(id, patch.copy(changedAt = clock.now()))
+        setState { copy(decision = null) }
     }
 
     /** One action at a time. */
@@ -96,9 +179,7 @@ class AnalysisViewModel(
         setState { copy(isBusy = true, failure = null) }
         viewModelScope.launch {
             val failure = action()
-            setState {
-                copy(vacancy = vacancy.takeIf { failure != ApiFailure.NotFound }, failure = failure, isBusy = false)
-            }
+            setState { copy(failure = failure, isBusy = false) }
             // Without an answer nobody knows if the server has done it.
             if (failure == null || failure == ApiFailure.ServerSilent) poll()
         }
@@ -107,7 +188,7 @@ class AnalysisViewModel(
     private suspend fun replaceText(text: String): ApiFailure? {
         // The server would refuse it without reading, and the answer could be lost (spec 002, FR-1).
         if (text.length > OUTGOING_TEXT_LENGTH) return ApiFailure.TextTooLong
-        return startedAgain(text, api.replaceText(id, text))
+        return startedAgain(api.replaceText(id, text))
     }
 
     private suspend fun repeat(): ApiFailure? {
@@ -117,28 +198,20 @@ class AnalysisViewModel(
         return when {
             vacancy.status == VacancyStatus.FAILED && text != null -> replaceText(text)
             // The server finds the same vacancy by its link and loads the page again (spec 002, FR-17).
-            link != null -> startedAgain(text = null, api.createVacancy(link, UUID.randomUUID()))
+            link != null -> startedAgain(api.createVacancy(link, UUID.randomUUID()))
             else -> null
         }
     }
 
     /** The old result is out of date from now on. */
-    private fun startedAgain(text: String?, result: ApiResult<*>): ApiFailure? {
-        if (result is ApiResult.Failed) return result.failure
-        started = time.markNow()
-        setState {
-            copy(
-                vacancy =
-                    Vacancy(
-                        id = id,
-                        status = VacancyStatus.PROCESSING,
-                        text = text,
-                        sourceUrl = vacancy?.sourceUrl,
-                        application = vacancy?.application,
-                    ),
-                isLate = false,
-            )
+    private suspend fun startedAgain(result: ApiResult<*>): ApiFailure? {
+        if (result is ApiResult.Failed) {
+            if (result.failure == ApiFailure.NotFound) applications.gone(id)
+            return result.failure
         }
+        started = time.markNow()
+        applications.startedAgain(id)
+        setState { copy(isLate = false) }
         return null
     }
 
@@ -148,10 +221,10 @@ class AnalysisViewModel(
         polling =
             viewModelScope.launch {
                 do {
-                    val version = criteriaVersion.value
-                    val result = api.vacancy(id)
-                    if (result is ApiResult.Ok) shownVersion = version
-                    setState { after(result) }
+                    // Not from the state: the database can be slower than an answer.
+                    val saved = applications.watch(id).first()
+                    val result = applications.load(id)
+                    setState { after(result, saved) }
                     val isChanging =
                         when (result) {
                             is ApiResult.Ok -> result.value.status == VacancyStatus.PROCESSING
@@ -165,26 +238,28 @@ class AnalysisViewModel(
             }
     }
 
-    private fun AnalysisState.after(result: ApiResult<Vacancy>): AnalysisState =
-        when (result) {
+    /** The [result] itself is in the database already. [saved] was there before the request. */
+    private fun AnalysisState.after(result: ApiResult<Vacancy>, saved: OpenApplication?): AnalysisState {
+        val old = saved?.vacancy?.takeIf { it.status != VacancyStatus.PROCESSING }
+        return when (result) {
             is ApiResult.Ok ->
                 copy(
-                    vacancy = result.value,
                     // The same answer after a failed action: the server did not do it, and the user has to know.
-                    failure = failure.takeIf { it == ApiFailure.ServerSilent && isFinished && result.value == vacancy },
+                    failure = failure.takeIf { it == ApiFailure.ServerSilent && result.value == old },
+                    isOffline = false,
                     isLate = isLate(),
-                    isOutdated = false,
                 )
             is ApiResult.Failed ->
                 when (result.failure) {
-                    // The result does not get old without a network.
-                    ApiFailure.ServerSilent if isFinished && !isOutdated -> this
-                    ApiFailure.NotFound -> copy(vacancy = null, failure = result.failure)
-                    else -> copy(failure = result.failure, isLate = isLate())
+                    // The result does not get old without a network, only with new criteria.
+                    ApiFailure.ServerSilent if old != null && !saved.hasOldVerdict -> this
+                    else -> copy(failure = result.failure, isOffline = !isOnline(), isLate = isLate())
                 }
         }
+    }
 
-    private val AnalysisState.isFinished get() = vacancy != null && vacancy.status != VacancyStatus.PROCESSING
+    /** The other results do not depend on the criteria. */
+    private val OpenApplication.hasOldVerdict get() = isOutdated == true && vacancy?.status == VacancyStatus.DONE
 
     private fun isLate() = started.elapsedNow() >= 2.minutes
 }

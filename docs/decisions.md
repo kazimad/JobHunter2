@@ -464,3 +464,28 @@
   - Without a network the profile shows an error instead of the criteria.
   - A long text of a CV that is not saved is lost when Android stops the app.
   - The list of T29 has to use the same number. The answer to a save gets its button «Список» there too: today the list has no verdicts.
+
+## ADR-026: The phone keeps a copy of the list and a queue of changes
+- **Status:** accepted 2026-12-26 (T29)
+- **Context:** the list, the opened analyses, a status, a date, a note and a deletion must work without a network (spec 003, FR-25…FR-27).
+  The server stays the owner of the data (ADR-008). An answer to an old request can come after a new tap. The number of ADR-024 that hides old
+  verdicts lives in the memory of the process, and a saved verdict lives longer.
+- **Decision:**
+  - The second version of the Room database has the list, the opened analyses, the changes that the server does not have, and the time of the
+    last refresh. The first three are JSON of the API: a new field of the server needs no migration. Room makes the migration from version 1.
+  - Screens read only the database. An answer of the server goes there, never straight to a screen.
+  - A tap changes the row and adds a change to the queue in one transaction. The queue goes to the server in the order of the taps, with the time
+    of each tap. Every answer of the server is saved together with the changes that still wait, so an old status never comes back.
+  - A counter grows when the server accepts a change. An answer that was asked for before that is thrown away and asked for again.
+  - A refused change leaves the queue, the next ones go on, and the list is loaded again. A silent server or a wrong token stops the queue.
+  - A deletion goes before new vacancies. The other order would find the old record by its link and then delete it.
+  - The mark "this verdict is about old criteria" is a column. It replaces the number of ADR-024 and survives a restart of the app.
+  - The app chooses the date 7 days after an application and sends it. The sections and their order are also on the phone. Verdicts, the number of
+    dealbreakers and the reason of a closed page come from the server: `stop_count` and `reason` in the list are new.
+- **Rejected:** columns for every field (a migration for every change of the API, and nothing here searches in SQL); only the last state instead of
+  a queue (the server would lose the events for the metric of FR-30); a request at every tap with an error (the user would have to repeat it).
+- **Consequences:**
+  - The server must be deployed before the app. An old server sends no `stop_count`, and the list would say "0 dealbreakers".
+  - Two phones with one token: the last change wins, nobody sees a conflict.
+  - The texts of the opened vacancies are on the phone, inside the storage of the app. They are not in the backup of Android (FR-28).
+  - The comparison with the CV (spec 006, FR-35) must come without quotes from the CV, because the analysis is saved as it is.

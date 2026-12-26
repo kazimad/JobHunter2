@@ -1,11 +1,20 @@
 package com.jobhunter2.app.analysis
 
 import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.applications.today
 import com.jobhunter2.app.json
+import com.jobhunter2.app.list
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
+import com.jobhunter2.app.repository
+import com.jobhunter2.app.row
+import com.jobhunter2.app.storage.ApplicationDao
+import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.time
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -13,17 +22,23 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.testTimeSource
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -38,6 +53,13 @@ class AnalysisViewModelTest {
         """{"id":"v1","status":"page_unavailable","reason":"site_error","source_url":"https://jobs.example/1"}"""
     private val failed = """{"id":"v1","status":"failed","text":"Android developer"}"""
     private val accepted = """{"id":"v1"}"""
+    private val applied =
+        """{"id":"v1","status":"done","verdict":"fit",""" +
+            """"application":{"status":"applied","status_changed_at":"2026-12-25T10:00:00Z"}}"""
+    private val now =
+        object : Clock {
+            override fun now() = time("2026-12-25T10:00:00Z")
+        }
 
     @Test
     fun `asks every 2 seconds and after a minute every 10`() =
@@ -102,12 +124,12 @@ class AnalysisViewModelTest {
     fun `after new criteria the old verdict is out of date until the server answers`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(done) }
-            val criteria = MutableStateFlow(0)
-            val viewModel = AnalysisViewModel("v1", server.api(), criteria, testTimeSource)
+            val applications = repository(server, dispatcher)
+            val viewModel = viewModel(server, applications)
             viewModel.onIntent(AnalysisIntent.Shown)
             viewModel.onIntent(AnalysisIntent.Hidden)
-            criteria.value++
             server.answer = { throw IOException("no network") }
+            applications.criteriaSaved()
             viewModel.onIntent(AnalysisIntent.Shown)
             pass(5.seconds)
             assertEquals(
@@ -348,18 +370,20 @@ class AnalysisViewModelTest {
         }
 
     @Test
-    fun `a vacancy that is not deleted stays`() =
+    fun `without a network a deleted vacancy is gone at once and the server learns it later`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(done) }
-            val viewModel = viewModel(server)
+            val applications = repository(server, dispatcher)
+            val viewModel = viewModel(server, applications)
             viewModel.onIntent(AnalysisIntent.Shown)
             server.answer = { throw IOException("no network") }
             viewModel.onIntent(AnalysisIntent.Delete)
-            viewModel.state.value.let {
-                assertFalse(it.isDeleted)
-                assertEquals(ApiFailure.ServerSilent to Verdict.FIT, it.failure to it.vacancy?.verdict)
-            }
-            viewModel.onIntent(AnalysisIntent.Hidden)
+            assertEquals(true to null, viewModel.state.value.let { it.isDeleted to it.vacancy })
+            server.answer = { respond("", HttpStatusCode.NoContent) }
+            applications.resume()
+            assertEquals(2, server.requests.count { it.method == HttpMethod.Delete })
+            assertNull(applications.push())
+            assertEquals(2, server.requests.count { it.method == HttpMethod.Delete })
         }
 
     @Test
@@ -374,6 +398,133 @@ class AnalysisViewModelTest {
             viewModel.onIntent(AnalysisIntent.Hidden)
             viewModel.onIntent(AnalysisIntent.Shown)
             assertEquals(ApiFailure.NotFound to null, viewModel.state.value.let { it.failure to it.vacancy })
+        }
+
+    /** AC-16, AC-17 and AC-18. */
+    @Test
+    fun `a decision is made at once and can be taken back`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { json(stop) }
+            val viewModel = viewModel(server)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            val step = LocalDate(2026, 12, 28)
+            viewModel.onIntent(AnalysisIntent.ChangeStep(step))
+            server.answer = { throw IOException("no network") }
+            val old = viewModel.state.value.application!!
+            viewModel.onIntent(AnalysisIntent.Decide(ApplicationStatus.SKIPPED))
+            viewModel.state.value.let {
+                assertEquals(ApplicationStatus.SKIPPED to null, it.application?.status to it.application?.nextStepOn)
+                assertEquals(Decision(old, ApplicationStatus.SKIPPED), it.decision)
+                // The user does not wait for the network, so it is not an error.
+                assertNull(it.failure)
+            }
+            viewModel.onIntent(AnalysisIntent.Undo)
+            viewModel.state.value.let {
+                assertEquals(ApplicationStatus.DECIDING to step, it.application?.status to it.application?.nextStepOn)
+                assertNull(it.decision)
+            }
+            viewModel.onIntent(AnalysisIntent.ChangeStep(null))
+            viewModel.onIntent(AnalysisIntent.Decide(ApplicationStatus.APPLIED))
+            assertEquals(
+                now.today() + DatePeriod(days = 7),
+                viewModel.state.value.application
+                    ?.nextStepOn,
+            )
+            viewModel.onIntent(AnalysisIntent.KeepDecision)
+            assertNull(viewModel.state.value.decision)
+            viewModel.onIntent(AnalysisIntent.Undo)
+            assertEquals(
+                ApplicationStatus.APPLIED,
+                viewModel.state.value.application
+                    ?.status,
+            )
+            viewModel.onIntent(AnalysisIntent.Hidden)
+        }
+
+    /** AC-59. */
+    @Test
+    fun `the same status changes nothing`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { json(applied) }
+            val dao = FakeApplicationDao()
+            val viewModel = viewModel(server, repository(server, dispatcher, dao))
+            viewModel.onIntent(AnalysisIntent.Shown)
+            server.answer = { throw IOException("no network") }
+            viewModel.onIntent(AnalysisIntent.ChangeStatus(ApplicationStatus.APPLIED))
+            assertEquals(emptyList(), dao.changes.value)
+            assertNull(
+                viewModel.state.value.application
+                    ?.nextStepOn,
+            )
+            viewModel.onIntent(AnalysisIntent.Hidden)
+        }
+
+    /** FR-15. */
+    @Test
+    fun `an empty note is no note`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { json(applied) }
+            val viewModel = viewModel(server)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            server.answer = { throw IOException("no network") }
+            for ((text, note) in listOf(" Ask about the team\n" to "Ask about the team", " \n" to null)) {
+                viewModel.onIntent(AnalysisIntent.ChangeNote(text))
+                assertEquals(
+                    note,
+                    viewModel.state.value.application
+                        ?.note,
+                )
+            }
+            viewModel.onIntent(AnalysisIntent.Hidden)
+        }
+
+    /** AC-33 and AC-50: the request can fail before the database of a slow phone answers. */
+    @Test
+    fun `without a network an analysis that was opened before is not an error`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { json(done) }
+            val fast = FakeApplicationDao()
+            val slow =
+                object : ApplicationDao by fast {
+                    override fun watch(id: String) = fast.watch(id).onStart { delay(1.seconds) }
+                }
+            val applications = repository(server, dispatcher, slow)
+            applications.load("v1")
+            server.answer = { throw IOException("no network") }
+            val viewModel = viewModel(server, applications, isOnline = false)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            pass(5.seconds)
+            assertEquals(null to Verdict.FIT, viewModel.state.value.let { it.failure to it.vacancy?.verdict })
+            assertEquals(2, server.requests.size)
+            viewModel.onIntent(AnalysisIntent.Hidden)
+        }
+
+    /** AC-57. */
+    @Test
+    fun `without a network an analysis that was never opened still has its application`() =
+        viewModelTest { dispatcher ->
+            val server = FakeServer(dispatcher) { json(list(row("v1"))) }
+            val applications = repository(server, dispatcher)
+            applications.refresh()
+            server.answer = { throw IOException("no network") }
+            val viewModel = viewModel(server, applications, isOnline = false)
+            viewModel.onIntent(AnalysisIntent.Shown)
+            viewModel.onIntent(AnalysisIntent.ChangeStatus(ApplicationStatus.INTERVIEW))
+            viewModel.onIntent(AnalysisIntent.ChangeNote("Ask about the team"))
+            viewModel.state.value.let {
+                assertEquals(null to true, it.vacancy to it.isOffline)
+                assertEquals(
+                    ApplicationStatus.INTERVIEW to "Ask about the team",
+                    it.application?.status to it.application?.note,
+                )
+            }
+            server.answer = { json(done) }
+            pass(3.seconds)
+            assertEquals(
+                false to VacancyStatus.DONE,
+                viewModel.state.value.let { it.isOffline to it.vacancy?.status },
+            )
+            viewModel.onIntent(AnalysisIntent.Hidden)
         }
 
     /** AC-39. */
@@ -392,7 +543,11 @@ class AnalysisViewModelTest {
             assertTrue(viewModel.state.value.isDeleted)
         }
 
-    private fun TestScope.viewModel(server: FakeServer) = AnalysisViewModel("v1", server.api(), time = testTimeSource)
+    private fun TestScope.viewModel(
+        server: FakeServer,
+        applications: ApplicationRepository = repository(server, UnconfinedTestDispatcher(testScheduler)),
+        isOnline: Boolean = true,
+    ) = AnalysisViewModel("v1", server.api(), applications, { isOnline }, testTimeSource, now)
 
     private fun TestScope.pass(time: Duration) {
         advanceTimeBy(time)

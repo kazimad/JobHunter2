@@ -8,6 +8,7 @@ import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Applications
 import com.jobhunter2.api.Change
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.pages.LoadedPage
@@ -79,6 +80,21 @@ class ApplicationApiTest : VacancyApiCase() {
             gate.complete(Unit)
             result(id)
             assertEquals(VacancyStatus.NOT_A_VACANCY to null, row(id).vacancy.let { it.status to it.verdict })
+        }
+    }
+
+    @Test
+    fun ac51_rowSaysWhatIsWrong() {
+        server({ stop }, { LoadedPage(null, PageProblem.BLOCKED, "jobs.example.com", 0, 80) }) {
+            val stopped = send(VACANCY)
+            result(stopped)
+            val facts = read(stopped).stopFactors!!
+            assertTrue(facts.isNotEmpty())
+            assertEquals(Verdict.STOP to facts.size, row(stopped).vacancy.let { it.verdict to it.stopCount })
+
+            val refused = send("https://jobs.example.com/offer/${UUID.randomUUID()}")
+            result(refused)
+            assertEquals(PageProblem.BLOCKED to 0, row(refused).vacancy.let { it.reason to it.stopCount })
         }
     }
 

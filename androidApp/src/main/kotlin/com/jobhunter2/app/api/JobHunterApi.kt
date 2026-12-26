@@ -1,6 +1,9 @@
 package com.jobhunter2.app.api
 
 import com.jobhunter2.api.ApiError
+import com.jobhunter2.api.Application
+import com.jobhunter2.api.ApplicationPatch
+import com.jobhunter2.api.Applications
 import com.jobhunter2.api.ErrorCode
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
@@ -95,6 +98,12 @@ class JobHunterApi(
     /** Starts a new analysis of the same vacancy (002, FR-15). The same text during its analysis changes nothing. */
     suspend fun replaceText(id: String, text: String): ApiResult<VacancyId> =
         call(HttpMethod.Put, "vacancies", id, "text") { setJson(json.encodeToString(VacancyText(text))) }
+
+    suspend fun applications(): ApiResult<Applications> = call(HttpMethod.Get, "applications")
+
+    /** The same [patch] can be sent twice (spec 003, AC-36). */
+    suspend fun changeApplication(id: String, patch: ApplicationPatch): ApiResult<Application> =
+        call(HttpMethod.Patch, "applications", id) { setJson(json.encodeToString(patch)) }
 
     /** Null means that the server does not have the vacancy any more. */
     suspend fun deleteVacancy(id: String): ApiFailure? {

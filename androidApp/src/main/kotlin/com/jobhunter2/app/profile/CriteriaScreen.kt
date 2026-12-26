@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -24,15 +23,14 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +63,7 @@ import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.label
 import com.jobhunter2.app.ui.BackBar
+import com.jobhunter2.app.ui.BottomBar
 import com.jobhunter2.app.ui.FailureMessage
 import com.jobhunter2.app.ui.Hint
 import com.jobhunter2.app.ui.LoadFailure
@@ -74,14 +73,20 @@ import com.jobhunter2.app.ui.isFontLarge
 import kotlinx.serialization.json.Json
 
 @Composable
-fun CriteriaScreen(viewModel: CriteriaViewModel, onBack: () -> Unit, onConnect: () -> Unit) {
+fun CriteriaScreen(
+    viewModel: CriteriaViewModel,
+    onBack: () -> Unit,
+    onConnect: () -> Unit,
+    /** Null when there is no list to return to. */
+    onList: (() -> Unit)?,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.onIntent(CriteriaIntent.Load)
         onStopOrDispose { }
     }
     LaunchedEffect(state.isDone) { if (state.isDone) onBack() }
-    CriteriaContent(state, viewModel::onIntent, onBack, onConnect)
+    CriteriaContent(state, viewModel::onIntent, onBack, onConnect, onList)
 }
 
 /** The longest one is the last: so they take fewer lines. */
@@ -97,6 +102,7 @@ internal fun CriteriaContent(
     onIntent: (CriteriaIntent) -> Unit,
     onBack: () -> Unit,
     onConnect: () -> Unit,
+    onList: (() -> Unit)?,
 ) {
     val title =
         stringResource(
@@ -125,7 +131,7 @@ internal fun CriteriaContent(
     Scaffold(
         topBar = { BackBar(title, onBack) },
         bottomBar = {
-            SaveBar(state, form, onConnect) {
+            SaveBar(state, form, onConnect, onList) {
                 form.toCriteria()?.let {
                     // Closes the keyboard: it would cover the answer.
                     focus.clearFocus()
@@ -393,28 +399,34 @@ private fun ParallelWork(isNeeded: Boolean, enabled: Boolean, onChange: (Boolean
     }
 
 @Composable
-private fun SaveBar(state: CriteriaState, form: CriteriaForm, onConnect: () -> Unit, onSave: () -> Unit) =
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        HorizontalDivider()
-        Column(
-            modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            state.failure?.let { FailureMessage(it, onConnect) }
-            state.changedVerdicts?.let { Saved(it) }
-            if (!form.isComplete) Hint(stringResource(R.string.criteria_incomplete))
-            PrimaryButton(
-                text = stringResource(R.string.save),
-                onClick = onSave,
-                enabled = form.toCriteria() != null,
-                isBusy = state.isBusy,
-            )
+private fun SaveBar(
+    state: CriteriaState,
+    form: CriteriaForm,
+    onConnect: () -> Unit,
+    onList: (() -> Unit)?,
+    onSave: () -> Unit,
+) = BottomBar {
+    state.failure?.let { FailureMessage(it, onConnect) }
+    state.changedVerdicts?.let { changed ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Saved(changed, Modifier.weight(1f))
+            if (changed > 0 && onList != null) {
+                TextButton(onList, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.criteria_list)) }
+            }
         }
     }
+    if (!form.isComplete) Hint(stringResource(R.string.criteria_incomplete))
+    PrimaryButton(
+        text = stringResource(R.string.save),
+        onClick = onSave,
+        enabled = form.toCriteria() != null,
+        isBusy = state.isBusy,
+    )
+}
 
 /** The answer to the last save (FR-6). It stays until the user changes the form. */
 @Composable
-private fun Saved(changedVerdicts: Int) =
+private fun Saved(changedVerdicts: Int, modifier: Modifier) =
     Text(
         text =
             if (changedVerdicts == 0) {
@@ -422,7 +434,7 @@ private fun Saved(changedVerdicts: Int) =
             } else {
                 pluralStringResource(R.plurals.criteria_changed, changedVerdicts, changedVerdicts)
             },
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.tertiary,
         style = MaterialTheme.typography.titleMedium,
     )

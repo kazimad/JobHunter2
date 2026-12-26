@@ -1,7 +1,9 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.storage
 
 import androidx.room3.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

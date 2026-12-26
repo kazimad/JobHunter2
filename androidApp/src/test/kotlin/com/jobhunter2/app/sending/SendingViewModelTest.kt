@@ -2,12 +2,14 @@ package com.jobhunter2.app.sending
 
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
+import com.jobhunter2.app.appScope
 import com.jobhunter2.app.json
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.repository
 import com.jobhunter2.app.viewModelTest
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -18,6 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SendingViewModelTest {
     private val dao = FakeOutgoingDao()
 
@@ -63,5 +66,5 @@ class SendingViewModelTest {
         }
 
     private fun TestScope.outbox(server: FakeServer, context: CoroutineContext) =
-        Outbox(dao, server.api(), CoroutineScope(backgroundScope.coroutineContext + context), { true }, { })
+        Outbox(dao, server.api(), repository(server, context), appScope(context), { true }, { })
 }

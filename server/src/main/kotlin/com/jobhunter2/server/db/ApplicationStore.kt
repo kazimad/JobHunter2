@@ -23,8 +23,8 @@ class ApplicationStore(
         database.transaction { connection ->
             connection.query(
                 """
-                select v.id, v.status, v.source_url, v.created_at, v.analyzed_at, $APPLICATION_COLUMNS,
-                       f.title, f.company, r.verdict
+                select v.id, v.status, v.reason, v.source_url, v.created_at, v.analyzed_at, $APPLICATION_COLUMNS,
+                       f.title, f.company, r.verdict, jsonb_array_length(r.stop_factors) as stop_count
                 from vacancies v
                 left join facts f on f.vacancy_id = v.id
                 left join verdicts r on r.vacancy_id = v.id
@@ -38,6 +38,8 @@ class ApplicationStore(
                         VacancySummary(
                             status = row.getEnum("status")!!,
                             verdict = row.getEnum("verdict"),
+                            stopCount = row.getInt("stop_count"),
+                            reason = row.getEnum("reason"),
                             title = row.getString("title"),
                             company = row.getString("company"),
                             sourceUrl = row.getString("source_url"),

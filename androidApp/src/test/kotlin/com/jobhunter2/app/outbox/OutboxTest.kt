@@ -1,19 +1,25 @@
 package com.jobhunter2.app.outbox
 
+import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancyText
+import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeTokenStore
 import com.jobhunter2.app.TOKEN
+import com.jobhunter2.app.appScope
 import com.jobhunter2.app.json
+import com.jobhunter2.app.repository
 import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -34,6 +40,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxTest {
     private val dao = FakeOutgoingDao()
+    private val saved = FakeApplicationDao()
     private val tokens = FakeTokenStore()
     private var now = Instant.parse("2026-12-25T09:00:00Z")
     private var isOnline = true
@@ -53,10 +60,10 @@ class OutboxTest {
             assertTrue(outbox.sendAll())
             val sent = dao.find(key)!!
             assertEquals(listOf(OutgoingStatus.SENT, "v1", ""), listOf(sent.status, sent.vacancyId, sent.text))
-            assertEquals(setOf<String?>(key), server.requests.map { it.headers["Idempotency-Key"] }.toSet())
+            assertEquals(setOf<String?>(key), server.sent.map { it.headers["Idempotency-Key"] }.toSet())
 
             assertTrue(outbox.sendAll())
-            assertEquals(3, server.requests.size)
+            assertEquals(3, server.sent.size)
         }
 
     @Test
@@ -64,7 +71,7 @@ class OutboxTest {
         test(accepted) { server, outbox ->
             val text = "Android Developer | Żółw \uD83D\uDEB2\r\nhttps://jobs.example.com/offer/42?utm_source=x \n"
             outbox.add(text)
-            assertEquals(text, server.requests.single().text)
+            assertEquals(text, server.sent.single().text)
         }
 
     @Test
@@ -76,7 +83,7 @@ class OutboxTest {
                 accepted(it)
             }
             outbox.add("text")
-            assertEquals(1, server.requests.size)
+            assertEquals(1, server.sent.size)
         }
 
     @Test
@@ -97,9 +104,9 @@ class OutboxTest {
                 val key = outbox.add("text")
                 assertEquals(status, dao.find(key)?.status, error)
                 assertEquals("r1".takeIf { status == OutgoingStatus.UNKNOWN }, dao.find(key)?.requestId)
-                val before = server.requests.size
+                val before = server.sent.size
                 outbox.resume()
-                assertEquals(before + if (isRepeated) 1 else 0, server.requests.size, error)
+                assertEquals(before + if (isRepeated) 1 else 0, server.sent.size, error)
                 outbox.delete(key)
             }
         }
@@ -111,12 +118,12 @@ class OutboxTest {
             assertEquals(OutgoingStatus.NOT_CONNECTED, dao.find(key)?.status)
             // Without a new token another try is useless, so the system must not wake the phone for it.
             assertTrue(outbox.sendAll())
-            assertEquals(0, server.requests.size)
+            assertEquals(0, server.sent.size)
 
             tokens.save(TOKEN)
             outbox.resume()
             assertEquals(OutgoingStatus.SENT, dao.find(key)?.status)
-            assertEquals("Bearer $TOKEN", server.requests.single().headers[HttpHeaders.Authorization])
+            assertEquals("Bearer $TOKEN", server.sent.single().headers[HttpHeaders.Authorization])
         }
 
     @Test
@@ -125,19 +132,19 @@ class OutboxTest {
             val key = outbox.add("text")
             server.answer = accepted
             assertTrue(outbox.sendAll())
-            assertEquals(1, server.requests.size)
+            assertEquals(1, server.sent.size)
             outbox.again(key)
             assertEquals(OutgoingStatus.SENT, dao.find(key)?.status)
             assertEquals(
                 1,
-                server.requests
+                server.sent
                     .map { it.headers["Idempotency-Key"] }
                     .distinct()
                     .size,
             )
             // A late tap does not send an accepted vacancy.
             outbox.again(key)
-            assertEquals(2, server.requests.size)
+            assertEquals(2, server.sent.size)
         }
 
     @Test
@@ -148,7 +155,7 @@ class OutboxTest {
             server.requests.clear()
             server.answer = accepted
             outbox.sendAll()
-            assertEquals(texts, server.requests.map { it.text })
+            assertEquals(texts, server.sent.map { it.text })
         }
 
     @Test
@@ -173,7 +180,7 @@ class OutboxTest {
             outbox.resume()
             gate.complete(Unit)
             worker.join()
-            assertEquals(1, server.requests.size)
+            assertEquals(1, server.sent.size)
         }
 
     @Test
@@ -183,7 +190,7 @@ class OutboxTest {
             server.requests.clear()
             server.answer = accepted
             outbox.sendAll()
-            assertEquals(0, server.requests.size)
+            assertEquals(0, server.sent.size)
 
             val gate = CompletableDeferred<Unit>()
             server.answer = {
@@ -198,6 +205,38 @@ class OutboxTest {
         }
 
     @Test
+    fun `spec 003 ac52 an accepted vacancy is in the list without the list of the server`() =
+        test(accepted) { server, outbox ->
+            server.answer = { if (it.method == HttpMethod.Post) accepted(it) else offline(it) }
+            outbox.add("text")
+            val row =
+                saved.rows.value
+                    .getValue("v1")
+                    .summary
+            assertEquals(
+                ApplicationStatus.DECIDING to VacancyStatus.PROCESSING,
+                row.application.status to row.vacancy.status,
+            )
+        }
+
+    /** The other order would find the old application by the link and delete it. */
+    @Test
+    fun `spec 003 ac53 a deletion goes before a new vacancy`() =
+        test(offline) { server, outbox ->
+            saved.deleteLater("v1")
+            val key = outbox.add("https://jobs.example/1")
+            assertEquals(listOf(HttpMethod.Delete), server.requests.map { it.method })
+            assertEquals(OutgoingStatus.SERVER_SILENT, dao.find(key)?.status)
+            server.requests.clear()
+            server.answer = {
+                if (it.method == HttpMethod.Delete) respond("", HttpStatusCode.NoContent) else accepted(it)
+            }
+            assertTrue(outbox.sendAll())
+            assertEquals(listOf(HttpMethod.Delete, HttpMethod.Post), server.requests.take(2).map { it.method })
+            assertEquals(OutgoingStatus.SENT, dao.find(key)?.status)
+        }
+
+    @Test
     fun `ac39 a corrected text is another vacancy`() =
         test({ json("""{"code":"text_too_short"}""", HttpStatusCode.BadRequest) }) { server, outbox ->
             val short = outbox.add("short")
@@ -205,7 +244,7 @@ class OutboxTest {
             val key = outbox.add("not so short", replacedKey = short)
             assertNotEquals(short, key)
             assertEquals(listOf(key), dao.rows.value.map { it.key })
-            assertEquals("not so short", server.requests.last().text)
+            assertEquals("not so short", server.sent.last().text)
         }
 
     @Test
@@ -222,7 +261,11 @@ class OutboxTest {
     @Test
     fun `a log cannot show the text`() = assertFalse("secret" in Outgoing("k", "secret", 0).toString())
 
-    private val HttpRequestData.text get() = Json.decodeFromString<VacancyText>((body as TextContent).text).text
+    /** Without the requests for the list: the app asks for it after every accepted vacancy. */
+    private val FakeServer.sent get() = requests.filter { it.method == HttpMethod.Post }
+
+    private val HttpRequestData.text
+        get() = (body as? TextContent)?.let { Json.decodeFromString<VacancyText>(it.text).text }
 
     private fun test(answer: Answer, body: suspend TestScope.(FakeServer, Outbox) -> Unit) =
         test(answer, tokens) { server, outbox, _ -> body(server, outbox) }
@@ -238,12 +281,10 @@ class OutboxTest {
             object : Clock {
                 override fun now() = now
             }
-        val scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
-        body(
-            server,
-            Outbox(dao, server.api(tokens), scope, { isOnline }, { scheduled += dao.rows.value.size }, clock),
-            tokens,
-        )
+        val applications = repository(server, dispatcher, saved, tokens, clock)
+        val schedule = { scheduled += dao.rows.value.size }
+        val scope = appScope(dispatcher)
+        body(server, Outbox(dao, server.api(tokens), applications, scope, { isOnline }, schedule, clock), tokens)
     }
 }
 

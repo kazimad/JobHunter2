@@ -46,6 +46,7 @@ class CriteriaScreenTest {
     private var state by mutableStateOf(CriteriaState(isLoaded = true))
     private val intents = mutableListOf<CriteriaIntent>()
     private var connected = 0
+    private var listed = 0
 
     /** AC-2. */
     @Test
@@ -145,7 +146,10 @@ class CriteriaScreenTest {
         )) {
             show(CriteriaState(isLoaded = true, saved = saved, changedVerdicts = count))
             rule.onNodeWithText(words).assertIsDisplayed()
+            rule.onAllNodesWithText("Список").assertCountEquals(if (count == 0) 0 else 1)
         }
+        rule.onNodeWithText("Список").performClick()
+        assertEquals(1, listed)
         show(CriteriaState(isLoaded = true, saved = saved, failure = ApiFailure.ServerSilent))
         rule.onNodeWithText("Сервер не отвечает. Проверьте интернет.").assertIsDisplayed()
         rule.onNodeWithText("Офис").performScrollTo().assertIsSelected()
@@ -208,7 +212,9 @@ class CriteriaScreenTest {
         if (!isShown) {
             isShown = true
             screen.setContent {
-                InLanguage("ru") { CriteriaContent(state, { intents += it }, onBack = {}, onConnect = { connected++ }) }
+                InLanguage("ru") {
+                    CriteriaContent(state, { intents += it }, {}, onConnect = { connected++ }, onList = { listed++ })
+                }
             }
         }
         rule.waitForIdle()

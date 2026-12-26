@@ -1,5 +1,9 @@
 package com.jobhunter2.app.api
 
+import com.jobhunter2.api.Application
+import com.jobhunter2.api.ApplicationPatch
+import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.Applications
 import com.jobhunter2.api.Change
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
@@ -12,6 +16,7 @@ import com.jobhunter2.app.FakeTokenStore
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.TOKEN
 import com.jobhunter2.app.json
+import com.jobhunter2.app.time
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -85,6 +90,46 @@ class JobHunterApiTest {
             assertEquals("PUT /vacancies/v1/text", "${request.method.value} ${request.url.encodedPath}")
             assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
             assertEquals("""{"text":"Look \"here\""}""", request.body.toByteArray().decodeToString())
+        }
+
+    @Test
+    fun `a change says only what has changed`() =
+        runTest {
+            val application = """{"status":"interview","status_changed_at":"2026-12-25T10:00:00Z"}"""
+            val server = FakeServer { json(application) }
+            val patch =
+                ApplicationPatch(
+                    status = ApplicationStatus.INTERVIEW,
+                    nextStepOn = Change.To(null),
+                    changedAt = time("2026-12-25T10:00:00Z"),
+                )
+            assertEquals(
+                ApiResult.Ok(Application(ApplicationStatus.INTERVIEW, time("2026-12-25T10:00:00Z"))),
+                server.api().changeApplication("v1", patch),
+            )
+            val request = server.requests.single()
+            assertEquals("PATCH /applications/v1", "${request.method.value} ${request.url.encodedPath}")
+            assertEquals(
+                """{"status":"interview","next_step_on":null,"changed_at":"2026-12-25T10:00:00Z"}""",
+                request.body.toByteArray().decodeToString(),
+            )
+        }
+
+    /** An old server does not send the number of dealbreakers. */
+    @Test
+    fun `the list is read with and without the new fields`() =
+        runTest {
+            fun row(id: String, more: String) =
+                """{"id":"$id","application":{"status":"deciding","status_changed_at":"2026-12-25T10:00:00Z"},""" +
+                    """"vacancy":{"status":"done","created_at":"2026-12-25T10:00:00Z"$more}}"""
+            val rows = listOf(row("v1", ""), row("v2", ""","verdict":"stop","stop_count":2"""))
+            val server = FakeServer { json("""{"applications":$rows}""") }
+            val list = assertIs<ApiResult.Ok<Applications>>(server.api().applications()).value.applications
+            assertEquals(listOf(0, 2), list.map { it.vacancy.stopCount })
+            assertEquals(
+                "GET /applications",
+                server.requests.single().let { "${it.method.value} ${it.url.encodedPath}" },
+            )
         }
 
     @Test

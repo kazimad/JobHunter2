@@ -37,7 +37,7 @@ sealed interface CriteriaIntent {
 /** The criteria are only on the server (spec 004, FR-11): next to a verdict of the server there can be no other criteria. */
 class CriteriaViewModel(
     private val api: JobHunterApi,
-    private val onSaved: () -> Unit,
+    private val onSaved: suspend () -> Unit,
 ) : MviViewModel<CriteriaState, CriteriaIntent>(CriteriaState()) {
     override fun onIntent(intent: CriteriaIntent) {
         if (state.value.isBusy) return

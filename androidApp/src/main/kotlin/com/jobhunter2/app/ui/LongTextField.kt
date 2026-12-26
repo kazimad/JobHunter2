@@ -21,20 +21,28 @@ internal val VacancyTextSaver =
         restore = { TextFieldState(it) },
     )
 
-/** A field for a vacancy or a CV. */
+/** A field for a vacancy, a CV or a note. */
 @Composable
-fun LongTextField(field: TextFieldState, label: String, hint: String, readOnly: Boolean, maxLines: Int = 10) =
-    OutlinedTextField(
-        state = field,
-        modifier = Modifier.fillMaxWidth(),
-        readOnly = readOnly,
-        label = { Text(label) },
-        supportingText = { Text(hint) },
-        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = maxLines),
-        shape = MaterialTheme.shapes.small,
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-    )
+fun LongTextField(
+    field: TextFieldState,
+    label: String,
+    hint: String,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    maxLines: Int = 10,
+) = OutlinedTextField(
+    state = field,
+    modifier = Modifier.fillMaxWidth(),
+    readOnly = readOnly,
+    label = { Text(label) },
+    supportingText = { Text(hint) },
+    isError = isError,
+    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = maxLines),
+    shape = MaterialTheme.shapes.small,
+    colors =
+        OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            errorContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+)

@@ -34,16 +34,17 @@ class AppSmokeTest {
 
     @Test
     fun tabsOpenAndBackReturnsToTheList() {
-        rule.onNodeWithText(text(R.string.applications_empty_title)).assertIsDisplayed()
+        // Nobody knows if the list is empty.
+        rule.onNodeWithText(text(R.string.failure_not_connected)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.profile_title)).performClick()
         rule.onNodeWithText(text(R.string.profile_not_connected)).assertIsDisplayed()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText(text(R.string.applications_empty_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.failure_not_connected)).assertIsDisplayed()
     }
 
     @Test
     fun textSurvivesRecreationAndWaitsForTheToken() {
-        rule.onNodeWithText(text(R.string.applications_paste)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.applications_add)).performClick()
         rule.onNodeWithText(text(R.string.paste_submit)).performScrollTo().assertIsNotEnabled()
         rule.onNode(hasSetTextAction()).performTextInput(LINK)
         rule.activityRule.scenario.recreate()
@@ -64,7 +65,8 @@ class AppSmokeTest {
         rule.onNodeWithText(text(R.string.delete)).performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.delete_title)).assertIsDisplayed()
         rule.onAllNodesWithText(text(R.string.delete)).onLast().performClick()
-        waitFor(R.string.applications_empty_title)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(LINK).fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithText(text(R.string.applications_add)).assertIsDisplayed()
     }
 
     /** Spec 004: without a token the form of the criteria sends the user to the form for the token. */

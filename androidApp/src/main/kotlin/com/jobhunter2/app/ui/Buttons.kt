@@ -52,10 +52,11 @@ fun SecondaryButton(
     text: String,
     @DrawableRes icon: Int?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) = FilledTonalButton(
     onClick = onClick,
-    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
     enabled = enabled,
     shape = MaterialTheme.shapes.small,
 ) {

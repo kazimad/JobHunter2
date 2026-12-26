@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.jobhunter2.analysis.ChoiceFact
 import com.jobhunter2.analysis.ContractFact
 import com.jobhunter2.analysis.ContractType
@@ -42,18 +43,22 @@ import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationStatus
+import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.InLanguage
 import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.applications.today
 import com.jobhunter2.app.ui.withLanguage
+import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
-import java.time.LocalDate
 import java.util.Locale
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** What a person sees for every answer of the server (spec 003, FR-3 to FR-10). The texts are invented. */
@@ -343,11 +348,124 @@ class AnalysisScreenTest {
                 ApplicationStatus.SKIPPED to "Пропущено",
             )
         for ((status, title) in words) {
-            show(stopped.copy(application = Application(status, thisYear("12-03"))))
+            show(decided(Application(status, thisYear("12-03"))))
             rule.onNode(hasText(title) and hasText("3 декабря")).assertIsDisplayed()
+            none("Отметить отклик")
         }
-        show(stopped.copy(application = Application(ApplicationStatus.DECIDING, thisYear("12-03"))))
+        show(decided(Application(ApplicationStatus.DECIDING, thisYear("12-03"))))
         none("3 декабря")
+    }
+
+    /** AC-16 and AC-17. */
+    @Test
+    fun aDecisionIsOneTapAndCanBeTakenBack() {
+        val old = Application(ApplicationStatus.DECIDING, thisYear("12-03"))
+        show(decided(old))
+        rule.onNodeWithText("Пропустить").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Отметить отклик").assertIsDisplayed().performClick()
+        assertEquals(
+            listOf(ApplicationStatus.SKIPPED, ApplicationStatus.APPLIED).map { AnalysisIntent.Decide(it) },
+            intents.toList<AnalysisIntent>(),
+        )
+        intents.clear()
+        show(decided(old).copy(decision = Decision(old, ApplicationStatus.SKIPPED)))
+        rule.onNodeWithText("Пропущено").assertIsDisplayed()
+        rule.onNodeWithText("Вернуть").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf<AnalysisIntent>(AnalysisIntent.Undo), intents)
+        // Without a verdict there is nothing to decide about.
+        show(AnalysisState(other(VacancyStatus.PROCESSING), summary = decided(old).summary))
+        none("Отметить отклик")
+    }
+
+    /** AC-41. */
+    @Test
+    fun anyStatusCanFollowAnyOther() {
+        show(decided(Application(ApplicationStatus.REJECTED, thisYear("12-03"))))
+        none("Выбрать дату следующего шага")
+        rule.onNodeWithText("Сменить").performClick()
+        for (title in listOf(
+            "Решаю",
+            "Отклик отправлен",
+            "Оффер",
+            "Пропущено",
+        )) {
+            rule.onNodeWithText(title).assertExists()
+        }
+        rule.onNodeWithText("Собеседование").performClick()
+        assertEquals(listOf<AnalysisIntent>(AnalysisIntent.ChangeStatus(ApplicationStatus.INTERVIEW)), intents)
+    }
+
+    /** AC-18. */
+    @Test
+    fun theDateCanBeChangedAndRemoved() {
+        val changed = Instant.parse("2026-12-25T10:00:00Z")
+        val application = Application(ApplicationStatus.APPLIED, changed, LocalDate(2026, 12, 28))
+        show(decided(application), today = LocalDate(2026, 12, 25))
+        rule.onNodeWithText("Следующий шаг 28 декабря", substring = true).performScrollTo().assertIsDisplayed()
+        none("Через 7 дней после отклика")
+        text("Убрать").performClick()
+        text("Изменить").performClick()
+        // The past cannot be a next step.
+        rule.onNodeWithText("24 декабря", substring = true).assertIsNotEnabled()
+        rule.onNodeWithText("30 декабря", substring = true).performClick()
+        rule.onNodeWithText("Выбрать").performClick()
+        assertEquals(
+            listOf(null, LocalDate(2026, 12, 30)).map { AnalysisIntent.ChangeStep(it) },
+            intents.toList<AnalysisIntent>(),
+        )
+        show(decided(application.copy(nextStepOn = LocalDate(2027, 1, 1))), today = LocalDate(2026, 12, 25))
+        text("Через 7 дней после отклика")
+    }
+
+    /** AC-38: the calendar takes its language from the system. */
+    @Test
+    fun theCalendarHasTheLanguageOfTheApp() {
+        val application = Application(ApplicationStatus.INTERVIEW, thisYear("12-03"))
+        show(decided(application), "de", LocalDate(2026, 12, 25))
+        text("Choose the date of the next step").performClick()
+        rule.onNodeWithText("December 24", substring = true).assertExists()
+        none("Dezember", substring = true)
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(emptyList<AnalysisIntent>(), intents)
+    }
+
+    /** FR-15. */
+    @Test
+    fun aNoteIsWrittenAndHasALimit() {
+        show(decided(Application(ApplicationStatus.DECIDING, thisYear("12-03"))))
+        rule.onNodeWithContentDescription("Ещё").performClick()
+        rule.onNodeWithText("Добавить заметку").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Спросить о команде")
+        // The analysis can end meanwhile.
+        show(state.copy(vacancy = stopped.copy(status = VacancyStatus.PROCESSING)))
+        text("Сохранить").performClick()
+        assertEquals(listOf<AnalysisIntent>(AnalysisIntent.ChangeNote("Спросить о команде")), intents)
+
+        show(decided(Application(ApplicationStatus.APPLIED, thisYear("12-03"), note = "Спросить о команде")))
+        rule.onNode(hasText("Заметка") and hasText("Спросить о команде")).performScrollTo().assertIsDisplayed()
+        text("Изменить").performClick()
+        rule
+            .onNode(
+                hasSetTextAction(),
+            ).assertTextContains("Спросить о команде")
+            .performTextReplacement("я".repeat(2_001))
+        text("Сохранить").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextReplacement("я".repeat(2_000))
+        text("Сохранить").assertIsEnabled()
+    }
+
+    /** AC-57. */
+    @Test
+    fun anAnalysisThatWasNeverOpenedWaitsForTheNetwork() {
+        val summary = decided(Application(ApplicationStatus.APPLIED, thisYear("12-03"))).summary
+        show(AnalysisState(failure = ApiFailure.ServerSilent, isOffline = true, summary = summary))
+        text("Android <i>Lead</i>")
+        text("Загрузится, когда появится сеть")
+        text("Сменить").assertHasClickAction()
+        none("Сервер не отвечает", substring = true)
+        show(state.copy(isOffline = false))
+        text("Сервер не отвечает", substring = true)
     }
 
     /** AC-39. */
@@ -367,15 +485,26 @@ class AnalysisScreenTest {
     }
 
     /** A date of another year has a year in its text. */
-    private fun thisYear(day: String) = Instant.parse("${LocalDate.now().year}-${day}T10:20:00Z")
+    private fun thisYear(day: String) = Instant.parse("${Clock.System.today().year}-${day}T10:20:00Z")
 
     private fun other(status: VacancyStatus) = Vacancy(id = "v1", status = status, sourceUrl = "https://jobs.example/1")
+
+    private fun decided(application: Application) =
+        AnalysisState(
+            vacancy = stopped,
+            summary =
+                ApplicationSummary(
+                    id = "v1",
+                    application = application,
+                    vacancy = VacancySummary(VacancyStatus.DONE, title = stopped.title, createdAt = thisYear("12-03")),
+                ),
+        )
 
     private fun show(vacancy: Vacancy, language: String = "ru") = show(AnalysisState(vacancy), language)
 
     private var isShown = false
 
-    private fun show(newState: AnalysisState, language: String = "ru") {
+    private fun show(newState: AnalysisState, language: String = "ru", today: LocalDate = Clock.System.today()) {
         state = newState
         if (!isShown) {
             isShown = true
@@ -388,6 +517,7 @@ class AnalysisScreenTest {
                             onBack = {},
                             onConnect = {},
                             onCriteria = { criteriaOpened++ },
+                            today = today,
                         )
                     }
                 }

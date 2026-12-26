@@ -34,6 +34,7 @@ import com.jobhunter2.app.analysis.AnalysisScreen
 import com.jobhunter2.app.analysis.AnalysisViewModel
 import com.jobhunter2.app.applications.ApplicationsScreen
 import com.jobhunter2.app.applications.ApplicationsViewModel
+import com.jobhunter2.app.applications.ListRow
 import com.jobhunter2.app.connection.ConnectionScreen
 import com.jobhunter2.app.connection.ConnectionViewModel
 import com.jobhunter2.app.paste.PasteScreen
@@ -47,7 +48,6 @@ import com.jobhunter2.app.profile.ProfileViewModel
 import com.jobhunter2.app.sending.SendingScreen
 import com.jobhunter2.app.sending.SendingViewModel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 
 private enum class Tab(
     val screen: Screen,
@@ -76,15 +76,30 @@ fun AppNavigation(app: JobHunterApp) {
         // Every screen has its own Scaffold, which keeps its content away from the system bars and the keyboard.
         contentWindowInsets = WindowInsets(),
     ) { padding ->
-        AppScreens(app, backStack, onExit = {}, Modifier.padding(padding).consumeWindowInsets(padding))
+        AppScreens(
+            app = app,
+            backStack = backStack,
+            onExit = {},
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            onList = { backStack.openTab(Applications) },
+        )
     }
 }
 
-/** All screens. "Back" on the first one is [onExit]: after "Share" it returns to the other app. */
+/**
+ * All screens. "Back" on the first one is [onExit]: after "Share" it returns to the other app. There is no list then, and [onList] is
+ * null.
+ */
 @Composable
-fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () -> Unit, modifier: Modifier = Modifier) {
+fun AppScreens(
+    app: JobHunterApp,
+    backStack: NavBackStack<NavKey>,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+    onList: (() -> Unit)? = null,
+) {
     LifecycleStartEffect(app) {
-        app.outbox.resume()
+        app.resume()
         onStopOrDispose { }
     }
     val back = { if (backStack.size > 1) backStack.back() else onExit() }
@@ -103,9 +118,17 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
             entryProvider {
                 entry<Applications> {
                     ApplicationsScreen(
-                        viewModel = viewModel { ApplicationsViewModel(app.outbox) },
+                        viewModel = viewModel { ApplicationsViewModel(app.applications, app.outbox) },
                         onPaste = { backStack.open(Paste()) },
-                        onOpen = { backStack.open(Sending(it)) },
+                        onConnect = connect,
+                        onOpen = {
+                            backStack.open(
+                                when (it) {
+                                    is ListRow.Unsent -> Sending(it.key)
+                                    is ListRow.Saved -> Analysis(it.key)
+                                },
+                            )
+                        },
                     )
                 }
                 entry<Profile> {
@@ -117,11 +140,11 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
                     )
                 }
                 entry<EditCriteria> {
-                    val onSaved = { app.criteriaVersion.update { it + 1 } }
                     CriteriaScreen(
-                        viewModel = viewModel { CriteriaViewModel(app.api, onSaved) },
+                        viewModel = viewModel { CriteriaViewModel(app.api, app.applications::criteriaSaved) },
                         onBack = back,
                         onConnect = connect,
+                        onList = onList,
                     )
                 }
                 entry<EditCv> {
@@ -145,7 +168,15 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
                 }
                 entry<Analysis> { screen ->
                     AnalysisScreen(
-                        viewModel = viewModel { AnalysisViewModel(screen.vacancyId, app.api, app.criteriaVersion) },
+                        viewModel =
+                            viewModel {
+                                AnalysisViewModel(
+                                    screen.vacancyId,
+                                    app.api,
+                                    app.applications,
+                                    app::isOnline,
+                                )
+                            },
                         onBack = back,
                         onConnect = connect,
                         onCriteria = { backStack.open(EditCriteria) },
@@ -153,7 +184,7 @@ fun AppScreens(app: JobHunterApp, backStack: NavBackStack<NavKey>, onExit: () ->
                 }
                 entry<Connection> {
                     ConnectionScreen(
-                        viewModel = viewModel { ConnectionViewModel(app.api, app.tokens, app.outbox::resume) },
+                        viewModel = viewModel { ConnectionViewModel(app.api, app.tokens, app::resume) },
                         onBack = back,
                         onCriteria = { backStack.replaceWith(EditCriteria) },
                     )

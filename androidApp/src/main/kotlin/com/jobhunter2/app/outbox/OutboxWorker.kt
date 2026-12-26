@@ -17,8 +17,13 @@ class OutboxWorker(
     context: Context,
     parameters: WorkerParameters,
 ) : CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result =
-        if ((applicationContext as JobHunterApp).outbox.sendAll()) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        val app = applicationContext as JobHunterApp
+        val failure = app.applications.push()
+        val isSent = app.outbox.sendAll()
+        // Without a good token another try is useless.
+        return if (isSent && (failure == null || failure.needsToken)) Result.success() else Result.retry()
+    }
 
     companion object {
         private const val NAME = "outbox"
