@@ -116,7 +116,8 @@ its own later. The first start asks for the token and then for the criteria: wit
 are in the profile, the server removes contacts from the CV.
 
 The first screen is the list of applications: what to do today, what to decide, what is in progress. An application has a status, a date
-of the next step and a note. The list, the opened analyses and every change work without a network.
+of the next step and a note. The list, the opened analyses and every change work without a network. On the day of the step, from 9:00, the
+phone reminds of it. This works without a network too.
 
 Run the server first. With a phone or an emulator connected:
 

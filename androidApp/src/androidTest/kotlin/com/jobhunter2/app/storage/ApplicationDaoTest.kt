@@ -16,6 +16,7 @@ import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
+import com.jobhunter2.app.applications.reminderTime
 import com.jobhunter2.app.applications.sections
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -40,6 +42,7 @@ class ApplicationDaoTest {
     private val database = Room.inMemoryDatabaseBuilder<AppDatabase>(context).build()
     private val dao = database.applications()
     private val now = Instant.parse("2026-12-25T10:00:00Z")
+    private val tomorrow = LocalDate(2026, 12, 26)
     private val vacancy = Vacancy("a", VacancyStatus.DONE, title = "Żółw \uD83D\uDEB2", verdict = Verdict.STOP)
 
     @After
@@ -114,12 +117,12 @@ class ApplicationDaoTest {
                     ApplicationPatch(note = Change.To("Ask about the team")),
                     ApplicationPatch(nextStepOn = Change.To(null)),
                 )
-            patches.forEach { dao.change("a", it) }
+            patches.forEach { dao.change("a", it, now) }
             assertEquals(patches, dao.changes().map { it.patch })
             val changed = Application(ApplicationStatus.APPLIED, now, note = "Ask about the team")
             assertEquals(changed, dao.find("a")?.summary?.application)
 
-            dao.finish(dao.changes().first(), Application(ApplicationStatus.APPLIED, now, LocalDate(2027, 1, 1)))
+            dao.finish(dao.changes().first(), Application(ApplicationStatus.APPLIED, now, LocalDate(2027, 1, 1)), now)
             assertEquals(changed, dao.find("a")?.summary?.application)
 
             dao.deleteLater("a")
@@ -199,10 +202,64 @@ class ApplicationDaoTest {
             database.close()
         }
 
+    /** Before the reminders the app had the dates already. They have to remind too. */
+    @Test
+    fun anUpdateOfTheAppPlansTheOldDates() =
+        runBlocking {
+            context.openOrCreateDatabase(FILE, 0, null).use {
+                it.execSQL(
+                    "CREATE TABLE `outgoing` (`key` TEXT NOT NULL, `text` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `status` TEXT NOT NULL, `request_id` TEXT, " +
+                        "`vacancy_id` TEXT, PRIMARY KEY(`key`))",
+                )
+                it.execSQL(
+                    "CREATE TABLE `applications` (`id` TEXT NOT NULL, `summary` TEXT NOT NULL, " +
+                        "`is_outdated` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                it.execSQL(
+                    "CREATE TABLE `analyses` (`id` TEXT NOT NULL, `vacancy` TEXT NOT NULL, " +
+                        "`is_outdated` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                it.execSQL(
+                    "CREATE TABLE `changes` (`number` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`application_id` TEXT NOT NULL, `patch` TEXT)",
+                )
+                it.execSQL(
+                    "CREATE TABLE `list_refresh` (`time` INTEGER NOT NULL, `id` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                it.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+                it.execSQL("INSERT INTO room_master_table VALUES(42, 'a1367474432631ca671baf6e89a550b0')")
+                val summary = Json.encodeToString(row("a", ApplicationStatus.APPLIED, tomorrow))
+                it.execSQL("INSERT INTO applications VALUES('a', ?, 0)", arrayOf(summary))
+                it.version = 2
+            }
+            val database = open()
+            val saved = database.applications().all().single()
+            assertEquals(tomorrow.reminderTime(), saved.reminderAt)
+            database.close()
+        }
+
+    /** The rules are tested without a phone, here the column and its queries are. */
+    @Test
+    fun theDatabaseRemembersTheReminders() =
+        runBlocking {
+            dao.replaceAll(listOf(row("a", ApplicationStatus.APPLIED, tomorrow), row("b")), now)
+            assertEquals(
+                true to false,
+                dao.watch("a").first()?.isReminderAhead to dao.watch("b").first()?.isReminderAhead,
+            )
+            dao.reminded(dao.all())
+            assertEquals(tomorrow to null, dao.find("a")?.let { it.remindedOn to it.reminderAt })
+            dao.replaceAll(listOf(row("a", ApplicationStatus.APPLIED, tomorrow)), now)
+            assertEquals(false, dao.watch("a").first()?.isReminderAhead)
+            dao.change("a", ApplicationPatch(nextStepOn = Change.To(LocalDate(2027, 1, 1))), now)
+            assertEquals(LocalDate(2027, 1, 1).reminderTime(), dao.find("a")?.reminderAt)
+        }
+
     private fun open() = Room.databaseBuilder<AppDatabase>(context, FILE).build()
 
-    private fun row(id: String, status: ApplicationStatus = ApplicationStatus.DECIDING) =
-        ApplicationSummary(id, Application(status, now), VacancySummary(VacancyStatus.DONE, createdAt = now))
+    private fun row(id: String, status: ApplicationStatus = ApplicationStatus.DECIDING, step: LocalDate? = null) =
+        ApplicationSummary(id, Application(status, now, step), VacancySummary(VacancyStatus.DONE, createdAt = now))
 
     private companion object {
         const val FILE = "dao-test.db"

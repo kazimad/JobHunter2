@@ -418,6 +418,26 @@ class AnalysisScreenTest {
         text("Через 7 дней после отклика")
     }
 
+    /** AC-67 and AC-31. */
+    @Test
+    fun theDateSaysIfAReminderWillCome() {
+        val step = Application(ApplicationStatus.OFFER, thisYear("12-03"), LocalDate(2026, 12, 28))
+        val today = LocalDate(2026, 12, 25)
+        val ahead = decided(step).copy(isReminderAhead = true)
+        show(ahead, today = today)
+        rule.onNodeWithText("Напомню 28 декабря", substring = true).assertIsDisplayed()
+        none("Уведомления выключены")
+        canRemind = false
+        rule.onNodeWithText("Следующий шаг 28 декабря", substring = true).assertIsDisplayed()
+        text("Уведомления выключены")
+        text("Включить")
+        // The reminder has come already, so there is nothing to turn on.
+        show(decided(step), today = today)
+        none("Уведомления выключены")
+        canRemind = true
+        rule.onNodeWithText("Следующий шаг 28 декабря", substring = true).assertIsDisplayed()
+    }
+
     /** AC-38: the calendar takes its language from the system. */
     @Test
     fun theCalendarHasTheLanguageOfTheApp() {
@@ -503,6 +523,7 @@ class AnalysisScreenTest {
     private fun show(vacancy: Vacancy, language: String = "ru") = show(AnalysisState(vacancy), language)
 
     private var isShown = false
+    private var canRemind by mutableStateOf(true)
 
     private fun show(newState: AnalysisState, language: String = "ru", today: LocalDate = Clock.System.today()) {
         state = newState
@@ -518,6 +539,7 @@ class AnalysisScreenTest {
                             onConnect = {},
                             onCriteria = { criteriaOpened++ },
                             onCv = { },
+                            canRemind = canRemind,
                             today = today,
                         )
                     }

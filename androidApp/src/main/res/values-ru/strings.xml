@@ -215,6 +215,20 @@
     <string name="step_today">сегодня</string>
     <string name="step_none">без даты</string>
     <string name="step_next">Следующий шаг %1$s</string>
+    <string name="step_remind">Напомню %1$s</string>
+    <string name="notifications_off">Уведомления выключены</string>
+    <string name="notifications_turn_on">Включить</string>
+    <string name="reminder_channel">Напоминания о следующем шаге</string>
+    <string name="reminder_title">%1$s: %2$s</string>
+    <string name="reminder_text">%1$s, шаг на сегодня</string>
+    <string name="reminder_today">Шаг на сегодня</string>
+    <string name="reminder_locked">Есть шаг на сегодня</string>
+    <plurals name="reminder_titles">
+        <item quantity="one">Сегодня шаг по %d отклику</item>
+        <item quantity="few">Сегодня шаг по %d откликам</item>
+        <item quantity="many">Сегодня шаг по %d откликам</item>
+        <item quantity="other">Сегодня шаг по %d откликам</item>
+    </plurals>
     <string name="step_after_a_week">Через 7 дней после отклика</string>
     <string name="step_choose">Выбрать дату следующего шага</string>
     <string name="step_remove">Убрать</string>

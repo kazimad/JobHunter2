@@ -2,6 +2,7 @@ package com.jobhunter2.app.analysis
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,9 +88,19 @@ private fun SideBySide(buttons: @Composable (Modifier) -> Unit) =
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { buttons(Modifier.weight(1f)) }
     }
 
+/** Will the phone remind of the next step? */
+internal enum class Reminder {
+    /** It has come already, or it was too late for it. */
+    NONE,
+    AHEAD,
+
+    /** The user has turned off the notifications of the app. */
+    NOT_ALLOWED,
+}
+
 /** What the user has already done about this vacancy (FR-10). Before the decision there is nothing to say, only a note or a date. */
 @Composable
-internal fun ApplicationCard(application: Application, today: LocalDate, actions: AnalysisActions) {
+internal fun ApplicationCard(application: Application, reminder: Reminder, today: LocalDate, actions: AnalysisActions) {
     if (!application.hasCard) return
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +112,7 @@ internal fun ApplicationCard(application: Application, today: LocalDate, actions
         }
         if (!application.status.isFinal) {
             HorizontalDivider()
-            NextStep(application, today) { actions.onIntent(AnalysisIntent.ChangeStep(it)) }
+            NextStep(application, reminder, today, actions)
         }
         HorizontalDivider()
         val note = application.note
@@ -158,7 +169,8 @@ private fun StatusMenu(current: ApplicationStatus, onChoose: (ApplicationStatus)
 }
 
 @Composable
-private fun NextStep(application: Application, today: LocalDate, onChange: (LocalDate?) -> Unit) {
+private fun NextStep(application: Application, reminder: Reminder, today: LocalDate, actions: AnalysisActions) {
+    val onChange = { date: LocalDate? -> actions.onIntent(AnalysisIntent.ChangeStep(date)) }
     var isChoosing by rememberSaveable { mutableStateOf(false) }
     val date = application.nextStepOn
     if (date == null) {
@@ -177,8 +189,20 @@ private fun NextStep(application: Application, today: LocalDate, onChange: (Loca
                     } else {
                         dateText(date, LocalResources.current.language)
                     }
-                Strong(stringResource(R.string.step_next, day))
+                val title = if (reminder == Reminder.AHEAD) R.string.step_remind else R.string.step_next
+                Strong(stringResource(title, day))
                 if (application.isStepAfterAWeek) Hint(stringResource(R.string.step_after_a_week))
+            }
+        }
+        if (reminder == Reminder.NOT_ALLOWED) {
+            // With a large font the button goes under the text.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Hint(stringResource(R.string.notifications_off))
+                Quiet(stringResource(R.string.notifications_turn_on), actions.onAllowNotifications)
             }
         }
         SideBySide { modifier ->

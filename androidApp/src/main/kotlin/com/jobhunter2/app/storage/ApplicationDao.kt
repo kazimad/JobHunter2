@@ -14,7 +14,9 @@ import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
+import com.jobhunter2.app.applications.reminderTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /**
@@ -31,7 +33,7 @@ interface ApplicationDao {
 
     @Query(
         """
-        select a.summary, n.vacancy, n.is_outdated
+        select a.summary, a.reminded_on, n.vacancy, n.is_outdated
         from applications a left join analyses n on n.id = a.id
         where a.id = :id
         """,
@@ -45,8 +47,9 @@ interface ApplicationDao {
     @Transaction
     suspend fun replaceAll(summaries: List<ApplicationSummary>, now: Instant) {
         val changes = changes()
+        val old = all().associateBy { it.id }
         deleteApplications()
-        insertApplications(summaries.mapNotNull { it.with(changes) }.map { SavedApplication(it.id, it) })
+        insertApplications(summaries.mapNotNull { it.with(changes) }.map { SavedApplication(it, old[it.id], now) })
         deleteLostAnalyses()
         insertRefresh(ListRefresh(now.toEpochMilliseconds()))
     }
@@ -54,12 +57,13 @@ interface ApplicationDao {
     /** One vacancy that the server sent. */
     @Transaction
     suspend fun save(vacancy: Vacancy, now: Instant) {
-        val old = find(vacancy.id)?.summary
+        val row = find(vacancy.id)
+        val old = row?.summary
         val application = vacancy.application ?: old?.application ?: Application(ApplicationStatus.DECIDING, now)
         val summary =
             ApplicationSummary(vacancy.id, application, vacancy.summary(old?.vacancy?.createdAt ?: now))
                 .with(changes()) ?: return
-        insertApplications(listOf(SavedApplication(vacancy.id, summary)))
+        insertApplications(listOf(SavedApplication(summary, row, now)))
         if (vacancy.status == VacancyStatus.PROCESSING) {
             deleteAnalysis(vacancy.id)
         } else {
@@ -69,10 +73,10 @@ interface ApplicationDao {
 
     /** The user changed the application. */
     @Transaction
-    suspend fun change(id: String, patch: ApplicationPatch) {
+    suspend fun change(id: String, patch: ApplicationPatch, now: Instant) {
         val change = PendingChange(applicationId = id, patch = patch)
         insertChange(change)
-        find(id)?.let { insertApplications(listOf(it.copy(summary = it.summary.with(listOf(change))!!))) }
+        find(id)?.let { row -> insertApplications(listOf(row.with(row.summary.with(listOf(change))!!, now))) }
     }
 
     /** The user deleted the application. The server will not need its other changes. */
@@ -84,12 +88,20 @@ interface ApplicationDao {
 
     /** The server made [change] and answered with [application]. */
     @Transaction
-    suspend fun finish(change: PendingChange, application: Application) {
+    suspend fun finish(change: PendingChange, application: Application, now: Instant) {
         deleteChange(change.number)
         val row = find(change.applicationId) ?: return
         val summary = row.summary.copy(application = application).with(changes()) ?: return
-        insertApplications(listOf(row.copy(summary = summary)))
+        insertApplications(listOf(row.with(summary, now)))
     }
+
+    /** The user has seen the reminders of [rows], or could not see them without a permission. */
+    @Transaction
+    suspend fun reminded(rows: List<SavedApplication>) =
+        rows.forEach { row ->
+            row.summary.application.nextStepOn
+                ?.let { setReminded(row.id, it) }
+        }
 
     /** The server does not have it any more. */
     @Transaction
@@ -129,6 +141,12 @@ interface ApplicationDao {
     @Query("select * from analyses")
     suspend fun analyses(): List<SavedAnalysis>
 
+    @Query("select * from applications")
+    suspend fun all(): List<SavedApplication>
+
+    @Query("update applications set reminded_on = :date where id = :id")
+    suspend fun setReminded(id: String, date: LocalDate)
+
     @Query("select * from applications where id = :id")
     suspend fun find(id: String): SavedApplication?
 
@@ -167,6 +185,17 @@ interface ApplicationDao {
 
     @Query("update analyses set is_outdated = 1")
     suspend fun outdateAnalyses()
+}
+
+/** The server has sent [summary], so its verdict is fresh. [old] is the row that it replaces. */
+private fun SavedApplication(summary: ApplicationSummary, old: SavedApplication?, now: Instant) =
+    (old ?: SavedApplication(summary.id, summary)).copy(isOutdated = false).with(summary, now, isNew = old == null)
+
+/** A date that appears after 9:00 of its day is late for a reminder: the user sees the step in the list (FR-22). */
+private fun SavedApplication.with(summary: ApplicationSummary, now: Instant, isNew: Boolean = false): SavedApplication {
+    val date = summary.application.nextStepOn
+    if (!isNew && date == this.summary.application.nextStepOn) return copy(summary = summary)
+    return copy(summary = summary, remindedOn = date?.takeIf { it.reminderTime() <= now })
 }
 
 /** The same row as the server makes for the list. */

@@ -29,6 +29,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.jobhunter2.app.JobHunterApp
+import com.jobhunter2.app.OpenedNotice
 import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.AnalysisScreen
 import com.jobhunter2.app.analysis.AnalysisViewModel
@@ -45,8 +46,10 @@ import com.jobhunter2.app.profile.CvScreen
 import com.jobhunter2.app.profile.CvViewModel
 import com.jobhunter2.app.profile.ProfileScreen
 import com.jobhunter2.app.profile.ProfileViewModel
+import com.jobhunter2.app.reminders.AskForNotifications
 import com.jobhunter2.app.sending.SendingScreen
 import com.jobhunter2.app.sending.SendingViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
 private enum class Tab(
@@ -59,13 +62,22 @@ private enum class Tab(
 }
 
 @Composable
-fun AppNavigation(app: JobHunterApp) {
+fun AppNavigation(app: JobHunterApp, notices: Flow<OpenedNotice>) {
     val backStack = rememberNavBackStack(Applications)
     var isStarted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         // Without a token the app can do nothing, so it asks for it first (spec 004, the first start).
         if (!isStarted && app.tokens.token.first() == null) backStack.open(Connection)
         isStarted = true
+        notices.collect { notice ->
+            val id = notice.vacancyId
+            // Any app can start this one with any id, and the application can be deleted already.
+            if (id != null && app.applications.watch(id).first() != null) {
+                backStack.open(Analysis(id))
+            } else {
+                backStack.openTab(Applications)
+            }
+        }
     }
     Scaffold(
         bottomBar = {
@@ -102,6 +114,7 @@ fun AppScreens(
         app.resume()
         onStopOrDispose { }
     }
+    AskForNotifications(app.applications.hasSteps, app.stepNotification::isAllowed)
     val back = { if (backStack.size > 1) backStack.back() else onExit() }
     val connect = { backStack.open(Connection) }
     NavDisplay(
@@ -181,6 +194,7 @@ fun AppScreens(
                                     app::isOnline,
                                 )
                             },
+                        canRemind = app.stepNotification::isAllowed,
                         onBack = back,
                         onConnect = connect,
                         onCriteria = { backStack.open(EditCriteria) },

@@ -561,3 +561,29 @@
   - The server must be deployed before the app. An old server sends no `cv_match`, and then the app shows no skills.
   - In a text with a line of tags, such as `Skills: …`, the tags sometimes win over the sentence. It is true, but it says less.
   - After a change of the CV the comparisons come back one by one, when the user opens an analysis with a network.
+
+## ADR-028: The phone plans one reminder at a time and remembers which ones have come
+- **Status:** accepted 2026-12-26 (T30)
+- **Context:** a reminder comes on the day of the next step, from 9:00 of the phone, without a network and after a restart (spec 003,
+  FR-20…FR-24). Dates change on the phone and on the server. WorkManager counts a delay, not a time of the day. After a restart it plans its
+  work again, but it does not listen to a new time or time zone.
+- **Decision:**
+  - There is one unique work for the nearest 9:00. Every change of a date in the database replaces it. The work takes all the steps whose time has
+    come, shows one notification and plans the next work.
+  - `reminded_on` in the row of an application is the date that the user already knows about. A reminder is ahead while it differs from the date of
+    the step. So nothing comes twice, and a phone that was off gets its reminder later.
+  - A date that appears after 9:00 of its day is marked at once: the user has just chosen it, or sees it in "Today".
+  - Our own receiver makes a new plan when the clock or the time zone changes.
+  - A reminder that falls in the time without the permission is marked as shown. Old reminders do not come in a crowd after the permission.
+  - The app asks for the permission when the first date appears, and does not ask again after a refusal. Then the card has a button to the settings.
+  - The app itself hides the companies on the locked screen. A locked phone gets a notification without them. A notification for an unlocked phone
+    is secret, so the locked screen does not have it.
+- **Rejected:** exact alarms (a special permission, and a reminder does not need a minute); a work that runs every day (it wakes the phone for
+  nothing, and its hour moves); a push from the server (it needs Firebase and a network, the dates are already on the phone); a private notification
+  with a public version (checked on Android 11, 13 and 15: with the default settings the locked screen shows the company).
+- **Consequences:**
+  - The system can delay the work, for example in the sleep mode of the phone. The spec promises "from 9:00", not the minute.
+  - Android holds the work until the next start of the app in two cases: the user has force-stopped the app, or the power was cut soon after the
+    first start. The second case was seen on Android 11 after `adb reboot`: the system had not saved yet that the app is in use. A usual restart
+    keeps the reminder, so check it with `adb shell svc power reboot`.
+  - Two phones with one token both remind.

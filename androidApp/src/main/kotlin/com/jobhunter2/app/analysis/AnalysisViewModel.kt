@@ -46,6 +46,8 @@ data class AnalysisState(
     val isDeleted: Boolean = false,
     /** The row of the list. It is there without a network too, and it has the changes that are not sent yet. */
     val summary: ApplicationSummary? = null,
+    /** The app has not reminded of the next step yet. */
+    val isReminderAhead: Boolean = false,
     /** While it is here, the user can take the quick decision back (FR-12). */
     val decision: Decision? = null,
     /** With the quotes from the CV. They are never saved (spec 006, FR-35), so it is null until the server answers. */
@@ -143,6 +145,7 @@ class AnalysisViewModel(
                         summary = saved?.summary,
                         vacancy = saved?.vacancy,
                         isOutdated = saved?.hasOldVerdict == true,
+                        isReminderAhead = saved?.isReminderAhead == true,
                     )
                 }
             }

@@ -11,7 +11,10 @@ import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.applyTo
+import com.jobhunter2.app.applications.reminderTime
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
+import kotlin.time.Instant
 
 /** A row of the list: what the server sent, with the changes that it does not have yet. */
 @Entity(tableName = "applications")
@@ -20,7 +23,15 @@ data class SavedApplication(
     val summary: ApplicationSummary,
     /** The verdict is about old criteria (spec 004, FR-10). It is in the database, because it must survive a restart. */
     @ColumnInfo(name = "is_outdated") val isOutdated: Boolean = false,
-)
+    /** The step on this day needs no reminder: it has come, or it was too late for it when the date appeared (FR-22). */
+    @ColumnInfo(name = "reminded_on") val remindedOn: LocalDate? = null,
+) {
+    /** When the reminder has to come. Null when there is nothing to wait for. */
+    val reminderAt: Instant? get() = summary.application.waitingStep(remindedOn)?.reminderTime()
+}
+
+/** The day of the next step, if its reminder has not come yet. */
+private fun Application.waitingStep(remindedOn: LocalDate?) = nextStepOn.takeIf { it != remindedOn }
 
 /**
  * A finished analysis that the user has opened. [Vacancy.application] is always null here, it is in [SavedApplication].
@@ -54,7 +65,11 @@ data class OpenApplication(
     val summary: ApplicationSummary,
     @ColumnInfo(name = "vacancy") val analysis: Vacancy?,
     @ColumnInfo(name = "is_outdated") val isOutdated: Boolean?,
+    @ColumnInfo(name = "reminded_on") val remindedOn: LocalDate? = null,
 ) {
+    /** The app has not reminded of the next step yet. */
+    val isReminderAhead: Boolean get() = summary.application.waitingStep(remindedOn) != null
+
     /** An analysis that still runs is only in the list, so it cannot stay here after the list knows its end. */
     val vacancy: Vacancy?
         get() =
@@ -82,6 +97,12 @@ class JsonConverters {
 
     @ColumnTypeConverter
     fun toPatch(value: String): ApplicationPatch = json.decodeFromString(value)
+
+    @ColumnTypeConverter
+    fun fromDate(value: LocalDate): String = value.toString()
+
+    @ColumnTypeConverter
+    fun toDate(value: String): LocalDate = LocalDate.parse(value)
 
     private companion object {
         val json =

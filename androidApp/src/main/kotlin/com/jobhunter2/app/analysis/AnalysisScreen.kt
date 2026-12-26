@@ -59,6 +59,8 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.applications.title
 import com.jobhunter2.app.applications.today
+import com.jobhunter2.app.reminders.isAllowedNow
+import com.jobhunter2.app.reminders.openNotificationSettings
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.DeleteButton
@@ -103,6 +105,7 @@ internal class AnalysisActions(
     val onRead: () -> Unit,
     val onAnotherText: () -> Unit,
     val onNote: () -> Unit,
+    val onAllowNotifications: () -> Unit,
     val onOpen: (WebLink) -> Unit,
     val onCopy: (List<Field>) -> Unit,
 )
@@ -110,6 +113,7 @@ internal class AnalysisActions(
 @Composable
 fun AnalysisScreen(
     viewModel: AnalysisViewModel,
+    canRemind: () -> Boolean,
     onBack: () -> Unit,
     onConnect: () -> Unit,
     onCriteria: () -> Unit,
@@ -121,7 +125,7 @@ fun AnalysisScreen(
         onStopOrDispose { viewModel.onIntent(AnalysisIntent.Hidden) }
     }
     LaunchedEffect(state.isDeleted) { if (state.isDeleted) onBack() }
-    AnalysisContent(state, viewModel::onIntent, onBack, onConnect, onCriteria, onCv)
+    AnalysisContent(state, viewModel::onIntent, onBack, onConnect, onCriteria, onCv, isAllowedNow(canRemind))
 }
 
 @Composable
@@ -132,6 +136,7 @@ internal fun AnalysisContent(
     onConnect: () -> Unit,
     onCriteria: () -> Unit,
     onCv: () -> Unit,
+    canRemind: Boolean = true,
     today: LocalDate = Clock.System.today(),
 ) {
     var part by rememberSaveable { mutableStateOf(Part.RESULT) }
@@ -161,10 +166,17 @@ internal fun AnalysisContent(
             onRead = { part = Part.TEXT },
             onAnotherText = { part = Part.ANOTHER_TEXT },
             onNote = { part = Part.NOTE },
+            onAllowNotifications = LocalContext.current::openNotificationSettings,
             onOpen = rememberPageOpener(snackbar),
             onCopy = rememberQuestionCopier(snackbar),
         )
     val application = state.application
+    val reminder =
+        when {
+            !state.isReminderAhead -> Reminder.NONE
+            canRemind -> Reminder.AHEAD
+            else -> Reminder.NOT_ALLOWED
+        }
     UndoOffer(state.decision, snackbar, onIntent)
     Scaffold(
         topBar = {
@@ -189,7 +201,9 @@ internal fun AnalysisContent(
                     part = Part.RESULT
                 }
             else ->
-                opened.SaveableStateProvider(Part.RESULT) { Result(state, field, actions, today, padding, place) }
+                opened.SaveableStateProvider(
+                    Part.RESULT,
+                ) { Result(state, field, actions, reminder, today, padding, place) }
         }
     }
 }
@@ -199,6 +213,7 @@ private fun Result(
     state: AnalysisState,
     field: TextFieldState,
     actions: AnalysisActions,
+    reminder: Reminder,
     today: LocalDate,
     padding: PaddingValues,
     place: ReadingPlace,
@@ -220,7 +235,7 @@ private fun Result(
                 Heading(vacancy.title, vacancy.company, vacancy.analyzedAt, link)
             vacancy == null && row != null -> Heading(row.title, row.company, row.analyzedAt, link)
         }
-        state.application?.let { ApplicationCard(it, today, actions) }
+        state.application?.let { ApplicationCard(it, reminder, today, actions) }
         when (vacancy?.status) {
             null ->
                 if (isWaiting) {

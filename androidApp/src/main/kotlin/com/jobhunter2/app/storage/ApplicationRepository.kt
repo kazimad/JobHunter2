@@ -9,6 +9,7 @@ import com.jobhunter2.app.api.JobHunterApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,6 +42,10 @@ class ApplicationRepository(
     private var version = 0
 
     val all: Flow<List<SavedApplication>> = dao.watchAll()
+
+    /** Some application has a date of the next step. */
+    val hasSteps: Flow<Boolean> =
+        all.map { rows -> rows.any { it.summary.application.nextStepOn != null } }.distinctUntilChanged()
 
     /** Null until the list has come for the first time. */
     val refreshedAt: Flow<Instant?> = dao.watchRefresh().map { it?.let(Instant::fromEpochMilliseconds) }
@@ -88,7 +93,7 @@ class ApplicationRepository(
         }
     }
 
-    fun change(id: String, patch: ApplicationPatch) = enqueue { dao.change(id, patch) }
+    fun change(id: String, patch: ApplicationPatch) = enqueue { dao.change(id, patch, clock.now()) }
 
     fun delete(id: String) = enqueue { dao.deleteLater(id) }
 
@@ -129,7 +134,7 @@ class ApplicationRepository(
                 api.deleteVacancy(id) ?: ApiFailure.NotFound
             } else {
                 when (val result = api.changeApplication(id, change.patch)) {
-                    is ApiResult.Ok -> return null.also { write { dao.finish(change, result.value) } }
+                    is ApiResult.Ok -> return null.also { write { dao.finish(change, result.value, clock.now()) } }
                     is ApiResult.Failed -> result.failure
                 }
             }

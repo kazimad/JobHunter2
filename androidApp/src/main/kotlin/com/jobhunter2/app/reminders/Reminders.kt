@@ -1,0 +1,73 @@
+package com.jobhunter2.app.reminders
+
+import com.jobhunter2.api.ApplicationSummary
+import com.jobhunter2.app.applications.today
+import com.jobhunter2.app.storage.ApplicationDao
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** The notification about the steps. There is never more than one. */
+interface StepNotice {
+    fun show(steps: List<ApplicationSummary>)
+
+    /** Only [steps] still need an action. The notification loses the others, or leaves when nothing is left. */
+    fun keep(steps: List<ApplicationSummary>)
+}
+
+/**
+ * Reminds of the next steps (spec 003, FR-20…FR-22). The database knows which reminders have not come yet, so nothing is lost after a
+ * restart of the phone, and nothing comes twice.
+ */
+class Reminders(
+    private val dao: ApplicationDao,
+    private val notice: StepNotice,
+    /** Asks the system to call [remind] at this time, even if the app is closed. It replaces the last request, null only cancels it. */
+    private val schedule: (Instant?) -> Unit,
+    private val clock: Clock = Clock.System,
+) {
+    /** The last plan must be about the last list. */
+    private val mutex = Mutex()
+
+    /** Every change of a date, from the user or from the server, makes a new plan. */
+    suspend fun follow() =
+        dao
+            .watchAll()
+            .map { rows -> rows.map { Triple(it.id, it.summary.application.nextStepOn, it.remindedOn) }.toSet() }
+            .distinctUntilChanged()
+            .collect { plan() }
+
+    /** Also for a new time zone: 9:00 is another moment there. */
+    suspend fun plan() = mutex.withLock { planNext() }
+
+    /** The system calls it when it finds the time, so it can be too late for some steps, and even too early after a flight. */
+    suspend fun remind() =
+        // A new plan stops the work that calls this. A notification without its mark in the database would come again.
+        withContext(NonCancellable) {
+            mutex.withLock {
+                val now = clock.now()
+                val due = dao.all().filter { row -> row.reminderAt.let { it != null && it <= now } }
+                if (due.isNotEmpty()) {
+                    notice.show(due.map { it.summary })
+                    dao.reminded(due)
+                }
+                planNext()
+            }
+        }
+
+    private suspend fun planNext() {
+        val rows = dao.all()
+        val today = clock.today()
+        notice.keep(
+            rows.map { it.summary }.filter { row ->
+                row.application.nextStepOn.let { it != null && it <= today }
+            },
+        )
+        schedule(rows.mapNotNull { it.reminderAt }.minOrNull())
+    }
+}

@@ -6,6 +6,9 @@
     <!-- To say "no network" or "the server does not answer" (spec 003, FR-3). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- The reminder of the next step (spec 003, FR-23). WorkManager adds what it needs after a restart of the phone. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- No backup and no copy to a new phone: everything comes from the server (spec 003, FR-28).
          Before Android 12 allowBackup="false" is enough, so lint is silenced. -->
     <application
@@ -40,5 +43,14 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- The reminder comes at 9:00 of the phone, so a new time or time zone moves it (spec 003, FR-21). -->
+        <receiver
+            android:name=".reminders.ClockReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

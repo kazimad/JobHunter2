@@ -11,12 +11,16 @@ import com.jobhunter2.app.connection.KeystoreCipher
 import com.jobhunter2.app.connection.TokenStore
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.OutboxWorker
+import com.jobhunter2.app.reminders.ReminderWorker
+import com.jobhunter2.app.reminders.Reminders
+import com.jobhunter2.app.reminders.StepNotification
 import com.jobhunter2.app.storage.AppDatabase
 import com.jobhunter2.app.storage.ApplicationRepository
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 private val Application.connectionStore by preferencesDataStore("connection")
 
@@ -29,6 +33,12 @@ class JobHunterApp : Application() {
     private val database by lazy { Room.databaseBuilder<AppDatabase>(this, "app.db").build() }
     val applications: ApplicationRepository by lazy {
         ApplicationRepository(database.applications(), api, scope, schedule = { OutboxWorker.schedule(this) })
+            // Nothing changes a date without this object, so the reminders follow it from the start.
+            .also { scope.launch { reminders.follow() } }
+    }
+    val stepNotification by lazy { StepNotification(this) }
+    val reminders: Reminders by lazy {
+        Reminders(database.applications(), stepNotification, schedule = { ReminderWorker.schedule(this, it) })
     }
     val outbox: Outbox by lazy {
         Outbox(database.outgoing(), api, applications, scope, ::isOnline, schedule = { OutboxWorker.schedule(this) })

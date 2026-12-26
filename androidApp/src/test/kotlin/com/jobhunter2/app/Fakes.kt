@@ -163,10 +163,23 @@ class FakeApplicationDao : ApplicationDao {
 
     override fun watch(id: String) =
         combine(rows, analyses) { rows, analyses ->
-            rows[id]?.let { OpenApplication(it.summary, analyses[id]?.vacancy, analyses[id]?.isOutdated) }
+            rows[id]?.let {
+                OpenApplication(
+                    it.summary,
+                    analyses[id]?.vacancy,
+                    analyses[id]?.isOutdated,
+                    it.remindedOn,
+                )
+            }
         }.distinctUntilChanged()
 
     override suspend fun changes() = changes.value
+
+    override suspend fun all() = rows.value.values.toList()
+
+    override suspend fun setReminded(id: String, date: LocalDate) {
+        rows.value = rows.value.mapValues { if (it.key == id) it.value.copy(remindedOn = date) else it.value }
+    }
 
     override suspend fun find(id: String) = rows.value[id]
 

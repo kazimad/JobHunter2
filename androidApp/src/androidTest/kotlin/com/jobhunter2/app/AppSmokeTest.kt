@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -81,6 +82,27 @@ class AppSmokeTest {
         rule.onNodeWithText(text(R.string.profile_not_connected)).assertIsDisplayed()
     }
 
+    /** Spec 003, FR-20 and AC-66: what the notification opens. */
+    @Test
+    fun aNotificationOpensItsApplicationAndBackReturnsToTheList() {
+        val app = rule.activity.application as JobHunterApp
+        val open = { id: String? -> rule.activity.startActivity(MainActivity.openSteps(rule.activity, id)) }
+        rule.onNodeWithText(text(R.string.profile_title)).performClick()
+        // Without a token the server cannot say that there is no such vacancy.
+        runBlocking { app.applications.accepted(ID) }
+        open(ID)
+        waitFor(R.string.analysis_title)
+        rule.onNodeWithContentDescription(text(R.string.back)).performClick()
+        rule.onNodeWithText(text(R.string.profile_not_connected)).assertIsDisplayed()
+        open(null)
+        waitFor(R.string.applications_add)
+        // Any app can send any id.
+        open("../profile")
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.applications_add)).assertIsDisplayed()
+        runBlocking { app.applications.gone(ID) }
+    }
+
     private fun waitFor(
         @StringRes id: Int,
     ) = rule.waitUntil(5_000) { rule.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty() }
@@ -90,6 +112,7 @@ class AppSmokeTest {
     ) = rule.activity.getString(id)
 
     private companion object {
+        const val ID = "01a2adae-1eff-770f-b241-f5c1cd6314d6"
         const val LINK = "https://jobs.example/android-lead"
     }
 }

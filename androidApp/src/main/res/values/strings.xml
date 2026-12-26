@@ -218,6 +218,18 @@
     <string name="step_today">today</string>
     <string name="step_none">no date</string>
     <string name="step_next">Next step %1$s</string>
+    <string name="step_remind">Reminder %1$s</string>
+    <string name="notifications_off">Notifications are off</string>
+    <string name="notifications_turn_on">Turn on</string>
+    <string name="reminder_channel">Reminders of the next step</string>
+    <string name="reminder_title">%1$s: %2$s</string>
+    <string name="reminder_text">%1$s, a step for today</string>
+    <string name="reminder_today">A step for today</string>
+    <string name="reminder_locked">There is a step for today</string>
+    <plurals name="reminder_titles">
+        <item quantity="one">Today: a step for %d application</item>
+        <item quantity="other">Today: a step for %d applications</item>
+    </plurals>
     <string name="step_after_a_week">7 days after the application</string>
     <string name="step_choose">Choose the date of the next step</string>
     <string name="step_remove">Remove</string>

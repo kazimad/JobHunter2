@@ -16,8 +16,8 @@ import com.jobhunter2.app.outbox.OutgoingDao
         PendingChange::class,
         ListRefresh::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ColumnTypeConverters(JsonConverters::class)
 abstract class AppDatabase : RoomDatabase() {
