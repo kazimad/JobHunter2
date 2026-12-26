@@ -248,9 +248,9 @@
     <string name="skills_must">Required: %1$s</string>
     <string name="skills_nice">Nice to have: %1$d of %2$d</string>
     <string name="skills_nice_list">Nice to have</string>
-    <string name="skills_count_have">%1$d covered</string>
-    <string name="skills_count_partial">%1$d partly</string>
-    <string name="skills_count_missing">%1$d missing</string>
+    <string name="skills_count_have" tools:ignore="PluralsCandidate">%1$d covered</string>
+    <string name="skills_count_partial" tools:ignore="PluralsCandidate">%1$d partly</string>
+    <string name="skills_count_missing" tools:ignore="PluralsCandidate">%1$d missing</string>
     <string name="skills_have">Covered</string>
     <string name="skills_partial">Partly</string>
     <string name="skills_missing">Not in the CV</string>
