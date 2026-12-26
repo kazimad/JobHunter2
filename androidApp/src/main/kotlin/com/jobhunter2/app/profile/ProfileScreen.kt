@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,12 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.app.R
+import com.jobhunter2.app.account.UnsentDialog
 import com.jobhunter2.app.analysis.FactWords
-import com.jobhunter2.app.navigation.Connection
 import com.jobhunter2.app.navigation.EditCriteria
 import com.jobhunter2.app.navigation.EditCv
 import com.jobhunter2.app.navigation.Privacy
 import com.jobhunter2.app.navigation.Screen
+import com.jobhunter2.app.navigation.SignIn
 import com.jobhunter2.app.profile.ProfileState.Deletion
 import com.jobhunter2.app.ui.FailureMessage
 import com.jobhunter2.app.ui.PrimaryButton
@@ -48,12 +50,13 @@ import com.jobhunter2.app.ui.SecondaryButton
 import com.jobhunter2.app.ui.SuccessCard
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel, onOpen: (Screen) -> Unit) {
+fun ProfileScreen(viewModel: ProfileViewModel, onOpen: (Screen) -> Unit, onSignedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.onIntent(ProfileIntent.Shown)
         onStopOrDispose { }
     }
+    LaunchedEffect(state.isSignedOut) { if (state.isSignedOut) onSignedOut() }
     ProfileContent(state, viewModel::onIntent, onOpen)
 }
 
@@ -73,7 +76,7 @@ internal fun ProfileContent(state: ProfileState, onIntent: (ProfileIntent) -> Un
             if (state.deletion == Deletion.Done) {
                 SuccessCard(stringResource(R.string.deletion_done), stringResource(R.string.deletion_done_text))
             }
-            state.failure?.let { FailureMessage(it, onConnect = { onOpen(Connection) }) }
+            state.failure?.let { FailureMessage(it, onSignIn = { onOpen(SignIn) }) }
             Rows {
                 val words = LocalResources.current.let { remember(it) { FactWords(it) } }
                 ProfileRow(
@@ -92,19 +95,15 @@ internal fun ProfileContent(state: ProfileState, onIntent: (ProfileIntent) -> Un
                     detail = state.saved?.let { cvDetail(it.hasCv) },
                     onClick = { onOpen(EditCv) },
                 )
-                HorizontalDivider()
-                ProfileRow(
-                    icon = R.drawable.ic_key,
-                    title = stringResource(R.string.connection_title),
-                    detail =
-                        when (val connection = state.connection) {
-                            ProfileState.Connection.Unknown -> null
-                            ProfileState.Connection.None -> stringResource(R.string.profile_not_connected)
-                            is ProfileState.Connection.Token ->
-                                stringResource(R.string.connection_connected, connection.ending)
-                        },
-                    onClick = { onOpen(Connection) },
-                )
+                if (state.isSignedIn == false) {
+                    HorizontalDivider()
+                    ProfileRow(
+                        icon = R.drawable.ic_key,
+                        title = stringResource(R.string.sign_in_title),
+                        detail = stringResource(R.string.profile_signed_out),
+                        onClick = { onOpen(SignIn) },
+                    )
+                }
             }
             Rows {
                 ProfileRow(
@@ -113,21 +112,34 @@ internal fun ProfileContent(state: ProfileState, onIntent: (ProfileIntent) -> Un
                     detail = stringResource(R.string.privacy_detail),
                     onClick = { onOpen(Privacy) },
                 )
-                // Without a token the server has nothing to delete, and a vacancy that waits can be deleted in the list.
-                if (state.connection != ProfileState.Connection.None) {
+                // Without a session the server has nothing to delete, and a vacancy that waits can be deleted in the list.
+                if (state.isSignedIn != false) {
                     HorizontalDivider()
                     DeletionRow(onClick = { onIntent(ProfileIntent.AskToDelete) })
                 }
             }
+            if (state.isSignedIn == true) {
+                SecondaryButton(stringResource(R.string.sign_out), icon = null, { onIntent(ProfileIntent.SignOut) })
+            }
         }
         if (state.deletion is Deletion.Asking || state.deletion == Deletion.Running) {
-            DeletionDialog(state, onIntent, onConnect = { onOpen(Connection) })
+            DeletionDialog(state, onIntent, onSignIn = { onOpen(SignIn) })
+        }
+        state.unsent?.let { unsent ->
+            UnsentDialog(
+                unsent = unsent,
+                title = R.string.sign_out_title,
+                text = R.string.sign_out_text,
+                confirm = R.string.sign_out_confirm,
+                onConfirm = { onIntent(ProfileIntent.LoseUnsent) },
+                onCancel = { onIntent(ProfileIntent.KeepUnsent) },
+            )
         }
     }
 
 /** Spec 004, FR-22 and FR-23. While the server works, the question stays: another tap must not get in the way. */
 @Composable
-private fun DeletionDialog(state: ProfileState, onIntent: (ProfileIntent) -> Unit, onConnect: () -> Unit) {
+private fun DeletionDialog(state: ProfileState, onIntent: (ProfileIntent) -> Unit, onSignIn: () -> Unit) {
     val failure = (state.deletion as? Deletion.Asking)?.failure
     val isRunning = state.deletion == Deletion.Running
     val keep = { onIntent(ProfileIntent.KeepEverything) }
@@ -147,9 +159,9 @@ private fun DeletionDialog(state: ProfileState, onIntent: (ProfileIntent) -> Uni
                     Revealed(failure) {
                         FailureMessage(
                             failure,
-                            onConnect = {
+                            onSignIn = {
                                 keep()
-                                onConnect()
+                                onSignIn()
                             },
                         )
                         Text(stringResource(R.string.deletion_failed))
@@ -159,7 +171,7 @@ private fun DeletionDialog(state: ProfileState, onIntent: (ProfileIntent) -> Uni
         },
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (failure?.needsToken != true) {
+                if (failure?.needsSignIn != true) {
                     PrimaryButton(
                         text = stringResource(if (failure == null) R.string.deletion_confirm else R.string.try_again),
                         onClick = { onIntent(ProfileIntent.DeleteEverything) },

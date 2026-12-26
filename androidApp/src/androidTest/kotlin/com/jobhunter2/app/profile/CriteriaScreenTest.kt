@@ -45,7 +45,7 @@ class CriteriaScreenTest {
     private val screen = StateRestorationTester(rule)
     private var state by mutableStateOf(CriteriaState(isLoaded = true))
     private val intents = mutableListOf<CriteriaIntent>()
-    private var connected = 0
+    private var signIns = 0
     private var listed = 0
 
     /** AC-2. */
@@ -154,9 +154,9 @@ class CriteriaScreenTest {
         rule.onNodeWithText("Сервер не отвечает. Проверьте интернет.").assertIsDisplayed()
         rule.onNodeWithText("Офис").performScrollTo().assertIsSelected()
         rule.onNodeWithText("Сохранить").assertIsEnabled()
-        show(CriteriaState(isLoaded = true, saved = saved, failure = ApiFailure.WrongToken))
-        rule.onNodeWithText("Ввести токен").performClick()
-        assertEquals(1, connected)
+        show(CriteriaState(isLoaded = true, saved = saved, failure = ApiFailure.SessionEnded))
+        rule.onNodeWithText("Войти").performClick()
+        assertEquals(1, signIns)
         show(CriteriaState(isLoaded = true, saved = saved, isBusy = true))
         rule.onNodeWithText("Сохранить").assertIsNotEnabled()
         rule.onNodeWithText("Гибрид").performScrollTo().assertIsNotEnabled()
@@ -213,7 +213,7 @@ class CriteriaScreenTest {
             isShown = true
             screen.setContent {
                 InLanguage("ru") {
-                    CriteriaContent(state, { intents += it }, {}, onConnect = { connected++ }, onList = { listed++ })
+                    CriteriaContent(state, { intents += it }, {}, onSignIn = { signIns++ }, onList = { listed++ })
                 }
             }
         }

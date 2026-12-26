@@ -4,7 +4,7 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
-/** Why a vacancy is still on the phone. The names are in the database. */
+/** Why a vacancy is still on the phone. The names are in the database, so two of them still speak about the old token. */
 enum class OutgoingStatus(
     /** The app sends it again without the user (spec 002, FR-3). */
     val isAutomatic: Boolean,
@@ -12,7 +12,11 @@ enum class OutgoingStatus(
     NEW(true),
     NO_NETWORK(true),
     SERVER_SILENT(true),
+
+    /** Nobody has signed in. */
     NOT_CONNECTED(true),
+
+    /** The session has ended. */
     WRONG_TOKEN(true),
     LIMIT_REACHED(false),
     TEXT_TOO_SHORT(false),

@@ -7,10 +7,13 @@ import com.jobhunter2.api.Applications
 import com.jobhunter2.api.ErrorCode
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
+import com.jobhunter2.api.SignInNonce
+import com.jobhunter2.api.SignInRequest
+import com.jobhunter2.api.SignedIn
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyId
 import com.jobhunter2.api.VacancyText
-import com.jobhunter2.app.connection.TokenStore
+import com.jobhunter2.app.account.SessionStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -37,16 +40,16 @@ import java.util.UUID
 
 /**
  * The API of the server (section 6 of every spec). It never throws because of the network or the server.
- * There is no log here on purpose: requests carry the token and texts of vacancies.
+ * There is no log here on purpose: requests carry the session and texts of vacancies.
  */
 class JobHunterApi(
     private val serverUrl: String,
-    private val tokens: TokenStore,
+    private val sessions: SessionStore,
     engine: HttpClientEngine,
 ) {
     private val http =
         HttpClient(engine) {
-            // Our server never redirects. A Wi-Fi login page does, and it must not get the token.
+            // Our server never redirects. A Wi-Fi login page does, and it must not get the session.
             followRedirects = false
             install(HttpTimeout) {
                 connectTimeoutMillis = 10_000
@@ -60,17 +63,24 @@ class JobHunterApi(
             coerceInputValues = true
         }
 
-    /** Tries a [token] that is not saved yet. The answer is the same as of [profile]. */
-    suspend fun check(token: String): ApiResult<Profile?> {
-        // Such a character cannot be in a header, so the server never gave this token.
-        if (token.isEmpty() || token.any { it !in '!'..'~' }) return ApiResult.Failed(ApiFailure.WrongToken)
-        return send(token, HttpMethod.Get, "profile") { }.toProfile()
-    }
+    /** The first step of a sign-in: a number that Google puts into its token (005, FR-3). */
+    suspend fun signInNonce(): ApiResult<SignInNonce> = send(null, HttpMethod.Post, "sign-in", "nonce") { }.read()
+
+    /** The server checks the token of Google and opens a session. Nothing is saved here. */
+    suspend fun signIn(idToken: String): ApiResult<SignedIn> =
+        send(null, HttpMethod.Post, "sign-in") { setJson(json.encodeToString(SignInRequest(idToken))) }.read()
+
+    /** Closes [session]. It can be another one than the phone has now, or the phone has none any more. */
+    suspend fun signOut(session: String): ApiFailure? = send(session, HttpMethod.Post, "sign-out") { }.failure
+
+    /** The session of the next request, null when there is none. */
+    suspend fun session(): String? = sessions.session.first()
 
     /** Null when nothing is saved yet (spec 004). */
     suspend fun profile(): ApiResult<Profile?> {
-        val token = tokens.token.first() ?: return ApiResult.Failed(ApiFailure.NotConnected)
-        return send(token, HttpMethod.Get, "profile") { }.toProfile()
+        val session = session() ?: return ApiResult.Failed(ApiFailure.SignedOut)
+        val answer = send(session, HttpMethod.Get, "profile") { }
+        return if (answer.failure == ApiFailure.NotFound) ApiResult.Ok(null) else answer.read()
     }
 
     /** The answer comes when all verdicts are computed again. The same update can be sent twice. */
@@ -79,22 +89,16 @@ class JobHunterApi(
 
     /** Deletes everything that the server has about the user (spec 004, FR-22). Null means that it is done. It can be sent twice. */
     suspend fun deleteEverything(): ApiFailure? {
-        val token = tokens.token.first() ?: return ApiFailure.NotConnected
-        return send(token, HttpMethod.Delete, "profile") { }.failure
+        val session = session() ?: return ApiFailure.SignedOut
+        return send(session, HttpMethod.Delete, "profile") { }.failure
     }
 
-    private fun Answer.toProfile(): ApiResult<Profile?> =
-        if (failure ==
-            ApiFailure.NotFound
-        ) {
-            ApiResult.Ok(null)
-        } else {
-            read()
-        }
-
-    /** Sends [text] as it is, the server decides what it is. The same [key] never starts a second analysis (002, FR-3). */
-    suspend fun createVacancy(text: String, key: UUID): ApiResult<VacancyId> =
-        call(HttpMethod.Post, "vacancies") {
+    /**
+     * Sends [text] as it is, the server decides what it is. The same [key] never starts a second analysis (002, FR-3).
+     * The vacancy goes to the account of [session].
+     */
+    suspend fun createVacancy(text: String, key: UUID, session: String?): ApiResult<VacancyId> =
+        sendAs(session, HttpMethod.Post, "vacancies") {
             header("Idempotency-Key", key.toString())
             setJson(json.encodeToString(VacancyText(text)))
         }
@@ -110,8 +114,8 @@ class JobHunterApi(
      * An unknown failure can mean that the CV is gone: the vacancy tells it.
      */
     suspend fun compareWithCv(id: String): ApiFailure? {
-        val token = tokens.token.first() ?: return ApiFailure.NotConnected
-        return send(token, HttpMethod.Post, "vacancies", id, "cv-match") { }.failure
+        val session = session() ?: return ApiFailure.SignedOut
+        return send(session, HttpMethod.Post, "vacancies", id, "cv-match") { }.failure
     }
 
     suspend fun applications(): ApiResult<Applications> = call(HttpMethod.Get, "applications")
@@ -122,8 +126,8 @@ class JobHunterApi(
 
     /** Null means that the server does not have the vacancy any more. */
     suspend fun deleteVacancy(id: String): ApiFailure? {
-        val token = tokens.token.first() ?: return ApiFailure.NotConnected
-        return send(token, HttpMethod.Delete, "vacancies", id) { }.failure
+        val session = session() ?: return ApiFailure.SignedOut
+        return send(session, HttpMethod.Delete, "vacancies", id) { }.failure
     }
 
     private fun HttpRequestBuilder.setJson(body: String) = setBody(TextContent(body, ContentType.Application.Json))
@@ -132,9 +136,16 @@ class JobHunterApi(
         method: HttpMethod,
         vararg path: String,
         noinline request: HttpRequestBuilder.() -> Unit = {},
+    ): ApiResult<T> = sendAs(session(), method, *path, request = request)
+
+    private suspend inline fun <reified T> sendAs(
+        session: String?,
+        method: HttpMethod,
+        vararg path: String,
+        noinline request: HttpRequestBuilder.() -> Unit,
     ): ApiResult<T> {
-        val token = tokens.token.first() ?: return ApiResult.Failed(ApiFailure.NotConnected)
-        return send(token, method, *path, request = request).read()
+        if (session == null) return ApiResult.Failed(ApiFailure.SignedOut)
+        return send(session, method, *path, request = request).read()
     }
 
     private inline fun <reified T> Answer.read(): ApiResult<T> {
@@ -152,8 +163,9 @@ class JobHunterApi(
         val failure: ApiFailure? = null,
     )
 
+    /** Only the two addresses of the sign-in need no [session]. */
     private suspend fun send(
-        token: String,
+        session: String?,
         method: HttpMethod,
         vararg path: String,
         request: HttpRequestBuilder.() -> Unit,
@@ -163,7 +175,7 @@ class JobHunterApi(
                 http.request {
                     this.method = method
                     url.takeFrom(serverUrl).appendPathSegments(path.toList(), encodeSlash = true)
-                    bearerAuth(token)
+                    if (session != null) bearerAuth(session)
                     request()
                 }
             val body = response.bodyAsText()
@@ -188,7 +200,9 @@ class JobHunterApi(
                 ApiError()
             }
         return when (error.code) {
-            ErrorCode.UNAUTHORIZED -> ApiFailure.WrongToken
+            ErrorCode.UNAUTHORIZED -> ApiFailure.SessionEnded
+            ErrorCode.NOT_INVITED -> ApiFailure.NotInvited
+            ErrorCode.TOO_MANY_REQUESTS -> ApiFailure.TooManyAttempts
             ErrorCode.TEXT_TOO_SHORT -> ApiFailure.TextTooShort
             ErrorCode.TEXT_TOO_LONG -> ApiFailure.TextTooLong
             ErrorCode.LIMIT_REACHED -> ApiFailure.LimitReached

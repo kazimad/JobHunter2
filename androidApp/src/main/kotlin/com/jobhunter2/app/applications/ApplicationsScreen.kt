@@ -51,7 +51,7 @@ import kotlin.time.Instant
 fun ApplicationsScreen(
     viewModel: ApplicationsViewModel,
     onPaste: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onOpen: (ListRow) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,7 +59,7 @@ fun ApplicationsScreen(
         viewModel.onIntent(ApplicationsIntent.Shown)
         onStopOrDispose { viewModel.onIntent(ApplicationsIntent.Hidden) }
     }
-    ApplicationsContent(state, viewModel::onIntent, onPaste, onConnect, onOpen)
+    ApplicationsContent(state, viewModel::onIntent, onPaste, onSignIn, onOpen)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,13 +68,13 @@ internal fun ApplicationsContent(
     state: ApplicationsState,
     onIntent: (ApplicationsIntent) -> Unit,
     onPaste: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onOpen: (ListRow) -> Unit,
 ) {
     val sections = state.sections
     val failure = state.failure
     // Without the first answer nobody knows if there are applications (FR-27).
-    val isFirstUse = sections?.isEmpty() == true && state.refreshedAt != null && failure?.needsToken != true
+    val isFirstUse = sections?.isEmpty() == true && state.refreshedAt != null && failure?.needsSignIn != true
     Scaffold(
         topBar = {
             TopAppBar(
@@ -95,10 +95,10 @@ internal fun ApplicationsContent(
                 ) { PrimaryButton(stringResource(R.string.applications_paste), onPaste, hasPlus = true) }
             sections.isNotEmpty() ->
                 PullToRefreshBox(state.isRefreshing, { onIntent(ApplicationsIntent.Refresh) }, inside) {
-                    ApplicationList(state, sections, onConnect, onOpen)
+                    ApplicationList(state, sections, onSignIn, onOpen)
                 }
             failure != null && !state.isRefreshing ->
-                LoadFailure(failure, { onIntent(ApplicationsIntent.Refresh) }, onConnect, inside)
+                LoadFailure(failure, { onIntent(ApplicationsIntent.Refresh) }, onSignIn, inside)
             else -> LinearProgressIndicator(inside.padding(16.dp).fillMaxWidth())
         }
     }
@@ -125,7 +125,7 @@ private fun AddButton(onClick: () -> Unit) {
 private fun ApplicationList(
     state: ApplicationsState,
     sections: List<Section>,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onOpen: (ListRow) -> Unit,
 ) {
     var isFinishedOpen by rememberSaveable { mutableStateOf(false) }
@@ -141,7 +141,7 @@ private fun ApplicationList(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
         state.failure?.let { failure ->
-            item("failure") { OldList(failure, state.refreshedAt, onConnect) }
+            item("failure") { OldList(failure, state.refreshedAt, onSignIn) }
         }
         for ((kind, rows) in sections) {
             val isOpen = kind != SectionKind.FINISHED || isFinishedOpen
@@ -164,7 +164,7 @@ private fun ApplicationList(
 
 /** Why the list can be old. Without a network it is not an error: the app works on. */
 @Composable
-private fun OldList(failure: ApiFailure, refreshedAt: Instant?, onConnect: () -> Unit) =
+private fun OldList(failure: ApiFailure, refreshedAt: Instant?, onSignIn: () -> Unit) =
     Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val time =
             refreshedAt?.let {
@@ -173,7 +173,7 @@ private fun OldList(failure: ApiFailure, refreshedAt: Instant?, onConnect: () ->
         if (failure == ApiFailure.ServerSilent && time != null) {
             Hint(stringResource(R.string.applications_offline, time))
         } else {
-            FailureMessage(failure, onConnect)
+            FailureMessage(failure, onSignIn)
             if (time != null) Hint(stringResource(R.string.applications_refreshed, time))
         }
     }

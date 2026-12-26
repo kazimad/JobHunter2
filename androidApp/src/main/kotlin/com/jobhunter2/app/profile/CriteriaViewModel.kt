@@ -45,9 +45,9 @@ class CriteriaViewModel(
         if (state.value.isBusy) return
         when (intent) {
             CriteriaIntent.Load ->
-                // The user can come back with a new token. Any other failure stays: the form is still not saved.
+                // The user can come back with a new session. Any other failure stays: the form is still not saved.
                 if (state.value.isLoaded) {
-                    setState { copy(failure = failure?.takeUnless { it.needsToken }) }
+                    setState { copy(failure = failure?.takeUnless { it.needsSignIn }) }
                 } else {
                     load()
                 }

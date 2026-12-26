@@ -28,15 +28,21 @@ class LimitReachedException : Exception()
 internal fun Connection.holdVacancy(id: UUID): UUID? =
     queryOne("select id from vacancies where id = ? for update", id) { it.getUuid("id") }
 
-/** The money is spent even when the vacancy is deleted (spec 003, AC-24). */
-internal fun Connection.addToJournal(vacancy: UUID, work: LlmWork, record: LlmRecord): UUID =
+/** The same for the person. Everybody who needs both takes the account first. */
+internal fun Connection.holdAccount(id: UUID): UUID? =
+    queryOne("select id from accounts where id = ? for key share", id) { it.getUuid("id") }
+
+/** The money is spent even when the vacancy or the person is gone (spec 003, AC-24). */
+internal fun Connection.addToJournal(account: UUID, vacancy: UUID, work: LlmWork, record: LlmRecord): UUID =
     queryOne(
         """
         insert into llm_runs
-            (vacancy_id, kind, model, prompt_version, calls, input_tokens, output_tokens, cost_usd, duration_ms, error)
-        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (account_id, vacancy_id, kind, model, prompt_version, calls, input_tokens, output_tokens, cost_usd,
+             duration_ms, error)
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         returning id
         """,
+        holdAccount(account),
         holdVacancy(vacancy),
         work.code,
         record.model,
@@ -59,7 +65,7 @@ internal fun Connection.checkLimit(dailyLimitUsd: BigDecimal) {
  * The lock lives until the end of the transaction. Without it, two requests at once would not see each other.
  */
 internal fun Connection.isLimitExceeded(dailyLimitUsd: BigDecimal): Boolean {
-    Lock.LIMIT.take(this)
+    query("select pg_advisory_xact_lock(?)", LIMIT_LOCK) { }
     val (facts, match) = LlmWork.FACTS.expectedUsd to LlmWork.CV_MATCH.expectedUsd
     val (spent, analyses, matches) =
         queryOne(

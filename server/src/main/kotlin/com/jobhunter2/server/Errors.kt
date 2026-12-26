@@ -16,6 +16,7 @@ import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.callid.callId
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.ContentTransformationException
+import io.ktor.server.request.path
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import kotlinx.coroutines.CancellationException
@@ -27,12 +28,13 @@ private val ErrorCode.status: HttpStatusCode
         when (this) {
             ErrorCode.BAD_REQUEST -> HttpStatusCode.BadRequest
             ErrorCode.UNAUTHORIZED -> HttpStatusCode.Unauthorized
+            ErrorCode.NOT_INVITED -> HttpStatusCode.Forbidden
             ErrorCode.NOT_FOUND -> HttpStatusCode.NotFound
             ErrorCode.METHOD_NOT_ALLOWED -> HttpStatusCode.MethodNotAllowed
             ErrorCode.UNSUPPORTED_MEDIA_TYPE -> HttpStatusCode.UnsupportedMediaType
             ErrorCode.TEXT_TOO_SHORT, ErrorCode.TEXT_TOO_LONG, ErrorCode.NO_CV, ErrorCode.NOT_ANALYZED ->
                 HttpStatusCode.BadRequest
-            ErrorCode.LIMIT_REACHED -> HttpStatusCode.TooManyRequests
+            ErrorCode.LIMIT_REACHED, ErrorCode.TOO_MANY_REQUESTS -> HttpStatusCode.TooManyRequests
             ErrorCode.INTERNAL_ERROR -> HttpStatusCode.InternalServerError
             ErrorCode.UNAVAILABLE -> HttpStatusCode.ServiceUnavailable
         }
@@ -56,12 +58,19 @@ fun Application.installErrors() {
                 is CancellationException -> throw error
                 is ApiException -> call.respondError(error.code)
                 is LimitReachedException -> call.respondError(ErrorCode.LIMIT_REACHED)
+                is GoogleUnavailableException -> call.respondError(ErrorCode.UNAVAILABLE)
+                is PayloadTooLargeException if call.request.path() == SIGN_IN ->
+                    call.respondError(
+                        ErrorCode.BAD_REQUEST,
+                    )
                 // Only a text can be that large: a vacancy or a CV.
                 is PayloadTooLargeException -> call.respondError(ErrorCode.TEXT_TOO_LONG)
                 is BadRequestException -> call.respondError(ErrorCode.BAD_REQUEST)
                 is NotFoundException -> call.respondError(ErrorCode.NOT_FOUND)
                 is UnsupportedMediaTypeException, is ContentTransformationException ->
                     call.respondError(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
+
+                is SQLException if error.sqlState == LOST_REFERENCE -> call.respondError(ErrorCode.UNAUTHORIZED)
 
                 else -> {
                     call.application.log.error(error.withoutMessages())
@@ -70,7 +79,14 @@ fun Application.installErrors() {
             }
         }
         // Answers that Ktor makes itself, without an exception and without a body.
-        for (code in listOf(ErrorCode.NOT_FOUND, ErrorCode.METHOD_NOT_ALLOWED, ErrorCode.UNSUPPORTED_MEDIA_TYPE)) {
+        val codes =
+            listOf(
+                ErrorCode.NOT_FOUND,
+                ErrorCode.METHOD_NOT_ALLOWED,
+                ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+                ErrorCode.TOO_MANY_REQUESTS,
+            )
+        for (code in codes) {
             status(code.status) { call, _ -> call.respondError(code) }
         }
     }
@@ -81,6 +97,12 @@ private fun Throwable.isLostDatabase(): Boolean =
     this is SQLTransientConnectionException ||
         this is SQLException &&
         sqlState.orEmpty().let { it.startsWith("08") || it.startsWith("57P") }
+
+/**
+ * The person deleted their data from another phone while this request ran (spec 005, FR-23). A request writes only one
+ * reference that can be lost like this: the one to the account.
+ */
+private const val LOST_REFERENCE = "23503"
 
 /**
  * Types and places in the code, without messages: a message may hold a piece of a vacancy (FR-16).

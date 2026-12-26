@@ -1,5 +1,6 @@
 package com.jobhunter2.app
 
+import android.content.Context
 import com.jobhunter2.analysis.ContractType
 import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.analysis.LanguageSkill
@@ -11,8 +12,10 @@ import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Applications
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
+import com.jobhunter2.app.account.GoogleAccounts
+import com.jobhunter2.app.account.GoogleAnswer
+import com.jobhunter2.app.account.SessionStore
 import com.jobhunter2.app.api.JobHunterApi
-import com.jobhunter2.app.connection.TokenStore
 import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingDao
 import com.jobhunter2.app.outbox.OutgoingStatus
@@ -52,7 +55,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-const val TOKEN = "0123456789abcdef0123456789ab7f3a"
+const val SESSION = "0123456789abcdef0123456789ab7f3a"
 
 val CRITERIA =
     Criteria(setOf(WorkMode.REMOTE), setOf(ContractType.B2B), LanguageSkill.UP_TO_B1, LanguageSkill.B2)
@@ -62,17 +65,44 @@ const val PROFILE =
     """{"criteria":{"work_modes":["remote"],"contracts":["b2b"],"polish":"up_to_b1","english":"b2"},""" +
         """"updated_at":"2026-12-25T10:00:00Z"}"""
 
-class FakeTokenStore(
-    token: String? = TOKEN,
-) : TokenStore {
-    override val token = MutableStateFlow(token)
+const val ACCOUNT = "01a2adae-1eff-770f-b241-f5c1cd6314d6"
 
-    override suspend fun save(token: String) {
-        this.token.value = token
+class FakeSessionStore(
+    session: String? = SESSION,
+    owner: String? = ACCOUNT.takeIf { session != null },
+) : SessionStore {
+    override val session = MutableStateFlow(session)
+    override val owner = MutableStateFlow(owner)
+
+    override suspend fun save(session: String, owner: String) {
+        this.owner.value = owner
+        this.session.value = session
     }
 
-    override suspend fun delete() {
-        token.value = null
+    override suspend fun deleteSession() {
+        session.value = null
+    }
+
+    override suspend fun clear() {
+        session.value = null
+        owner.value = null
+    }
+}
+
+/** The window of Google. The user chooses the account behind [answer]. */
+class FakeGoogleAccounts(
+    var answer: GoogleAnswer = GoogleAnswer.Token("token-of-google"),
+) : GoogleAccounts {
+    val nonces = mutableListOf<String>()
+    var forgotten = 0
+
+    override suspend fun ask(activity: Context, nonce: String): GoogleAnswer {
+        nonces += nonce
+        return answer
+    }
+
+    override suspend fun forget() {
+        forgotten++
     }
 }
 
@@ -93,7 +123,7 @@ class FakeServer(
             },
         )
 
-    fun api(tokens: TokenStore = FakeTokenStore()) = JobHunterApi("https://server.example", tokens, engine)
+    fun api(sessions: SessionStore = FakeSessionStore()) = JobHunterApi("https://server.example", sessions, engine)
 }
 
 fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
@@ -247,10 +277,19 @@ fun TestScope.repository(
     server: FakeServer,
     dispatcher: CoroutineContext,
     dao: ApplicationDao = FakeApplicationDao(),
-    tokens: TokenStore = FakeTokenStore(),
+    sessions: SessionStore = FakeSessionStore(),
     clock: Clock = Clock.System,
     schedule: () -> Unit = {},
-) = ApplicationRepository(dao, server.api(tokens), appScope(dispatcher), schedule, clock)
+) = ApplicationRepository(dao, server.api(sessions), appScope(dispatcher), schedule, clock)
+
+/** The same as `AppDatabase.clear` on a phone. */
+fun clearTables(outgoing: FakeOutgoingDao, applications: FakeApplicationDao) {
+    outgoing.rows.value = emptyList()
+    applications.rows.value = emptyMap()
+    applications.analyses.value = emptyMap()
+    applications.changes.value = emptyList()
+    applications.refresh.value = null
+}
 
 /** ViewModels start their work on the main thread, here it is the test one with virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)

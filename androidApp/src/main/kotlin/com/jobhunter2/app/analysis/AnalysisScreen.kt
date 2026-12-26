@@ -99,7 +99,7 @@ private enum class Part(
 
 internal class AnalysisActions(
     val onIntent: (AnalysisIntent) -> Unit,
-    val onConnect: () -> Unit,
+    val onSignIn: () -> Unit,
     val onCriteria: () -> Unit,
     val onCv: () -> Unit,
     val onRead: () -> Unit,
@@ -115,7 +115,7 @@ fun AnalysisScreen(
     viewModel: AnalysisViewModel,
     canRemind: () -> Boolean,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onCriteria: () -> Unit,
     onCv: () -> Unit,
 ) {
@@ -125,7 +125,7 @@ fun AnalysisScreen(
         onStopOrDispose { viewModel.onIntent(AnalysisIntent.Hidden) }
     }
     LaunchedEffect(state.isDeleted) { if (state.isDeleted) onBack() }
-    AnalysisContent(state, viewModel::onIntent, onBack, onConnect, onCriteria, onCv, isAllowedNow(canRemind))
+    AnalysisContent(state, viewModel::onIntent, onBack, onSignIn, onCriteria, onCv, isAllowedNow(canRemind))
 }
 
 @Composable
@@ -133,7 +133,7 @@ internal fun AnalysisContent(
     state: AnalysisState,
     onIntent: (AnalysisIntent) -> Unit,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onCriteria: () -> Unit,
     onCv: () -> Unit,
     canRemind: Boolean = true,
@@ -160,7 +160,7 @@ internal fun AnalysisContent(
     val actions =
         AnalysisActions(
             onIntent = onIntent,
-            onConnect = onConnect,
+            onSignIn = onSignIn,
             onCriteria = onCriteria,
             onCv = onCv,
             onRead = { part = Part.TEXT },
@@ -380,7 +380,7 @@ private fun TextForm(field: TextFieldState, state: AnalysisState, actions: Analy
 @Composable
 private fun Failure(failure: ApiFailure?, actions: AnalysisActions, button: @Composable () -> Unit = {}) =
     Revealed(failure) {
-        failure?.let { FailureMessage(it, actions.onConnect) }
+        failure?.let { FailureMessage(it, actions.onSignIn) }
         button()
     }
 

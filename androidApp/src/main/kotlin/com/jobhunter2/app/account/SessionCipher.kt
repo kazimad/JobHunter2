@@ -1,4 +1,4 @@
-package com.jobhunter2.app.connection
+package com.jobhunter2.app.account
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -10,18 +10,18 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-interface TokenCipher {
-    fun encrypt(token: String): ByteArray
+interface SessionCipher {
+    fun encrypt(session: String): ByteArray
 
-    /** Null when the key is gone or the data is damaged: then the user enters the token again. */
+    /** Null when the key is gone or the data is damaged: then the user signs in again. */
     fun decrypt(encrypted: ByteArray): String?
 }
 
 /** AES-GCM with a key that never leaves the Keystore of the phone. The result is the 12 bytes of the IV and the text. */
-class KeystoreCipher : TokenCipher {
-    override fun encrypt(token: String): ByteArray {
+class KeystoreCipher : SessionCipher {
+    override fun encrypt(session: String): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key() ?: createKey()) }
-        return cipher.iv + cipher.doFinal(token.encodeToByteArray())
+        return cipher.iv + cipher.doFinal(session.encodeToByteArray())
     }
 
     override fun decrypt(encrypted: ByteArray): String? =
@@ -59,6 +59,8 @@ class KeystoreCipher : TokenCipher {
 
     private companion object {
         const val KEYSTORE = "AndroidKeyStore"
+
+        /** The name is from the time of the personal token. A new one would only leave the old key behind. */
         const val ALIAS = "access_token"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12

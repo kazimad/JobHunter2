@@ -9,20 +9,20 @@ import kotlin.test.assertTrue
 
 class ServerConfigTest {
     private val url = "jdbc:postgresql://localhost:5432/jobhunter2"
-    private val token = "123456789-token-secret._~+/=AZaz"
     private val required =
         mapOf(
             "DATABASE_URL" to url,
             "DATABASE_USER" to "me",
-            "DATABASE_PASSWORD" to "secret",
-            "ACCESS_TOKEN" to token,
+            "DATABASE_PASSWORD" to "secret password",
+            "GOOGLE_CLIENT_ID" to "1-secret.apps.googleusercontent.com",
+            "INVITED_EMAILS" to "Name@Example.com, secret@example.com",
         )
 
     @Test
     fun withoutVariablesOnlyThisComputerCanConnect() {
         val config = ServerConfig.from(required)
         assertEquals("127.0.0.1" to 8080, config.host to config.port)
-        assertEquals(listOf(url, "me", "secret"), with(config.database) { listOf(this.url, user, password) })
+        assertEquals(listOf(url, "me", "secret password"), with(config.database) { listOf(this.url, user, password) })
     }
 
     @Test
@@ -56,12 +56,29 @@ class ServerConfigTest {
     }
 
     @Test
-    fun weakTokenStopsTheStart() {
-        assertTrue(ServerConfig.from(required).accessToken.matches("Bearer $token"))
-        for (value in listOf(token.drop(1), "short", "two words ".repeat(5), "ż".repeat(40))) {
+    fun ac7_ac8_invitedAddresses() {
+        val invited = ServerConfig.from(required).invited
+        assertTrue(listOf("name@example.com", "NAME@EXAMPLE.COM", "secret@example.com").all { it in invited })
+        assertFalse(
+            listOf("other@example.com", "example.com", "", "Name@Example.com, secret@example.com").any {
+                it in
+                    invited
+            },
+        )
+        for (value in listOf(",", "name@example.com,", "name", "a@b@c", "name@example.com second@example.com")) {
             assertRejected(
-                "ACCESS_TOKEN must be at least 32 characters: letters, digits and . _ ~ + / = -",
-                required + ("ACCESS_TOKEN" to value),
+                "INVITED_EMAILS must be addresses of mail with commas between them",
+                required + ("INVITED_EMAILS" to value),
+            )
+        }
+    }
+
+    @Test
+    fun wrongClientIdStopsTheStart() {
+        for (value in listOf("1-secret", "1.apps.googleusercontent.com 2.apps.googleusercontent.com")) {
+            assertRejected(
+                "GOOGLE_CLIENT_ID must be a client id that ends with .apps.googleusercontent.com",
+                required + ("GOOGLE_CLIENT_ID" to value),
             )
         }
     }
@@ -79,7 +96,11 @@ class ServerConfigTest {
     }
 
     @Test
-    fun secretsAreNotPrinted() = assertFalse("secret" in ServerConfig.from(required).toString())
+    fun secretsAreNotPrinted() =
+        with(ServerConfig.from(required).toString()) {
+            assertFalse("example.com" in this, this)
+            assertFalse("password" in this, this)
+        }
 
     /** The message names the variable, but does not show its value. */
     private fun assertRejected(reason: String, environment: Map<String, String>) {

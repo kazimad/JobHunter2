@@ -21,6 +21,7 @@ import kotlin.time.Instant
 
 /** One text of one vacancy. A new text of the same vacancy has the next [revision] (ADR-011). */
 data class AnalysisTask(
+    val account: UUID,
     val id: UUID,
     val revision: Int,
 )
@@ -56,45 +57,50 @@ data class StoredVacancy(
     val application: Application,
 )
 
-/** Reads and writes vacancies, their facts and verdicts, and the journal of analyses. */
+/**
+ * Reads and writes vacancies, their facts and verdicts, and the journal of analyses.
+ * A vacancy of somebody else is like no vacancy (spec 005, FR-20).
+ */
 class VacancyStore(
     private val database: Database,
     private val dailyLimitUsd: BigDecimal,
     private val rules: Rules = ::evaluate,
 ) {
     /** A known [key] returns the vacancy that it created and changes nothing (spec 002, AC-18). */
-    suspend fun create(text: String, sourceUrl: String? = null, key: UUID? = null): AnalysisTask =
+    suspend fun create(account: UUID, text: String, sourceUrl: String? = null, key: UUID? = null): AnalysisTask =
         database.transaction { connection ->
             connection
                 .queryOne(
                     """
-                insert into vacancies (text, source_url, idempotency_key) values (?, ?, ?)
-                on conflict (idempotency_key) do nothing
-                returning id, revision
+                insert into vacancies (account_id, text, source_url, idempotency_key) values (?, ?, ?, ?)
+                on conflict (account_id, idempotency_key) do nothing
+                returning $TASK_COLUMNS
                 """,
+                    account,
                     text,
                     sourceUrl,
                     key,
                     read = ::readTask,
                 )?.also { connection.checkLimit(dailyLimitUsd) }
-                ?: connection.findByKey(key)!!
+                ?: connection.findByKey(account, key)!!
         }
 
     /**
      * Finds the vacancy of this link or creates it without a text (spec 002, FR-17).
      * After a refusal of the site the same row waits for a new loading. After a failure of the LLM its text is analysed again.
      */
-    suspend fun createFromLink(link: String, key: UUID? = null): LinkTask =
+    suspend fun createFromLink(account: UUID, link: String, key: UUID? = null): LinkTask =
         database.transaction { connection ->
             val linkKey = linkKey(link)
-            connection.findByKey(key)?.let { return@transaction LinkTask(it, isReady = false) }
+            connection.findByKey(account, key)?.let { return@transaction LinkTask(it, isReady = false) }
             val created =
                 connection.queryOne(
                     """
-                    insert into vacancies (source_url, link_key, idempotency_key) values (?, ?, ?)
+                    insert into vacancies (account_id, source_url, link_key, idempotency_key) values (?, ?, ?, ?)
                     on conflict do nothing
-                    returning id, revision
+                    returning $TASK_COLUMNS
                     """,
+                    account,
                     link,
                     linkKey,
                     key,
@@ -106,10 +112,11 @@ class VacancyStore(
                         update vacancies
                         set status = 'processing', reason = null, analyzed_at = null, revision = revision + 1, attempts = 0,
                             idempotency_key = coalesce(?, idempotency_key)
-                        where link_key = ? and status in ('page_unavailable', 'failed')
-                        returning id, revision
+                        where account_id = ? and link_key = ? and status in ('page_unavailable', 'failed')
+                        returning $TASK_COLUMNS
                         """,
                         key,
+                        account,
                         linkKey,
                         read = ::readTask,
                     )
@@ -118,21 +125,30 @@ class VacancyStore(
                 return@transaction LinkTask(created, isReady = false)
             }
             connection.queryOne(
-                "select id, revision, status <> 'processing' as is_ready from vacancies where link_key = ?",
+                """
+                select $TASK_COLUMNS, status <> 'processing' as is_ready
+                from vacancies where account_id = ? and link_key = ?
+                """,
+                account,
                 linkKey,
             ) { LinkTask(readTask(it), it.getBoolean("is_ready")) }
                 // The same key came twice at the same time.
-                ?: LinkTask(connection.findByKey(key)!!, isReady = false)
+                ?: LinkTask(connection.findByKey(account, key)!!, isReady = false)
         }
 
-    private fun Connection.findByKey(key: UUID?): AnalysisTask? =
-        queryOne("select id, revision from vacancies where idempotency_key = ?", key, read = ::readTask)
+    private fun Connection.findByKey(account: UUID, key: UUID?): AnalysisTask? =
+        queryOne(
+            "select $TASK_COLUMNS from vacancies where account_id = ? and idempotency_key = ?",
+            account,
+            key,
+            read = ::readTask,
+        )
 
     /**
      * Prepares the vacancy for a new analysis. The first link stays (spec 002, FR-15). Returns null when there is no such vacancy.
      * The same text during its analysis changes nothing.
      */
-    suspend fun replaceText(id: UUID, text: String, sourceUrl: String? = null): AnalysisTask? =
+    suspend fun replaceText(account: UUID, id: UUID, text: String, sourceUrl: String? = null): AnalysisTask? =
         database.transaction { connection ->
             val replaced =
                 connection.queryOne(
@@ -140,12 +156,13 @@ class VacancyStore(
                     update vacancies
                     set text = ?, source_url = coalesce(source_url, ?), status = 'processing', reason = null,
                         revision = revision + 1, attempts = 0, analyzed_at = null
-                    where id = ? and not (status = 'processing' and text is not distinct from ?)
-                    returning id, revision
+                    where id = ? and account_id = ? and not (status = 'processing' and text is not distinct from ?)
+                    returning $TASK_COLUMNS
                     """,
                     text,
                     sourceUrl,
                     id,
+                    account,
                     text,
                     read = ::readTask,
                 )
@@ -154,10 +171,16 @@ class VacancyStore(
                 connection.update("delete from facts where vacancy_id = ?", id)
                 connection.checkLimit(dailyLimitUsd)
             }
-            replaced ?: connection.queryOne("select id, revision from vacancies where id = ?", id, read = ::readTask)
+            replaced
+                ?: connection.queryOne(
+                    "select $TASK_COLUMNS from vacancies where id = ? and account_id = ?",
+                    id,
+                    account,
+                    read = ::readTask,
+                )
         }
 
-    suspend fun find(id: UUID): StoredVacancy? =
+    suspend fun find(account: UUID, id: UUID): StoredVacancy? =
         database.transaction { connection ->
             connection.queryOne(
                 """
@@ -168,9 +191,10 @@ class VacancyStore(
                 left join facts f on f.vacancy_id = v.id
                 left join verdicts r on r.vacancy_id = v.id
                 left join cv_matches m on m.vacancy_id = v.id
-                where v.id = ?
+                where v.id = ? and v.account_id = ?
                 """,
                 id,
+                account,
                 read = ::readVacancy,
             )
         }
@@ -178,7 +202,7 @@ class VacancyStore(
     /** The oldest first. */
     suspend fun unfinished(): List<AnalysisTask> =
         database.transaction {
-            it.query("select id, revision from vacancies where status = 'processing' order by id", read = ::readTask)
+            it.query("select $TASK_COLUMNS from vacancies where status = 'processing' order by id", read = ::readTask)
         }
 
     /** Counts one more attempt. Null when the analysis is not needed any more: it is finished, or the text was replaced. */
@@ -201,7 +225,7 @@ class VacancyStore(
      */
     suspend fun savePageText(task: AnalysisTask, page: LoadedPage, text: String): Boolean =
         database.transaction { connection ->
-            connection.addToJournal(task.id, page, problem = null)
+            connection.addToJournal(task, page, problem = null)
             connection.update(
                 "update vacancies set text = ? where id = ? and revision = ? and status = 'processing'",
                 text,
@@ -213,7 +237,7 @@ class VacancyStore(
     /** The link gave no text. [problem] is not always from [page]: its text can be too short or too long. */
     suspend fun savePageProblem(task: AnalysisTask, page: LoadedPage, problem: PageProblem) {
         database.transaction { connection ->
-            connection.addToJournal(task.id, page, problem)
+            connection.addToJournal(task, page, problem)
             connection.finish(task, VacancyStatus.PAGE_UNAVAILABLE, problem)
         }
     }
@@ -225,8 +249,8 @@ class VacancyStore(
      */
     suspend fun saveDone(task: AnalysisTask, result: Extraction.Done): MatchTask? =
         database.transaction { connection ->
-            Lock.PROFILE.share(connection)
-            val run = connection.addToJournal(task.id, LlmWork.FACTS, result.record)
+            connection.shareProfile(task.account)
+            val run = connection.addToJournal(task.account, task.id, LlmWork.FACTS, result.record)
             if (!connection.finish(task, VacancyStatus.DONE)) return@transaction null
             connection.update(
                 "insert into facts (vacancy_id, llm_run_id, title, company, facts) values (?, ?, ?, ?, ?::jsonb)",
@@ -236,11 +260,11 @@ class VacancyStore(
                 result.company,
                 dbJson.encodeToString(result.facts),
             )
-            val criteria = connection.readCriteria() ?: return@transaction null
+            val criteria = connection.readCriteria(task.account) ?: return@transaction null
             val analysis = rules(result.facts, criteria)
             connection.saveVerdict(task.id, analysis, criteria)
-            if (analysis.verdict == Verdict.STOP || connection.readCv() == null) return@transaction null
-            connection.startMatchIfAffordable(task.id, dailyLimitUsd)
+            if (analysis.verdict == Verdict.STOP || connection.readCv(task.account) == null) return@transaction null
+            connection.startMatchIfAffordable(task.account, task.id, dailyLimitUsd)
         }
 
     /** The analysis ended without a verdict. [record] is null when the LLM has not answered and the price is unknown. */
@@ -251,7 +275,7 @@ class VacancyStore(
             "$status is not such a result"
         }
         database.transaction { connection ->
-            if (record != null) connection.addToJournal(task.id, LlmWork.FACTS, record)
+            if (record != null) connection.addToJournal(task.account, task.id, LlmWork.FACTS, record)
             connection.finish(task, status)
         }
     }
@@ -260,17 +284,31 @@ class VacancyStore(
      * Brings saved verdicts in line with the rules of this server (ADR-012). Returns how many rows were out of date.
      * Without criteria there is nothing to compute.
      */
-    suspend fun recalculate(): Int =
-        database.transaction { connection ->
-            Lock.PROFILE.take(connection)
-            connection.readCriteria()?.let { connection.recalculate(it, rules).outOfDate } ?: 0
+    suspend fun recalculate(): Int {
+        val accounts =
+            database.transaction {
+                it.query(
+                    "select id from accounts order by id",
+                ) { row -> row.getUuid("id") }
+            }
+        return accounts.sumOf { account ->
+            database.transaction { connection ->
+                connection.holdProfile(account)
+                connection.readCriteria(account)?.let { connection.recalculate(account, it, rules).outOfDate } ?: 0
+            }
         }
+    }
 
     /** No row for a deleted vacancy: nobody needs the name of the site any more. */
-    private fun Connection.addToJournal(id: UUID, page: LoadedPage, problem: PageProblem?) {
-        val vacancy = holdVacancy(id) ?: return
+    private fun Connection.addToJournal(task: AnalysisTask, page: LoadedPage, problem: PageProblem?) {
+        val account = holdAccount(task.account) ?: return
+        val vacancy = holdVacancy(task.id) ?: return
         update(
-            "insert into page_loads (vacancy_id, site, size_bytes, duration_ms, reason) values (?, ?, ?, ?, ?)",
+            """
+            insert into page_loads (account_id, vacancy_id, site, size_bytes, duration_ms, reason)
+            values (?, ?, ?, ?, ?, ?)
+            """,
+            account,
             vacancy,
             page.site,
             page.sizeBytes,
@@ -292,7 +330,8 @@ class VacancyStore(
             task.revision,
         ) == 1
 
-    private fun readTask(row: ResultSet) = AnalysisTask(row.getUuid("id"), row.getInt("revision"))
+    private fun readTask(row: ResultSet) =
+        AnalysisTask(row.getUuid("account_id"), row.getUuid("id"), row.getInt("revision"))
 
     private fun readVacancy(row: ResultSet) =
         StoredVacancy(
@@ -320,4 +359,9 @@ class VacancyStore(
                     )?.let { readMatch(row, isStop = row.getEnum<Verdict>("verdict") == Verdict.STOP) },
             application = readApplication(row),
         )
+
+    private companion object {
+        /** For [readTask]. */
+        const val TASK_COLUMNS = "account_id, id, revision"
+    }
 }

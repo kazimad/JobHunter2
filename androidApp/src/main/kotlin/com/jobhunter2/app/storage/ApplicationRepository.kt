@@ -106,7 +106,7 @@ class ApplicationRepository(
         }
     }
 
-    /** The app is open again, or there is a new token. */
+    /** The app is open again, or there is a new session. */
     fun resume() {
         scope.launch {
             if (dao.changes().isEmpty()) return@launch
@@ -140,7 +140,7 @@ class ApplicationRepository(
             }
         when {
             failure == ApiFailure.NotFound -> gone(id)
-            failure == ApiFailure.ServerSilent || failure.needsToken -> return failure
+            failure == ApiFailure.ServerSilent || failure.needsSignIn -> return failure
             else -> {
                 // The server will never take it, and the others must not wait for it. The list shows what the server has.
                 write { dao.deleteChange(change.number) }
@@ -156,21 +156,26 @@ class ApplicationRepository(
      */
     suspend fun pushDeletions(): ApiFailure? = if (dao.changes().any { it.patch == null }) push() else null
 
-    /** The server has accepted a vacancy. It is in the list from now on, even if the network is lost right after that. */
-    suspend fun accepted(id: String) {
-        write { if (dao.find(id) == null) dao.save(Vacancy(id, VacancyStatus.PROCESSING), clock.now()) }
+    /**
+     * The server has accepted a vacancy. It is in the list from now on, even if the network is lost right after that. But not when the
+     * user has signed out in the meantime, that is what [isStillHere] is for: the next person must not see it.
+     */
+    suspend fun accepted(id: String, isStillHere: suspend () -> Boolean = { true }) {
+        write {
+            if (isStillHere() &&
+                dao.find(id) == null
+            ) {
+                dao.save(Vacancy(id, VacancyStatus.PROCESSING), clock.now())
+            }
+        }
         scope.launch { refresh() }
     }
 
     /** The server has started the analysis of [id] again. The old result is out of date from now on. */
     suspend fun startedAgain(id: String) {
         write {
-            val link =
-                dao
-                    .find(id)
-                    ?.summary
-                    ?.vacancy
-                    ?.sourceUrl
+            // The user can have deleted it or signed out.
+            val link = (dao.find(id) ?: return@write).summary.vacancy.sourceUrl
             dao.save(Vacancy(id, VacancyStatus.PROCESSING, sourceUrl = link), clock.now())
         }
     }
@@ -189,6 +194,9 @@ class ApplicationRepository(
 
     /** No answer about an old CV is on the phone after it (spec 006, FR-35). */
     suspend fun cvSaved() = write { dao.forgetComparisons() }
+
+    /** How many changes the server does not know yet. */
+    suspend fun unsentChanges(): Int = dao.changes().size
 
     /** The changes of the user wait until [block] ends. */
     suspend fun <T> whileNothingIsSent(block: suspend () -> T): T = sending.withLock { block() }

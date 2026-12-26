@@ -108,7 +108,9 @@ class FactWordsTest {
         val now = time(2026, 12, 25, 15, 5)
         val russian = Locale.forLanguageTag("ru")
         assertEquals("25 декабря", dateText(now, russian, now))
-        assertEquals("3 декабря 2025 г.", dateText(time(2025, 12, 3, 0, 0), russian, now))
+        // Newer versions of Android put a space here that does not break a line.
+        val lastYear = dateText(time(2025, 12, 3, 0, 0), russian, now).replace('\u00a0', ' ').replace('\u202f', ' ')
+        assertEquals("3 декабря 2025 г.", lastYear)
         assertEquals("25 декабря в 15:05", dateTimeText(now, russian, is24Hour = true, now).replace(", ", " в "))
         // Some versions of Android put a narrow space here.
         val american = dateTimeText(now, Locale.ENGLISH, is24Hour = false, now).replace('\u202f', ' ')

@@ -6,10 +6,11 @@ import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.Change
 import com.jobhunter2.api.VacancyStatus
+import com.jobhunter2.app.ACCOUNT
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.FakeTokenStore
-import com.jobhunter2.app.TOKEN
+import com.jobhunter2.app.FakeSessionStore
+import com.jobhunter2.app.SESSION
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.json
@@ -44,7 +45,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ApplicationRepositoryTest {
     private val dao = FakeApplicationDao()
-    private val tokens = FakeTokenStore()
+    private val sessions = FakeSessionStore()
     private var scheduled = 0
     private val offline: Answer = { throw IOException("no network") }
     private val applied = ApplicationPatch(ApplicationStatus.APPLIED, changedAt = time("2026-12-25T10:00:00Z"))
@@ -250,13 +251,13 @@ class ApplicationRepositoryTest {
         }
 
     @Test
-    fun `a wrong token keeps the changes until there is a good one`() =
+    fun `an ended session keeps the changes until there is a new one`() =
         test { server, applications ->
             server.answer = { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
             applications.change("v1", applied)
-            assertEquals(ApiFailure.WrongToken, applications.push())
+            assertEquals(ApiFailure.SessionEnded, applications.push())
             assertEquals(1, dao.changes.value.size)
-            tokens.save(TOKEN.reversed())
+            sessions.save(SESSION.reversed(), ACCOUNT)
             server.answer = echo
             applications.resume()
             assertEquals(emptyList(), dao.changes.value)
@@ -329,7 +330,7 @@ class ApplicationRepositoryTest {
         runTest {
             val dispatcher = UnconfinedTestDispatcher(testScheduler)
             val server = FakeServer(dispatcher) { error("not used") }
-            body(server, repository(server, dispatcher, dao, tokens) { scheduled++ })
+            body(server, repository(server, dispatcher, dao, sessions) { scheduled++ })
         }
 
     private companion object {

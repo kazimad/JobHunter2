@@ -8,7 +8,7 @@ import com.jobhunter2.api.VacancyText
 import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.extraction.FailureReason
 import com.jobhunter2.pages.LoadedPage
-import com.jobhunter2.server.db.Lock
+import com.jobhunter2.server.db.LIMIT_LOCK
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
 import io.ktor.client.request.post
@@ -118,7 +118,8 @@ class LimitApiTest : VacancyApiCase() {
                 launch {
                     TestDatabase.database.transaction {
                         it.createStatement().execute(
-                            "insert into vacancies (text) values ('text'); select pg_advisory_xact_lock(${Lock.LIMIT.number})",
+                            "insert into vacancies (account_id, text) values ('${TestDatabase.account}', 'text'); " +
+                                "select pg_advisory_xact_lock($LIMIT_LOCK)",
                         )
                         written.complete(Unit)
                         finish.await()

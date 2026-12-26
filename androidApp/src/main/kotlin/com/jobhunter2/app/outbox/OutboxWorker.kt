@@ -21,8 +21,8 @@ class OutboxWorker(
         val app = applicationContext as JobHunterApp
         val failure = app.applications.push()
         val isSent = app.outbox.sendAll()
-        // Without a good token another try is useless.
-        return if (isSent && (failure == null || failure.needsToken)) Result.success() else Result.retry()
+        // Without a session another try is useless.
+        return if (isSent && (failure == null || failure.needsSignIn)) Result.success() else Result.retry()
     }
 
     companion object {

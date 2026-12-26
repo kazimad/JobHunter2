@@ -1,42 +1,73 @@
 package com.jobhunter2.server
 
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.server.db.FoundSession
+import com.jobhunter2.server.db.SessionKey
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
 import io.ktor.server.request.header
+import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
-import java.security.MessageDigest
+import io.ktor.server.response.respond
+import io.ktor.util.AttributeKey
+import java.util.UUID
 
-/** The only open address: a hosting service asks it whether the server is alive. */
+/** A hosting service asks it whether the server is alive. */
 internal const val HEALTH = "/health"
+internal const val SIGN_IN = "/sign-in"
+internal const val SIGN_IN_NONCE = "/sign-in/nonce"
+internal const val PROFILE = "/profile"
 
-/** The personal token of the owner until the user login appears (FR-19, T33). Only its hash is kept. */
-class AccessToken(
-    value: String,
-) {
-    private val hash = hash(value)
+/** Every other address is closed, also one that nobody has thought about (ADR-015). */
+internal val OPEN_ADDRESSES = setOf(HEALTH, SIGN_IN, SIGN_IN_NONCE)
 
-    /** [authorization] is the whole header: `Bearer <token>`. Hashes have one length, so the time tells nothing. */
-    fun matches(authorization: String?): Boolean {
-        val (scheme, value) = authorization?.split(' ', limit = 2)?.takeIf { it.size == 2 } ?: return false
-        return scheme.equals("Bearer", ignoreCase = true) && MessageDigest.isEqual(hash, hash(value.trim()))
-    }
+/** The person behind a request. */
+class Caller(
+    val account: UUID,
+    val session: SessionKey,
+)
 
-    private fun hash(value: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
-}
+private val CALLER = AttributeKey<Caller>("Caller")
 
-/** Stands in front of all routes, so a new route is closed too. The body of a refused request is not read. */
-internal fun Application.requireToken(token: AccessToken) {
+internal val ApplicationCall.caller: Caller get() = attributes[CALLER]
+
+/** Whose data this request reads and changes. */
+internal val ApplicationCall.account: UUID get() = caller.account
+
+/**
+ * Stands in front of all routes, so a new route is closed too (spec 005, FR-9). The body of a refused request is not read.
+ * [findSession] returns null for a session that is not open.
+ */
+internal fun Application.requireSession(findSession: suspend (SessionKey) -> FoundSession?) {
     install(
-        createApplicationPlugin("RequireToken") {
+        createApplicationPlugin("RequireSession") {
             onCall { call ->
-                val isOpen = call.request.path() == HEALTH
-                if (!isOpen && !token.matches(call.request.header(HttpHeaders.Authorization))) {
-                    throw ApiException(ErrorCode.UNAUTHORIZED)
+                val path = call.request.path()
+                if (path in OPEN_ADDRESSES) return@onCall
+                val key = readKey(call.request.header(HttpHeaders.Authorization))
+                val session = key?.let { findSession(it) } ?: throw ApiException(ErrorCode.UNAUTHORIZED)
+                val account = session.account
+                when {
+                    account != null -> call.attributes.put(CALLER, Caller(account, key))
+
+                    // The data were deleted from this session, but the app has not heard the answer (FR-23).
+                    path == PROFILE && call.request.httpMethod == HttpMethod.Delete ->
+                        call.respond(HttpStatusCode.NoContent)
+
+                    else -> throw ApiException(ErrorCode.UNAUTHORIZED)
                 }
             }
         },
     )
+}
+
+/** [authorization] is the whole header: `Bearer <session>`. */
+private fun readKey(authorization: String?): SessionKey? {
+    val (scheme, value) = authorization?.split(' ', limit = 2)?.takeIf { it.size == 2 } ?: return null
+    return SessionKey(value.trim()).takeIf { scheme.equals("Bearer", ignoreCase = true) }
 }

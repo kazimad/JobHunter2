@@ -38,13 +38,13 @@ import com.jobhunter2.app.ui.Revealed
 import com.jobhunter2.app.ui.SuccessCard
 
 @Composable
-fun CvScreen(viewModel: CvViewModel, onBack: () -> Unit, onConnect: () -> Unit) {
+fun CvScreen(viewModel: CvViewModel, onBack: () -> Unit, onSignIn: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.onIntent(CvIntent.Load)
         onStopOrDispose { }
     }
-    CvContent(state, viewModel.field, viewModel::onIntent, onBack, onConnect)
+    CvContent(state, viewModel.field, viewModel::onIntent, onBack, onSignIn)
 }
 
 @Composable
@@ -53,7 +53,7 @@ internal fun CvContent(
     field: TextFieldState,
     onIntent: (CvIntent) -> Unit,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
 ) = Scaffold(topBar = { BackBar(stringResource(R.string.cv_title), onBack) }) { padding ->
     when {
         state.isLoaded ->
@@ -67,15 +67,15 @@ internal fun CvContent(
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) { CvForm(state, field, onIntent, onConnect) }
+            ) { CvForm(state, field, onIntent, onSignIn) }
         state.failure != null ->
-            LoadFailure(state.failure, { onIntent(CvIntent.Load) }, onConnect, Modifier.padding(padding))
+            LoadFailure(state.failure, { onIntent(CvIntent.Load) }, onSignIn, Modifier.padding(padding))
         else -> LinearProgressIndicator(Modifier.padding(padding).padding(16.dp).fillMaxWidth())
     }
 }
 
 @Composable
-private fun CvForm(state: CvState, field: TextFieldState, onIntent: (CvIntent) -> Unit, onConnect: () -> Unit) {
+private fun CvForm(state: CvState, field: TextFieldState, onIntent: (CvIntent) -> Unit, onSignIn: () -> Unit) {
     val focus = LocalFocusManager.current
     val isEdited by remember(state.saved) {
         derivedStateOf { !field.text.contentEquals(state.saved.orEmpty()) }
@@ -96,7 +96,7 @@ private fun CvForm(state: CvState, field: TextFieldState, onIntent: (CvIntent) -
         maxLines = 16,
     )
     Revealed(state.failure) {
-        state.failure?.let { FailureMessage(it, onConnect) }
+        state.failure?.let { FailureMessage(it, onSignIn) }
         PrimaryButton(
             text = stringResource(R.string.save),
             onClick = {

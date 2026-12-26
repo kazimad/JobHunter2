@@ -11,6 +11,7 @@ import com.jobhunter2.api.ErrorCode
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
 import com.jobhunter2.extraction.removeContacts
+import com.jobhunter2.server.db.AccountStore
 import com.jobhunter2.server.db.ProfileStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.install
@@ -27,24 +28,24 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
 /** Spec 004, section 6. */
-fun Route.profile(store: ProfileStore) =
-    route("/profile") {
+fun Route.profile(store: ProfileStore, accounts: AccountStore) =
+    route(PROFILE) {
         install(RequestBodyLimit) { bodyLimit { MAX_BODY_BYTES } }
 
         get {
-            val profile = store.find() ?: throw ApiException(ErrorCode.NOT_FOUND)
+            val profile = store.find(call.account) ?: throw ApiException(ErrorCode.NOT_FOUND)
             call.respond(Profile(profile.criteria, profile.cv, profile.updatedAt))
         }
 
         put {
             val update = readUpdate(call.receive<JsonObject>())
             val (cv, removed) = cleanCv(update.cv)
-            val (profile, changedVerdicts) = store.save(update.criteria, cv)
+            val (profile, changedVerdicts) = store.save(call.account, update.criteria, cv)
             call.respond(Profile(profile.criteria, profile.cv, profile.updatedAt, changedVerdicts, removed))
         }
 
         delete {
-            store.deleteEverything()
+            accounts.delete(call.account, call.caller.session)
             call.respond(HttpStatusCode.NoContent)
         }
     }

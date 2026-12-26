@@ -20,6 +20,7 @@ import com.jobhunter2.extraction.Extraction
 import com.jobhunter2.pages.LoadedPage
 import com.jobhunter2.rules.evaluate
 import com.jobhunter2.server.db.ProfileStore
+import com.jobhunter2.server.db.SessionKey
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
 import io.ktor.client.statement.HttpResponse
@@ -299,7 +300,7 @@ class ProfileApiTest : VacancyApiCase() {
             call(HttpMethod.Patch, "/applications/$id", """{"status":"applied","note":"note"}""")
             post(VACANCY).assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)
 
-            // A new table gets here by itself. It needs a row above, and a place in `deleteEverything`.
+            // A new table gets here by itself. It needs a row above, and `on delete cascade` from the account.
             val tables =
                 ask(
                     "select string_agg(table_name, ' ' order by table_name) from information_schema.tables " +
@@ -307,8 +308,22 @@ class ProfileApiTest : VacancyApiCase() {
                 )!!.split(" ")
             for (table in tables) assertNotEquals("0", ask("select count(*) from $table"), table)
             repeat(2) { assertEquals(HttpStatusCode.NoContent, call(HttpMethod.Delete, "/profile").status) }
-            for (table in tables - "llm_runs") assertEquals("0", ask("select count(*) from $table"), table)
-            assertEquals("1", ask("select count(*) from llm_runs where vacancy_id is null"))
+            for (
+            table in tables -
+                setOf(
+                    "llm_runs",
+                    "sessions",
+                )
+            ) {
+                assertEquals("0", ask("select count(*) from $table"), table)
+            }
+            assertEquals("1", ask("select count(*) from llm_runs where vacancy_id is null and account_id is null"))
+            // It only knows that the deletion was done here (spec 005, FR-23).
+            assertEquals("1", ask("select count(*) from sessions where account_id is null and ends_at is not null"))
+            assertEquals("1", ask("select count(*) from sessions"))
+            call(HttpMethod.Get, "/profile").assertError(HttpStatusCode.Unauthorized, ErrorCode.UNAUTHORIZED)
+            // The same person comes back.
+            TestDatabase.signIn(TestDatabase.account, SessionKey(TOKEN))
             call(HttpMethod.Get, "/profile").assertError(HttpStatusCode.NotFound, ErrorCode.NOT_FOUND)
             post(VACANCY).assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)
         }
@@ -357,8 +372,8 @@ class ProfileApiTest : VacancyApiCase() {
             execute(
                 """
                 with copies as (
-                    insert into vacancies (text, status, analyzed_at)
-                    select 'text', 'done', now() from generate_series(1, 499) returning id
+                    insert into vacancies (account_id, text, status, analyzed_at)
+                    select '${TestDatabase.account}', 'text', 'done', now() from generate_series(1, 499) returning id
                 )
                 insert into facts (vacancy_id, llm_run_id, facts) select c.id, f.llm_run_id, f.facts from copies c, facts f
                 """,

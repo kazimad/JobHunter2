@@ -21,7 +21,11 @@ class DecisionMetricTest {
     private val now = Clock.System.now()
 
     @BeforeTest
-    fun clean() = runTest { TestDatabase.clean() }
+    fun clean() =
+        runTest {
+            TestDatabase.clean()
+            TestDatabase.setProfile(criteria = null)
+        }
 
     @Test
     fun ac37_halfOfTheVacanciesGotADecisionInADay() =
@@ -60,7 +64,7 @@ class DecisionMetricTest {
             }
             val deleted = vacancy(age = 3.days)
             decide(deleted, after = 1.hours)
-            applications.delete(deleted)
+            applications.delete(TestDatabase.account, deleted)
             assertEquals(Metric(vacancies = 1, decided = 1, percent = 100), metric())
         }
 
@@ -92,10 +96,11 @@ class DecisionMetricTest {
         database.transaction { connection ->
             connection.update(
                 """
-                insert into vacancies (id, text, status, reason, created_at, application_status_changed_at)
-                values (?, 'text', ?, ?, ?::timestamptz, ?::timestamptz)
+                insert into vacancies (id, account_id, text, status, reason, created_at, application_status_changed_at)
+                values (?, ?, 'text', ?, ?, ?::timestamptz, ?::timestamptz)
                 """,
                 id,
+                TestDatabase.account,
                 status,
                 reason,
                 createdAt,
@@ -109,9 +114,9 @@ class DecisionMetricTest {
     private suspend fun decide(id: UUID, after: Duration, status: ApplicationStatus = ApplicationStatus.APPLIED) {
         val createdAt =
             applications
-                .all()
+                .all(TestDatabase.account)
                 .single { it.id == id.toString() }
                 .vacancy.createdAt
-        applications.change(id, ApplicationPatch(status = status, changedAt = createdAt + after))
+        applications.change(TestDatabase.account, id, ApplicationPatch(status = status, changedAt = createdAt + after))
     }
 }

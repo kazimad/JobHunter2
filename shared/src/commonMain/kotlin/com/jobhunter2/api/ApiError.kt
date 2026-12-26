@@ -17,9 +17,13 @@ enum class ErrorCode {
     @SerialName("bad_request")
     BAD_REQUEST,
 
-    /** No token or a wrong one (FR-19). */
+    /** No session, or its time is over: sign in again (spec 005, FR-9). In the answer to a sign-in: Google did not give this token. */
     @SerialName("unauthorized")
     UNAUTHORIZED,
+
+    /** Google knows the person, but the owner of the server did not invite them (spec 005, FR-4). */
+    @SerialName("not_invited")
+    NOT_INVITED,
 
     @SerialName("not_found")
     NOT_FOUND,
@@ -39,6 +43,10 @@ enum class ErrorCode {
     /** The money for today is spent (FR-20). The same request can succeed tomorrow. */
     @SerialName("limit_reached")
     LIMIT_REACHED,
+
+    /** The sign-in is open to everybody, so it takes only a few requests a minute (spec 005, NFR-1). */
+    @SerialName("too_many_requests")
+    TOO_MANY_REQUESTS,
 
     /** There is nothing to compare the vacancy with (spec 006, FR-4). */
     @SerialName("no_cv")

@@ -12,8 +12,8 @@ val OutgoingStatus.title: Int
             OutgoingStatus.NEW, OutgoingStatus.SENT -> R.string.sending_new
             OutgoingStatus.NO_NETWORK -> R.string.sending_no_network
             OutgoingStatus.SERVER_SILENT -> R.string.sending_server_silent
-            OutgoingStatus.NOT_CONNECTED -> R.string.failure_not_connected
-            OutgoingStatus.WRONG_TOKEN -> R.string.failure_wrong_token
+            OutgoingStatus.NOT_CONNECTED -> R.string.failure_signed_out
+            OutgoingStatus.WRONG_TOKEN -> R.string.failure_session_ended
             OutgoingStatus.LIMIT_REACHED -> R.string.failure_limit_reached
             OutgoingStatus.TEXT_TOO_SHORT -> R.string.failure_text_too_short
             OutgoingStatus.TEXT_TOO_LONG -> R.string.failure_text_too_long

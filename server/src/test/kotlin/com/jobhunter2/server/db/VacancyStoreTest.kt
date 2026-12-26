@@ -206,10 +206,14 @@ class VacancyStoreTest {
             val error =
                 assertFailsWith<SQLException> {
                     database.transaction { connection ->
-                        connection.prepareStatement("insert into vacancies (text, status) values (?, 'wrong')").use {
-                            it.setString(1, secret)
-                            it.executeUpdate()
-                        }
+                        connection
+                            .prepareStatement(
+                                "insert into vacancies (account_id, text, status) values (?, ?, 'wrong')",
+                            ).use {
+                                it.setObject(1, TestDatabase.account)
+                                it.setString(2, secret)
+                                it.executeUpdate()
+                            }
                     }
                 }
             assertContains(error.message.orEmpty(), "vacancies_status_check")

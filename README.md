@@ -11,7 +11,7 @@ Stage 1 of the brief is done: fact models and stop-factor rules, labels for 30 v
 fact extraction with an LLM, 17 invented test texts, the measurement script. Sonnet 5.6 and Opus 5.6 reach the stage 1
 threshold, Haiku 5.5 does not (see [the plan](docs/specs/001-plan.md)). The server will use Sonnet 5.6 (ADR-007).
 Stage 2, the backend, has started: the server analyses a vacancy by its text or its link and stores the result.
-Every request needs a personal token, and a daily limit stops the spending (ADR-015).
+People sign in with Google, everybody sees only their own data (ADR-031), and a daily limit stops the spending (ADR-015).
 
 ## Build
 
@@ -71,26 +71,37 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | `PATCH /applications/{id}` with `status`, `next_step_on`, `note` | The changed application. An absent field stays, `null` clears it |
 | `GET /profile` | The criteria and the CV, or `404` when there are none |
 | `PUT /profile` with `criteria`, `cv` or both | The saved profile. New criteria change all verdicts at once, without the LLM. Contacts are removed from the CV |
-| `DELETE /profile` | `204`. Deletes the profile and all vacancies |
-| `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer. The only request without a token |
+| `DELETE /profile` | `204`. Deletes the account with its profile and all vacancies |
+| `POST /sign-in/nonce` | `{"nonce": "..."}`. A number for the token of Google, good for 10 minutes and one sign-in |
+| `POST /sign-in` with `{"id_token": "..."}` | `{"session": "...", "account_id": "..."}`. Only for people from `INVITED_EMAILS`, others get `403 not_invited` |
+| `POST /sign-out` | `204`. Closes the session of the request |
+| `GET /health` | `{"status":"ok"}`, or `503` when the database does not answer |
 
-Every other request needs the header `Authorization: Bearer <ACCESS_TOKEN>`, otherwise the answer is `401 unauthorized`.
+Only `GET /health` and the two requests of the sign-in are open. Every other one needs the header `Authorization: Bearer <session>`, otherwise
+the answer is `401 unauthorized`. Everybody sees only their own data: for a record of somebody else the answer is `404`.
 When the money for today is spent, `POST` and `PUT` of a vacancy answer `429 limit_reached`. Reading and links that were analysed before still work.
 
 The contract is in section 6 of the specs [001](docs/specs/001-vacancy-analysis.md), [002](docs/specs/002-vacancy-intake.md),
-[003](docs/specs/003-analysis-and-applications.md), [004](docs/specs/004-profile-and-criteria.md) and [006](docs/specs/006-cv-match.md).
+[003](docs/specs/003-analysis-and-applications.md), [004](docs/specs/004-profile-and-criteria.md), [005](docs/specs/005-sign-in-and-limits.md) and
+[006](docs/specs/006-cv-match.md).
+
+Requests by hand need no Google. This command makes a session for one hour. In a new database it also makes an account:
+
+```bash
+SESSION=$(./gradlew -q :server:run --args=session)
+```
 
 A new database has no criteria, so an analysis has facts but no verdict. This command saves the invented criteria. Use
 `evals/private/criteria.json` for your own:
 
 ```bash
-jq '{criteria: .}' evals/synthetic/criteria.json | curl -s -X PUT -H 'Authorization: Bearer local-only-token-for-this-computer' -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/profile
+jq '{criteria: .}' evals/synthetic/criteria.json | curl -s -X PUT -H "Authorization: Bearer $SESSION" -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/profile
 ```
 
 An example with an invented vacancy:
 
 ```bash
-jq -Rs '{text: .}' evals/synthetic/texts/hidden-office.txt | curl -s -H 'Authorization: Bearer local-only-token-for-this-computer' -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/vacancies
+jq -Rs '{text: .}' evals/synthetic/texts/hidden-office.txt | curl -s -H "Authorization: Bearer $SESSION" -H 'Content-Type: application/json' -d @- http://127.0.0.1:8080/vacancies
 ```
 
 The server loads a page once and respects `robots.txt` of the site. It opens only public addresses, so a link to `localhost` does not work.
@@ -102,13 +113,13 @@ The server loads a page once and respects `robots.txt` of the site. It opens onl
 | `DATABASE_URL` | none | `jdbc:postgresql://host:port/name` |
 | `DATABASE_USER` | none | User of the database |
 | `DATABASE_PASSWORD` | none | Password of the database |
-| `ACCESS_TOKEN` | none | Secret that every request must carry, at least 32 characters. Make one with `openssl rand -hex 32` |
+| `GOOGLE_CLIENT_ID` | none | Number of the app in Google Cloud, the client of the type "Web application" |
+| `INVITED_EMAILS` | none | Who may sign in: addresses of Google accounts with commas between them |
 | `DAILY_LIMIT_USD` | `1` | What all analyses and comparisons of one UTC day may cost. `0` stops all paid work |
 | `ANTHROPIC_API_KEY` | none | Key of the Claude API. Not needed after `ant auth login` |
 
-The server does not start without the `DATABASE_…` variables and `ACCESS_TOKEN`. Only `./gradlew :server:run` fills them in: the
-database from [compose.yaml](compose.yaml) and the token `local-only-token-for-this-computer`. Everybody can read it here, so with
-another `HOST` the server asks for your own.
+The server does not start without the `DATABASE_…`, `GOOGLE_CLIENT_ID` and `INVITED_EMAILS` variables. Only `./gradlew :server:run` fills them
+in: the database from [compose.yaml](compose.yaml), and a client id and an address with which nobody can sign in.
 
 ## Deploy the server
 
@@ -118,7 +129,7 @@ another `HOST` the server asks for your own.
 
 Share a vacancy from a browser and choose JobHunter, or paste a link or a text in the app. The app shows the verdict, the dealbreakers
 with quotes from the text, the questions for the recruiter and all the facts. Without a network the vacancy waits on the phone and goes on
-its own later. The first start asks for the token and then for the criteria: without them there is no verdict. The criteria and the CV
+its own later. The first start asks for the sign-in with Google and then for the criteria: without them there is no verdict. The criteria and the CV
 are in the profile, the server removes contacts from the CV.
 
 The first screen is the list of applications: what to do today, what to decide, what is in progress. An application has a status, a date
@@ -141,10 +152,11 @@ after you connect the phone again:
 adb reverse tcp:8080 tcp:8080
 ```
 
-At the first start the app asks for the token. For a server on this computer it is `local-only-token-for-this-computer`.
-The release app has no server address before T21.
+The sign-in needs a project in Google Cloud: [deploy/README.md](deploy/README.md#the-sign-in-with-google). Give its client id to the server on
+this computer in `GOOGLE_CLIENT_ID`, your address in `INVITED_EMAILS`, and the client id to the app with `-PgoogleClientId=...`. Without it the
+button says that the sign-in did not work. The release app has no server address before T21.
 
-The emulator tests delete the app and its token from the device at the end:
+The emulator tests delete the app and its session from the device at the end:
 
 ```bash
 ./gradlew :androidApp:connectedDebugAndroidTest

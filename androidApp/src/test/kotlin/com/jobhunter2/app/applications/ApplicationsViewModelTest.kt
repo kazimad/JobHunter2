@@ -131,7 +131,7 @@ class ApplicationsViewModelTest {
             pass(1.minutes)
             assertEquals(1, server.requests.size)
             viewModel.state.value.let {
-                assertEquals(ApiFailure.WrongToken to emptyList(), it.failure to it.sections)
+                assertEquals(ApiFailure.SessionEnded to emptyList(), it.failure to it.sections)
                 assertNull(it.refreshedAt)
             }
             server.answer = { json(list()) }

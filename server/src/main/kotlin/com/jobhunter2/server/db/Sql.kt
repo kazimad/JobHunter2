@@ -43,27 +43,19 @@ internal fun ResultSet.getInstant(column: String): Instant? =
 internal inline fun <reified T : Enum<T>> ResultSet.getEnum(column: String): T? =
     getString(column)?.let { dbJson.decodeFromJsonElement(JsonPrimitive(it)) }
 
+/** Checks of the daily limit go one after another. The lock lives until the end of the transaction. */
+internal const val LIMIT_LOCK = 1L
+
 /**
- * Locks that live until the end of the transaction. Everybody who needs both takes [PROFILE] first and rows after it,
- * otherwise two transactions could wait for each other.
+ * A verdict and the criteria that gave it change together (spec 004, FR-8). One of the two locks lives until the end of the
+ * transaction. Everybody who needs other rows too takes this lock first, otherwise two transactions could wait for each other.
+ * The row of the account stands for the profile, because the very first criteria have no row of their own.
  */
-internal enum class Lock {
-    /** Checks of the daily limit go one after another. */
-    LIMIT,
+internal fun Connection.holdProfile(account: UUID) {
+    query("select 1 from accounts where id = ? for no key update", account) { }
+}
 
-    /** A verdict and the criteria that gave it change together (spec 004, FR-8). */
-    PROFILE,
-    ;
-
-    val number = ordinal + 1L
-
-    /** Waits for everybody. */
-    fun take(connection: Connection) {
-        connection.query("select pg_advisory_xact_lock(?)", number) {}
-    }
-
-    /** Waits only for [take]. */
-    fun share(connection: Connection) {
-        connection.query("select pg_advisory_xact_lock_shared(?)", number) {}
-    }
+/** Waits only for [holdProfile]. */
+internal fun Connection.shareProfile(account: UUID) {
+    query("select 1 from accounts where id = ? for share", account) { }
 }

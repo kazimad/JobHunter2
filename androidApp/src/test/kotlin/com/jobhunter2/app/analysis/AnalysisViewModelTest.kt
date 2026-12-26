@@ -194,14 +194,14 @@ class AnalysisViewModelTest {
         }
 
     @Test
-    fun `a wrong token stops until the screen opens again`() =
+    fun `the end of the session stops until the screen opens again`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
             val viewModel = viewModel(server)
             viewModel.onIntent(AnalysisIntent.Shown)
             pass(1.minutes)
             assertEquals(1, server.requests.size)
-            assertEquals(ApiFailure.WrongToken, viewModel.state.value.failure)
+            assertEquals(ApiFailure.SessionEnded, viewModel.state.value.failure)
 
             viewModel.onIntent(AnalysisIntent.Hidden)
             server.answer = { json(done) }

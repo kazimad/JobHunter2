@@ -46,7 +46,7 @@ class ApplicationsScreenTest {
     private val intents = mutableListOf<ApplicationsIntent>()
     private val opened = mutableListOf<String>()
     private var pasted = 0
-    private var connected = 0
+    private var signIns = 0
     private var state by mutableStateOf(ApplicationsState(today = today))
     private var isShown = false
 
@@ -178,11 +178,11 @@ class ApplicationsScreenTest {
     }
 
     @Test
-    fun aWrongTokenLeadsToItsForm() {
+    fun theEndOfTheSessionLeadsToTheSignIn() {
         val section = Section(SectionKind.DECIDING, listOf(deciding(summary("fit"))))
-        show(ApplicationsState(listOf(section), today, refreshed, ApiFailure.WrongToken))
-        rule.onNodeWithText("Ввести токен").performClick()
-        assertEquals(1, connected)
+        show(ApplicationsState(listOf(section), today, refreshed, ApiFailure.SessionEnded))
+        rule.onNodeWithText("Войти").performClick()
+        assertEquals(1, signIns)
     }
 
     /** AC-38. */
@@ -216,7 +216,7 @@ class ApplicationsScreenTest {
                         state = state,
                         onIntent = { intents += it },
                         onPaste = { pasted++ },
-                        onConnect = { connected++ },
+                        onSignIn = { signIns++ },
                         onOpen = { opened += it.key },
                     )
                 }

@@ -276,7 +276,7 @@ class ComparisonTest {
             server.answer = { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
             pass(5.seconds)
             viewModel.state.value.let {
-                assertEquals(ApiFailure.WrongToken to ApiFailure.WrongToken, it.failure to it.matchFailure)
+                assertEquals(ApiFailure.SessionEnded to ApiFailure.SessionEnded, it.failure to it.matchFailure)
             }
         }
 

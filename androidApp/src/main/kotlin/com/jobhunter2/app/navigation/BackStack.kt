@@ -22,3 +22,11 @@ fun MutableList<NavKey>.replaceWith(screen: Screen) {
 fun MutableList<NavKey>.back() {
     if (size > 1) removeAt(lastIndex)
 }
+
+/** Another person has come. False when there is nothing but screens about the old one: the stack stays, and its window must close. */
+fun MutableList<NavKey>.closePersonal(): Boolean {
+    fun isPersonal(screen: NavKey) = screen !is Screen || screen.isPersonal
+    if (all(::isPersonal)) return false
+    removeAll(::isPersonal)
+    return true
+}

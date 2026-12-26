@@ -98,6 +98,8 @@ class CvScreenTest {
     fun aFailureIsNextToTheButton() {
         saved(answer = null)
         rule.onNode(hasSetTextAction()).performTextInput("New ")
+        // The button closes the keyboard.
+        rule.onNodeWithText("Сохранить").performScrollTo().performClick()
         show(state.copy(failure = ApiFailure.TextTooLong))
         rule.onNodeWithText("Текст слишком длинный. Его можно сократить.").assertIsDisplayed()
         rule.onNodeWithText("Сохранить").assertIsEnabled()
@@ -115,7 +117,7 @@ class CvScreenTest {
         if (!isShown) {
             isShown = true
             rule.setContent {
-                InLanguage("ru") { CvContent(state, field, { intents += it }, onBack = {}, onConnect = {}) }
+                InLanguage("ru") { CvContent(state, field, { intents += it }, onBack = {}, onSignIn = {}) }
             }
         }
         rule.waitForIdle()

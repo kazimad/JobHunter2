@@ -1,6 +1,13 @@
 package com.jobhunter2.server
 
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.server.db.AccountStore
+import com.jobhunter2.server.db.ApplicationStore
+import com.jobhunter2.server.db.FoundSession
+import com.jobhunter2.server.db.MatchStore
+import com.jobhunter2.server.db.ProfileStore
+import com.jobhunter2.server.db.SessionKey
+import com.jobhunter2.server.db.VacancyStore
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -18,8 +25,34 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.UUID
 
-/** What every endpoint needs, and the health check. [isReady] tells whether the database answers. */
-fun Application.api(token: AccessToken, isReady: suspend () -> Boolean) {
+/** Everything that the addresses of the API need. */
+class Services(
+    val signIn: SignIn,
+    val accounts: AccountStore,
+    val vacancies: VacancyStore,
+    val runner: AnalysisRunner,
+    val matches: MatchStore,
+    val matchRunner: MatchRunner,
+    val applications: ApplicationStore,
+    val profiles: ProfileStore,
+)
+
+/** The whole server. [isReady] tells whether the database answers. */
+fun Application.jobHunter(services: Services, isReady: suspend () -> Boolean) {
+    api(services.accounts::find, isReady)
+    limitSignIn()
+    routing {
+        signIn(services.signIn)
+        signOut(services.accounts)
+        vacancies(services.vacancies, services.runner)
+        matches(services.matches, services.matchRunner)
+        applications(services.applications)
+        profile(services.profiles, services.accounts)
+    }
+}
+
+/** What every endpoint needs, and the health check. */
+internal fun Application.api(findSession: suspend (SessionKey) -> FoundSession?, isReady: suspend () -> Boolean) {
     install(CallId) {
         // The number is always ours: a number from the client could put any text into the logs.
         generate { UUID.randomUUID().toString() }
@@ -42,7 +75,7 @@ fun Application.api(token: AccessToken, isReady: suspend () -> Boolean) {
         )
     }
     installErrors()
-    requireToken(token)
+    requireSession(findSession)
 
     routing {
         get(HEALTH) {

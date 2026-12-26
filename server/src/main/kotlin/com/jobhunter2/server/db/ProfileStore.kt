@@ -4,6 +4,7 @@ import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.api.Change
 import com.jobhunter2.rules.evaluate
 import java.sql.ResultSet
+import java.util.UUID
 import kotlin.time.Instant
 
 data class StoredProfile(
@@ -17,51 +18,48 @@ data class SavedProfile(
     val changedVerdicts: Int,
 )
 
-/** The criteria and the CV of the only user (spec 004). */
+/** The criteria and the CV of every person (spec 004). */
 class ProfileStore(
     private val database: Database,
     private val rules: Rules = ::evaluate,
 ) {
-    suspend fun find(): StoredProfile? =
-        database.transaction { it.queryOne("select criteria, cv, updated_at from profile", read = ::readProfile) }
+    suspend fun find(account: UUID): StoredProfile? =
+        database.transaction {
+            it.queryOne(
+                "select criteria, cv, updated_at from profile where account_id = ?",
+                account,
+                read = ::readProfile,
+            )
+        }
 
-    /** The profile, all verdicts and all comparisons change together or not at all (FR-7). [criteria] equal to null stay as they were. */
-    suspend fun save(criteria: Criteria?, cv: Change<String>): SavedProfile =
+    /**
+     * The profile, all verdicts and all comparisons of the person change together or not at all (FR-7).
+     * [criteria] equal to null stay as they were.
+     */
+    suspend fun save(account: UUID, criteria: Criteria?, cv: Change<String>): SavedProfile =
         database.transaction { connection ->
-            Lock.PROFILE.take(connection)
-            val oldCv = connection.readCv()
+            connection.holdProfile(account)
+            val oldCv = connection.readCv(account)
             val profile =
                 connection.queryOne(
                     """
-                    insert into profile (criteria, cv) values (?::jsonb, ?)
-                    on conflict (is_only) do update
+                    insert into profile (account_id, criteria, cv) values (?, ?::jsonb, ?)
+                    on conflict (account_id) do update
                     set criteria = coalesce(excluded.criteria, profile.criteria),
                         cv = case when ? then excluded.cv else profile.cv end,
                         updated_at = now()
                     returning criteria, cv, updated_at
                     """,
+                    account,
                     criteria?.let { dbJson.encodeToString(it) },
                     (cv as? Change.To)?.value,
                     cv is Change.To,
                     read = ::readProfile,
                 )!!
-            val changedVerdicts = criteria?.let { connection.recalculate(it, rules).changed } ?: 0
-            connection.updateMatches(oldCv, profile.cv)
+            val changedVerdicts = criteria?.let { connection.recalculate(account, it, rules).changed } ?: 0
+            connection.updateMatches(account, oldCv, profile.cv)
             SavedProfile(profile, changedVerdicts)
         }
-
-    /**
-     * Deletes everything about the user (FR-22). Only the journal of analyses stays, without the vacancies: the daily limit
-     * needs the prices (FR-24). An analysis that runs now finds no vacancy and saves only its price.
-     */
-    suspend fun deleteEverything() {
-        database.transaction { connection ->
-            Lock.PROFILE.take(connection)
-            connection.update("delete from vacancies")
-            connection.update("delete from page_loads")
-            connection.update("delete from profile")
-        }
-    }
 
     private fun readProfile(row: ResultSet) =
         StoredProfile(

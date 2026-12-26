@@ -3,6 +3,8 @@ package com.jobhunter2.app.navigation
 import androidx.navigation3.runtime.NavKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class BackStackTest {
     private val stack = mutableListOf<NavKey>(Applications)
@@ -47,11 +49,11 @@ class BackStackTest {
         assertEquals(listOf<NavKey>(Applications, Analysis("v1")), stack)
     }
 
-    /** The form asked for a token, and after it there are still no criteria. */
+    /** The form asked for a sign-in, and after it there are still no criteria. */
     @Test
     fun `the form that is already there does not open twice`() {
         stack.open(EditCriteria)
-        stack.open(Connection)
+        stack.open(SignIn)
         stack.replaceWith(EditCriteria)
         assertEquals(listOf<NavKey>(Applications, EditCriteria), stack)
     }
@@ -62,5 +64,20 @@ class BackStackTest {
         val shared = mutableListOf<NavKey>(Sending("key"))
         shared.replaceWith(Analysis("v1"))
         assertEquals(listOf<NavKey>(Analysis("v1")), shared)
+    }
+
+    /** Spec 005, AC-20. The new person came through the sign-in of this window, and it stays until it is done. */
+    @Test
+    fun `the screens of the old person close and the others stay`() {
+        val stack = mutableListOf<NavKey>(Applications, Profile, EditCv, SignIn)
+        assertTrue(stack.closePersonal())
+        assertEquals(listOf<NavKey>(Applications, Profile, SignIn), stack)
+    }
+
+    @Test
+    fun `a window that is only about the old person has to close`() {
+        val shared = mutableListOf<NavKey>(Sending("key"), EditCriteria)
+        assertFalse(shared.closePersonal())
+        assertEquals(2, shared.size)
     }
 }

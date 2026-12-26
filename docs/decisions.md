@@ -258,7 +258,7 @@
   before have no title until the next analysis.
 
 ## ADR-015: A personal token and a daily limit in dollars
-- **Status:** accepted 2026-12-25, during T19. The token lives until the user login (T33), the limit per user comes in T34.
+- **Status:** accepted 2026-12-25, during T19. The token is gone since T33 (ADR-031), the limit stays. The limit per user comes in T34.
 - **Context:** every analysis costs money. Before T21 opens the port to the internet, a stranger must not be able to spend it, and
   a mistake in our own code must not spend it without an end.
 - **Decision, the token:**
@@ -444,7 +444,7 @@
   - Without a network the screen is empty after the death of the process. The cache comes with T29.
 
 ## ADR-023: Sign in with Google, our own sessions, no closed test
-- **Status:** accepted 2026-12-25 (T32). The code comes with T33 and T34 and replaces the personal token of ADR-015.
+- **Status:** accepted 2026-12-25 (T32). The code is from T33 (ADR-031) and T34. It replaces the personal token of ADR-015.
 - **Context:** the plan had ten testers. The owner gave up the closed test, so there is one user. The owner still wants the sign-in and the
   separation of data, to learn how it is done. The server has an IP address and no domain (ADR-019).
 - **Decision:**
@@ -626,18 +626,52 @@
     measurement on the 30 real vacancies does (`:evals:measure`), and it stays a manual step before a release.
   - The invented texts are cleaner than real ones. A good result here is needed, but it is not a proof.
 
+## ADR-031: How the sign-in and the separation of data work
+- **Status:** accepted 2026-12-26 (T33)
+- **Context:** ADR-023 chose Google and our own sessions. T33 had to put an owner into every table and query, check the tokens of Google, and never
+  mix two people, neither in the database nor on one phone. The tests have no network and no Google account.
+- **Decision, the server:**
+  - Nimbus JOSE + JWT checks the token of Google: signature, issuer, time, our client id. It is one jar without other libraries, and it keeps
+    the keys of Google for an hour. A key that Google does not have is a wrong token (`401`), no answer from Google is `503`.
+  - Every method of a store takes the account as its first parameter, and every query has it in `where`. A forgotten owner does not compile. The
+    test `TwoPeopleTest` calls every address with the numbers of another person and compares the answers with those for random numbers.
+  - Every transaction locks the row of the account first and the vacancies after it. With another order the deletion of an account and a running
+    analysis could stop each other for ever. People no longer wait for each other: the old lock of the profile was one for the whole server.
+  - The numbers for a sign-in (nonce) and the counter of attempts are in memory. There is one server process. After a restart the person only
+    presses the button again.
+  - A session whose data were deleted stays for a day without an account, so a repeated `DELETE /profile` gets its `204`. The server deletes ended
+    sessions every hour, apart from any request: a person who never comes back must not leave them for ever.
+  - The commands `session` and `close-sessions` are arguments of the same program. They need the terminal of the server, HTTP has no way to them.
+- **Decision, the app:**
+  - The phone remembers the number of the account that owns its data, also after the end of the session. So it notices another person.
+  - Another person comes in this order: delete the old data, then save the new session. A sender reads the session first and the vacancy after it.
+    So a vacancy of one person cannot go to the account of another, even when it was already on its way.
+  - Every window of the app watches that number. When it changes, the screens with data of the old person close. The screen of the sign-in cannot do
+    it alone: "Share" has its own window, and the person can leave the sign-in before it ends.
+  - A sign-out works without a network. The request to the server goes after it and nobody waits for it. It empties the phone with the same step
+    as the deletion of everything (ADR-032), but it does not wait for what is on its way: that goes to the account where it belongs.
+  - The window of Google is behind an interface, because an emulator has no Google account. The client id comes from the Gradle property
+    `googleClientId`. It is not a secret.
+- **Rejected:** the client library of Google for Java (ten more libraries for one check); PostgreSQL row level security (one more place with rules, and
+  the pool of connections would have to set the person every time); one more table for the numbers of a sign-in; encryption of the number of the
+  account on the phone (it says nothing without the server).
+- **Consequences:**
+  - Without a project in Google Cloud nobody can sign in. On a computer of a developer the command `session` is enough for `curl`.
+  - The server does not start without `GOOGLE_CLIENT_ID` and `INVITED_EMAILS`. `deploy.sh` checks them before it touches the old version.
+  - All sessions are closed together, because the server does not know whose address is whose (ADR-023).
+  - A second server process would need the numbers and the counter in the database.
+
 ## ADR-032: Deleting everything stops the sending first, and the privacy policy lives in the app
-- **Status:** accepted 2026-12-26 (T39). ADR-031 is reserved for the sign-in (T33).
+- **Status:** accepted 2026-12-26 (T39)
 - **Context:** one button deletes everything on the server and on the phone (spec 004, FR-22 to FR-25). The phone has a queue: a vacancy or a
   status that reaches the server a second after the deletion would stay there, and the person would think that nothing is left.
 - **Decision:**
-  - `DataDeletion` waits for what is on its way, holds the queue and the changes, asks the server, and only then empties the phone. The token
-    goes last. A failure of the server changes nothing on the phone.
+  - `DataDeletion` waits for what is on its way, holds the queue and the changes, asks the server, and only then empties the phone. A failure of the server changes nothing on the phone.
   - It runs in the scope of the app, so a closed screen does not cut it in half. The answer can get lost: a second request gets `204` too.
   - `clearAllTables` of Room empties the phone, so a new table cannot be forgotten. After it the app cuts the journal of SQLite: without that the
     deleted texts stayed in the file `app.db-wal` (seen on Android 13), and a test looks into the files now.
   - On the server a test asks PostgreSQL for the list of tables.
-    A new table without a row in that test, or without a place in `deleteEverything`, breaks the build.
+    A new table without a row in that test, or without `on delete cascade` from the account, breaks the build.
   - The name of a job site is no longer in the logs of the server, only in the journal of page loads. The deletion clears the journal and cannot
     reach the logs.
   - The policy is a screen of the app, in both languages, and works without a network. The strings are its only source.
@@ -645,9 +679,9 @@
   list empties itself with the next refresh, and a second tap repeats the deletion); a policy as a file in the repository (a second text that would
   differ from the first one); deleting the backups too (they protect from a broken disk, and they leave in two weeks by themselves).
 - **Consequences:**
-  - Whoever adds a kind of data, a receiver or a time of keeping changes the policy in the same commit. The next ones are the sign-in with
-    Google (T33) and the reports of crashes (T40).
-  - Signing out (spec 005, FR-14 and FR-17) can use the same steps: `whileNothingIsSent`, then `forgetEverything`.
+  - Whoever adds a kind of data, a receiver or a time of keeping changes the policy in the same commit. The next ones are the reports of
+    crashes (T40).
+  - Signing out (spec 005, FR-14 and FR-17) empties the phone with the same step, `Account.clearPhone`.
   - Caddy writes the IP address of a request that the server did not answer. The policy says so.
   - The numbers about Anthropic (30 days, 2 and 7 years, storage in the US) come from privacy.claude.com on 2026-12-26. They can change.
   - The policy has no contact address: the author is the only user. It needs one before other people get access.

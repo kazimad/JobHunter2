@@ -76,7 +76,7 @@ import kotlinx.serialization.json.Json
 fun CriteriaScreen(
     viewModel: CriteriaViewModel,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     /** Null when there is no list to return to. */
     onList: (() -> Unit)?,
 ) {
@@ -86,7 +86,7 @@ fun CriteriaScreen(
         onStopOrDispose { }
     }
     LaunchedEffect(state.isDone) { if (state.isDone) onBack() }
-    CriteriaContent(state, viewModel::onIntent, onBack, onConnect, onList)
+    CriteriaContent(state, viewModel::onIntent, onBack, onSignIn, onList)
 }
 
 /** The longest one is the last: so they take fewer lines. */
@@ -101,7 +101,7 @@ internal fun CriteriaContent(
     state: CriteriaState,
     onIntent: (CriteriaIntent) -> Unit,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onList: (() -> Unit)?,
 ) {
     val title =
@@ -119,7 +119,7 @@ internal fun CriteriaContent(
             if (state.failure == null) {
                 LinearProgressIndicator(Modifier.padding(padding).padding(16.dp).fillMaxWidth())
             } else {
-                LoadFailure(state.failure, { onIntent(CriteriaIntent.Load) }, onConnect, Modifier.padding(padding))
+                LoadFailure(state.failure, { onIntent(CriteriaIntent.Load) }, onSignIn, Modifier.padding(padding))
             }
         }
         return
@@ -131,7 +131,7 @@ internal fun CriteriaContent(
     Scaffold(
         topBar = { BackBar(title, onBack) },
         bottomBar = {
-            SaveBar(state, form, onConnect, onList) {
+            SaveBar(state, form, onSignIn, onList) {
                 form.toCriteria()?.let {
                     // Closes the keyboard: it would cover the answer.
                     focus.clearFocus()
@@ -402,11 +402,11 @@ private fun ParallelWork(isNeeded: Boolean, enabled: Boolean, onChange: (Boolean
 private fun SaveBar(
     state: CriteriaState,
     form: CriteriaForm,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onList: (() -> Unit)?,
     onSave: () -> Unit,
 ) = BottomBar {
-    state.failure?.let { FailureMessage(it, onConnect) }
+    state.failure?.let { FailureMessage(it, onSignIn) }
     state.changedVerdicts?.let { changed ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Saved(changed, Modifier.weight(1f))

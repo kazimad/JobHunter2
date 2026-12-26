@@ -20,14 +20,14 @@ import androidx.compose.ui.unit.dp
 import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
 
-/** The words of spec 003, FR-8. TalkBack reads them when they appear. Without a good token there is a way to enter it. */
+/** The words of spec 003, FR-8. TalkBack reads them when they appear. Without a session there is a way to sign in. */
 @Composable
-fun FailureMessage(failure: ApiFailure, onConnect: () -> Unit, modifier: Modifier = Modifier) {
+fun FailureMessage(failure: ApiFailure, onSignIn: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
         ErrorText(failure.text())
-        if (failure.needsToken) {
-            TextButton(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.connection_enter_token))
+        if (failure.needsSignIn) {
+            TextButton(onClick = onSignIn, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.sign_in))
             }
         }
     }
@@ -35,13 +35,13 @@ fun FailureMessage(failure: ApiFailure, onConnect: () -> Unit, modifier: Modifie
 
 /** Instead of a screen that has nothing to show. */
 @Composable
-fun LoadFailure(failure: ApiFailure, onRetry: () -> Unit, onConnect: () -> Unit, modifier: Modifier = Modifier) =
+fun LoadFailure(failure: ApiFailure, onRetry: () -> Unit, onSignIn: () -> Unit, modifier: Modifier = Modifier) =
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        FailureMessage(failure, onConnect)
-        if (!failure.needsToken) {
+        FailureMessage(failure, onSignIn)
+        if (!failure.needsSignIn) {
             SecondaryButton(stringResource(R.string.try_again), icon = null, onClick = onRetry)
         }
     }
@@ -58,8 +58,10 @@ fun ErrorText(text: String, modifier: Modifier = Modifier) =
 @Composable
 private fun ApiFailure.text(): String =
     when (this) {
-        ApiFailure.NotConnected -> stringResource(R.string.failure_not_connected)
-        ApiFailure.WrongToken -> stringResource(R.string.failure_wrong_token)
+        ApiFailure.SignedOut -> stringResource(R.string.failure_signed_out)
+        ApiFailure.SessionEnded -> stringResource(R.string.failure_session_ended)
+        ApiFailure.NotInvited -> stringResource(R.string.sign_in_not_invited)
+        ApiFailure.TooManyAttempts -> stringResource(R.string.sign_in_too_many_attempts)
         ApiFailure.TextTooShort -> stringResource(R.string.failure_text_too_short)
         ApiFailure.TextTooLong -> stringResource(R.string.failure_text_too_long)
         ApiFailure.LimitReached -> stringResource(R.string.failure_limit_reached)

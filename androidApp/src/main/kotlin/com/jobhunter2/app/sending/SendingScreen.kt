@@ -30,7 +30,7 @@ import com.jobhunter2.app.ui.StatusText
 fun SendingScreen(
     viewModel: SendingViewModel,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onEdit: () -> Unit,
     onSent: (vacancyId: String) -> Unit,
 ) {
@@ -43,7 +43,7 @@ fun SendingScreen(
             state.status?.needsAnotherText == true -> onEdit()
         }
     }
-    SendingContent(state, viewModel::onIntent, onBack, onConnect)
+    SendingContent(state, viewModel::onIntent, onBack, onSignIn)
 }
 
 @Composable
@@ -51,7 +51,7 @@ private fun SendingContent(
     state: SendingState,
     onIntent: (SendingIntent) -> Unit,
     onBack: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
 ) {
     Scaffold(topBar = { BackBar(stringResource(R.string.analysis_title), onBack) }) { padding ->
         Column(
@@ -82,7 +82,7 @@ private fun SendingContent(
             }
             when (status) {
                 OutgoingStatus.NOT_CONNECTED, OutgoingStatus.WRONG_TOKEN ->
-                    PrimaryButton(stringResource(R.string.connection_enter_token), onConnect)
+                    PrimaryButton(stringResource(R.string.sign_in), onSignIn)
                 OutgoingStatus.SERVER_SILENT,
                 OutgoingStatus.LIMIT_REACHED,
                 OutgoingStatus.APP_OUTDATED,
@@ -103,7 +103,7 @@ private val OutgoingStatus.note: Int?
         when (this) {
             OutgoingStatus.NO_NETWORK -> R.string.sending_no_network_note
             OutgoingStatus.SERVER_SILENT -> R.string.sending_server_silent_note
-            OutgoingStatus.NOT_CONNECTED, OutgoingStatus.WRONG_TOKEN -> R.string.sending_token_note
+            OutgoingStatus.NOT_CONNECTED, OutgoingStatus.WRONG_TOKEN -> R.string.sending_sign_in_note
             OutgoingStatus.LIMIT_REACHED,
             OutgoingStatus.APP_OUTDATED,
             OutgoingStatus.UNKNOWN,

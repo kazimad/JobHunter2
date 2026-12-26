@@ -19,23 +19,28 @@ internal data class Recalculation(
     val changed: Int,
 )
 
-/** Take [Lock.PROFILE] before it. Null when the user has not filled the criteria in yet. */
-internal fun Connection.readCriteria(): Criteria? =
-    queryOne("select criteria from profile") { it.getString("criteria") }?.let { dbJson.decodeFromString(it) }
+/** Lock the profile before it. Null when the person has not filled the criteria in yet. */
+internal fun Connection.readCriteria(account: UUID): Criteria? =
+    queryOne("select criteria from profile where account_id = ?", account) { it.getString("criteria") }
+        ?.let { dbJson.decodeFromString(it) }
 
 /**
- * Computes every verdict again from the saved facts, without the LLM (FR-14, ADR-012). The other rows are not touched.
+ * Computes every verdict of the person again from the saved facts, without the LLM (FR-14, ADR-012).
  * The locked facts cannot be deleted before the end: a verdict needs them.
  */
-internal fun Connection.recalculate(criteria: Criteria, rules: Rules): Recalculation {
+internal fun Connection.recalculate(account: UUID, criteria: Criteria, rules: Rules): Recalculation {
     val saved =
         query(
             """
             select f.vacancy_id, f.facts, r.verdict
-            from facts f left join verdicts r on r.vacancy_id = f.vacancy_id
+            from facts f
+            join vacancies v on v.id = f.vacancy_id
+            left join verdicts r on r.vacancy_id = f.vacancy_id
+            where v.account_id = ?
             order by f.vacancy_id
             for key share of f
             """,
+            account,
         ) { Triple(it.getUuid("vacancy_id"), it.getString("facts"), it.getString("verdict")) }
     var outOfDate = 0
     var changed = 0

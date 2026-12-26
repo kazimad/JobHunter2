@@ -1,11 +1,17 @@
 #!/bin/bash
 # Builds the last commit on this computer and starts it on the server:
 #   deploy/deploy.sh ubuntu@ADDRESS
-# What is not committed does not get there. The database and the secrets on the server stay as they are.
+# What is not committed does not get there. The database and the settings on the server stay as they are.
 set -euo pipefail
 target=${1:?Usage: deploy/deploy.sh ubuntu@ADDRESS}
 cd "$(dirname "$0")/.."
 revision=$(git rev-parse --short HEAD)
+
+# Without them the new version would not start, and the old one would be away already.
+if ! ssh "$target" 'grep -q "^GOOGLE_CLIENT_ID=." jobhunter2/.env && grep -q "^INVITED_EMAILS=." jobhunter2/.env'; then
+  echo "The server has no GOOGLE_CLIENT_ID or INVITED_EMAILS yet. Run setup.sh again, it asks for them (deploy/README.md)." >&2
+  exit 1
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

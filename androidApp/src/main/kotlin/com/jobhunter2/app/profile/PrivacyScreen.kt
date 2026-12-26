@@ -29,6 +29,7 @@ private enum class Section(
 ) {
     SERVER(R.string.privacy_server, R.string.privacy_server_text),
     PHONE(R.string.privacy_phone, R.string.privacy_phone_text),
+    GOOGLE(R.string.privacy_google, R.string.privacy_google_text),
     CLAUDE(R.string.privacy_claude, R.string.privacy_claude_text),
     SITES(R.string.privacy_sites, R.string.privacy_sites_text),
     LOGS(R.string.privacy_logs, R.string.privacy_logs_text),

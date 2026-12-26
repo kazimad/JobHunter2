@@ -111,7 +111,7 @@ class CvViewModelTest {
             assertEquals(1, savedTimes)
         }
 
-    /** The user comes back from the form for the token. */
+    /** The user comes back from the sign-in. */
     @Test
     fun `coming back does not replace the text`() =
         viewModelTest { dispatcher ->
@@ -121,7 +121,7 @@ class CvViewModelTest {
             viewModel.field.setTextAndPlaceCursorAtEnd("A new text")
             server.answer = { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
             viewModel.onIntent(CvIntent.Save)
-            assertEquals(ApiFailure.WrongToken, viewModel.state.value.failure)
+            assertEquals(ApiFailure.SessionEnded, viewModel.state.value.failure)
             viewModel.onIntent(CvIntent.Load)
             assertEquals(null to "A new text", viewModel.state.value.failure to viewModel.field.text.toString())
         }

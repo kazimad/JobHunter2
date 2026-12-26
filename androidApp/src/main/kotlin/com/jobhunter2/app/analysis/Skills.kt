@@ -66,7 +66,7 @@ internal fun Skills(match: CvMatch, state: AnalysisState, actions: AnalysisActio
         if (match.outdated && rows != null) Hint(stringResource(R.string.skills_outdated))
         match.action?.let { action ->
             Revealed(state.matchFailure) {
-                state.matchFailure?.let { FailureMessage(it, actions.onConnect) }
+                state.matchFailure?.let { FailureMessage(it, actions.onSignIn) }
                 if (match.reason == NoMatchReason.NO_CV) {
                     PrimaryButton(stringResource(action), actions.onCv)
                 } else {

@@ -16,7 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
 
-/** Spec 002, FR-1 and FR-18. There is no token, so nothing is sent. */
+/** Spec 002, FR-1 and FR-18. There is no session, so nothing is sent. */
 class ShareActivityTest {
     @get:Rule(order = 0)
     val cleanApp = CleanApp()
@@ -29,9 +29,9 @@ class ShareActivityTest {
     @Test
     fun ac21_ac40_textIsSavedAsItIsAndOnlyOnce() =
         share(Intent().putExtra(Intent.EXTRA_TEXT, TEXT).putExtra(Intent.EXTRA_SUBJECT, "A title")) { scenario ->
-            waitFor(R.string.failure_not_connected)
+            waitFor(R.string.failure_signed_out)
             repeat(2) { scenario.recreate() }
-            waitFor(R.string.failure_not_connected)
+            waitFor(R.string.failure_signed_out)
             assertEquals(listOf(TEXT), unsent())
         }
 

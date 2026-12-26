@@ -18,6 +18,9 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The number of our server in Google Cloud. It is not a secret, but nobody can sign in without it (README.md).
+        val googleClientId = providers.gradleProperty("googleClientId").getOrElse("")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
     buildFeatures {
         compose = true
@@ -28,7 +31,7 @@ android {
         debug {
             buildConfigField("String", "SERVER_URL", "\"http://127.0.0.1:8080\"")
         }
-        // There is no public server until T21. The domain .invalid never exists, so the token cannot go to a stranger.
+        // There is no public server until T21. The domain .invalid never exists, so the session cannot go to a stranger.
         release {
             buildConfigField("String", "SERVER_URL", "\"https://jobhunter.invalid\"")
         }
@@ -62,6 +65,9 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.datastore.preferences)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services)
+    implementation(libs.googleid)
     implementation(libs.room.runtime)
     implementation(libs.work.runtime)
     ksp(libs.room.compiler)

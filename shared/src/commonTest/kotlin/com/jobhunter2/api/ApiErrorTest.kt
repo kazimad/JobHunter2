@@ -24,8 +24,8 @@ class ApiErrorTest {
     @Test
     fun wordsOfTheApiAreNotRenamed() {
         assertEquals(
-            "bad_request unauthorized not_found method_not_allowed unsupported_media_type " +
-                "text_too_short text_too_long limit_reached no_cv not_analyzed internal_error unavailable",
+            "bad_request unauthorized not_invited not_found method_not_allowed unsupported_media_type " +
+                "text_too_short text_too_long limit_reached too_many_requests no_cv not_analyzed internal_error unavailable",
             codes<ErrorCode>(),
         )
         assertEquals(

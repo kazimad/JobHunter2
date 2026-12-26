@@ -536,7 +536,7 @@ class AnalysisScreenTest {
                             state = state,
                             onIntent = { intents += it },
                             onBack = {},
-                            onConnect = {},
+                            onSignIn = {},
                             onCriteria = { criteriaOpened++ },
                             onCv = { },
                             canRemind = canRemind,

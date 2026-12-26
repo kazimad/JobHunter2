@@ -2,38 +2,33 @@ package com.jobhunter2.app.profile
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.analysis.Criteria
+import com.jobhunter2.app.account.Account
+import com.jobhunter2.app.account.Unsent
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
-import com.jobhunter2.app.connection.TokenStore
-import com.jobhunter2.app.connection.tokenEnding
 import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.profile.ProfileState.Deletion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 data class ProfileState(
-    val connection: Connection = Connection.Unknown,
+    /** Null while the phone reads the session. */
+    val isSignedIn: Boolean? = null,
     /** Null until the server answers. */
     val saved: Saved? = null,
     val failure: ApiFailure? = null,
+    /** The user signs out, and this would be lost. */
+    val unsent: Unsent? = null,
+    /** Nothing of the user is on the phone any more. */
+    val isSignedOut: Boolean = false,
     /** All vacancies on the phone, also the ones that wait for the network. */
     val vacancies: Int = 0,
     /** Null until the user wants to delete everything. */
     val deletion: Deletion? = null,
 ) {
-    sealed interface Connection {
-        /** The phone still reads the token. */
-        data object Unknown : Connection
-
-        data object None : Connection
-
-        data class Token(
-            val ending: String,
-        ) : Connection
-    }
-
     /** What the server has. The text of the CV is not needed here. */
     data class Saved(
         val criteria: Criteria?,
@@ -56,6 +51,13 @@ data class ProfileState(
 sealed interface ProfileIntent {
     data object Shown : ProfileIntent
 
+    /** Asks first when something is not sent yet (spec 005, FR-15). */
+    data object SignOut : ProfileIntent
+
+    data object LoseUnsent : ProfileIntent
+
+    data object KeepUnsent : ProfileIntent
+
     /** Opens the question. Nothing is deleted without an answer. */
     data object AskToDelete : ProfileIntent
 
@@ -66,7 +68,7 @@ sealed interface ProfileIntent {
 
 class ProfileViewModel(
     private val api: JobHunterApi,
-    tokens: TokenStore,
+    private val account: Account,
     vacancies: Flow<Int>,
     /** Null means that nothing is left, neither on the server nor here. */
     private val deleteEverything: suspend () -> ApiFailure?,
@@ -75,14 +77,18 @@ class ProfileViewModel(
 
     init {
         viewModelScope.launch {
-            tokens.token.collect { token ->
-                val connection =
-                    token?.let { ProfileState.Connection.Token(tokenEnding(it)) } ?: ProfileState.Connection.None
+            account.isSignedIn.collect { isSignedIn ->
+                // After a new sign-in the old news makes no sense.
                 setState {
-                    // With a new token the old news makes no sense.
-                    val isNew = connection is ProfileState.Connection.Token && deletion == Deletion.Done
-                    copy(connection = connection, deletion = deletion.takeUnless { isNew })
+                    copy(isSignedIn = isSignedIn, deletion = deletion.takeUnless { isSignedIn && it == Deletion.Done })
                 }
+            }
+        }
+        viewModelScope.launch {
+            // What another person has saved must not stay here, not even without a network.
+            account.owner.drop(1).collect {
+                setState { copy(saved = null) }
+                load()
             }
         }
         viewModelScope.launch { vacancies.collect { setState { copy(vacancies = it) } } }
@@ -91,11 +97,24 @@ class ProfileViewModel(
     override fun onIntent(intent: ProfileIntent) {
         when (intent) {
             ProfileIntent.Shown -> load()
+            ProfileIntent.SignOut ->
+                viewModelScope.launch {
+                    val unsent = account.unsent()
+                    if (unsent.isEmpty) signOut() else setState { copy(unsent = unsent) }
+                }
+            ProfileIntent.LoseUnsent -> viewModelScope.launch { signOut() }
+            ProfileIntent.KeepUnsent -> setState { copy(unsent = null) }
             ProfileIntent.AskToDelete -> setState { copy(deletion = Deletion.Asking()) }
             ProfileIntent.KeepEverything ->
                 setState { copy(deletion = deletion.takeUnless { it is Deletion.Asking }) }
             ProfileIntent.DeleteEverything -> if (state.value.deletion is Deletion.Asking) delete()
         }
+    }
+
+    private suspend fun signOut() {
+        loading?.cancel()
+        account.signOut()
+        setState { ProfileState(isSignedIn = false, isSignedOut = true) }
     }
 
     private fun delete() {
@@ -127,7 +146,7 @@ class ProfileViewModel(
                         is ApiResult.Failed ->
                             when (result.failure) {
                                 // The screen says it without an error.
-                                ApiFailure.NotConnected -> copy(saved = null, failure = null)
+                                ApiFailure.SignedOut -> copy(saved = null, failure = null)
                                 // What the user has seen a minute ago is still true.
                                 ApiFailure.ServerSilent if saved != null -> this
                                 else -> copy(failure = result.failure)

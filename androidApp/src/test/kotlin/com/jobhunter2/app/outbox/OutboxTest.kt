@@ -3,11 +3,12 @@ package com.jobhunter2.app.outbox
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancyText
+import com.jobhunter2.app.ACCOUNT
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.FakeTokenStore
-import com.jobhunter2.app.TOKEN
+import com.jobhunter2.app.FakeSessionStore
+import com.jobhunter2.app.SESSION
 import com.jobhunter2.app.appScope
 import com.jobhunter2.app.json
 import com.jobhunter2.app.repository
@@ -41,7 +42,7 @@ import kotlin.time.Instant
 class OutboxTest {
     private val dao = FakeOutgoingDao()
     private val saved = FakeApplicationDao()
-    private val tokens = FakeTokenStore()
+    private val sessions = FakeSessionStore()
     private var now = Instant.parse("2026-12-25T09:00:00Z")
     private var isOnline = true
     private val scheduled = mutableListOf<Int>()
@@ -112,18 +113,18 @@ class OutboxTest {
         }
 
     @Test
-    fun `spec 004 ac23 and ac24 a new token sends what waits`() =
-        test(accepted, FakeTokenStore(null)) { server, outbox, tokens ->
+    fun `spec 004 ac23 and ac24 a new session sends what waits`() =
+        test(accepted, FakeSessionStore(null)) { server, outbox, sessions ->
             val key = outbox.add("text")
             assertEquals(OutgoingStatus.NOT_CONNECTED, dao.find(key)?.status)
-            // Without a new token another try is useless, so the system must not wake the phone for it.
+            // Without a session another try is useless, so the system must not wake the phone for it.
             assertTrue(outbox.sendAll())
             assertEquals(0, server.sent.size)
 
-            tokens.save(TOKEN)
+            sessions.save(SESSION, ACCOUNT)
             outbox.resume()
             assertEquals(OutgoingStatus.SENT, dao.find(key)?.status)
-            assertEquals("Bearer $TOKEN", server.sent.single().headers[HttpHeaders.Authorization])
+            assertEquals("Bearer $SESSION", server.sent.single().headers[HttpHeaders.Authorization])
         }
 
     @Test
@@ -268,12 +269,12 @@ class OutboxTest {
         get() = (body as? TextContent)?.let { Json.decodeFromString<VacancyText>(it.text).text }
 
     private fun test(answer: Answer, body: suspend TestScope.(FakeServer, Outbox) -> Unit) =
-        test(answer, tokens) { server, outbox, _ -> body(server, outbox) }
+        test(answer, sessions) { server, outbox, _ -> body(server, outbox) }
 
     private fun test(
         answer: Answer,
-        tokens: FakeTokenStore,
-        body: suspend TestScope.(FakeServer, Outbox, FakeTokenStore) -> Unit,
+        sessions: FakeSessionStore,
+        body: suspend TestScope.(FakeServer, Outbox, FakeSessionStore) -> Unit,
     ) = runTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val server = FakeServer(dispatcher, answer)
@@ -281,10 +282,10 @@ class OutboxTest {
             object : Clock {
                 override fun now() = now
             }
-        val applications = repository(server, dispatcher, saved, tokens, clock)
+        val applications = repository(server, dispatcher, saved, sessions, clock)
         val schedule = { scheduled += dao.rows.value.size }
         val scope = appScope(dispatcher)
-        body(server, Outbox(dao, server.api(tokens), applications, scope, { isOnline }, schedule, clock), tokens)
+        body(server, Outbox(dao, server.api(sessions), applications, scope, { isOnline }, schedule, clock), sessions)
     }
 }
 

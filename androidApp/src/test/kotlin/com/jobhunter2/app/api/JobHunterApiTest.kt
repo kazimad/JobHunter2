@@ -7,14 +7,16 @@ import com.jobhunter2.api.Applications
 import com.jobhunter2.api.Change
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
+import com.jobhunter2.api.SignInNonce
+import com.jobhunter2.api.SignedIn
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyId
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.CRITERIA
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.FakeTokenStore
+import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
-import com.jobhunter2.app.TOKEN
+import com.jobhunter2.app.SESSION
 import com.jobhunter2.app.json
 import com.jobhunter2.app.time
 import com.jobhunter2.app.viewModelTest
@@ -44,16 +46,16 @@ class JobHunterApiTest {
     private val key = UUID.randomUUID()
 
     @Test
-    fun `a text goes as it is, with the token and the key`() =
+    fun `a text goes as it is, with the session and the key`() =
         runTest {
             val server = FakeServer { json("""{"id":"v1"}""", HttpStatusCode.Accepted) }
             val text = "  Look \"here\": https://jobs.example/1?a=b&c=d\n🚲 "
-            assertEquals(ApiResult.Ok(VacancyId("v1")), server.api().createVacancy(text, key))
+            assertEquals(ApiResult.Ok(VacancyId("v1")), server.api().createVacancy(text, key, SESSION))
 
             val request = server.requests.single()
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("https://server.example/vacancies", request.url.toString())
-            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+            assertEquals("Bearer $SESSION", request.headers[HttpHeaders.Authorization])
             assertEquals(key.toString(), request.headers["Idempotency-Key"])
             assertEquals(
                 "application/json",
@@ -88,7 +90,7 @@ class JobHunterApiTest {
             assertEquals(ApiResult.Ok(VacancyId("v1")), server.api().replaceText("v1", "Look \"here\""))
             val request = server.requests.single()
             assertEquals("PUT /vacancies/v1/text", "${request.method.value} ${request.url.encodedPath}")
-            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+            assertEquals("Bearer $SESSION", request.headers[HttpHeaders.Authorization])
             assertEquals("""{"text":"Look \"here\""}""", request.body.toByteArray().decodeToString())
         }
 
@@ -100,7 +102,7 @@ class JobHunterApiTest {
             assertNull(server.api().compareWithCv("v1"))
             val request = server.requests.single()
             assertEquals("POST /vacancies/v1/cv-match", "${request.method.value} ${request.url.encodedPath}")
-            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+            assertEquals("Bearer $SESSION", request.headers[HttpHeaders.Authorization])
 
             server.answer = { json("""{"code":"limit_reached"}""", HttpStatusCode.TooManyRequests) }
             assertEquals(ApiFailure.LimitReached, server.api().compareWithCv("v1"))
@@ -158,11 +160,11 @@ class JobHunterApiTest {
             assertEquals("DELETE /vacancies/v1", "${request.method.value} ${request.url.encodedPath}")
 
             server.answer = { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
-            assertEquals(ApiFailure.WrongToken, server.api().deleteVacancy("v1"))
+            assertEquals(ApiFailure.SessionEnded, server.api().deleteVacancy("v1"))
             // A page of a hotel network is not an answer of the server.
             server.answer = { respond("<html>", HttpStatusCode.OK) }
             assertEquals(ApiFailure.ServerSilent, server.api().deleteVacancy("v1"))
-            assertEquals(ApiFailure.NotConnected, server.api(FakeTokenStore(null)).deleteVacancy("v1"))
+            assertEquals(ApiFailure.SignedOut, server.api(FakeSessionStore(null)).deleteVacancy("v1"))
             assertEquals(3, server.requests.size)
         }
 
@@ -174,7 +176,7 @@ class JobHunterApiTest {
             assertEquals("DELETE /profile", server.requests.single().let { "${it.method.value} ${it.url.encodedPath}" })
             server.answer = { throw IOException("no network") }
             assertEquals(ApiFailure.ServerSilent, server.api().deleteEverything())
-            assertEquals(ApiFailure.NotConnected, server.api(FakeTokenStore(null)).deleteEverything())
+            assertEquals(ApiFailure.SignedOut, server.api(FakeSessionStore(null)).deleteEverything())
         }
 
     @Test
@@ -182,7 +184,9 @@ class JobHunterApiTest {
         runTest {
             val expected =
                 mapOf(
-                    "unauthorized" to ApiFailure.WrongToken,
+                    "unauthorized" to ApiFailure.SessionEnded,
+                    "not_invited" to ApiFailure.NotInvited,
+                    "too_many_requests" to ApiFailure.TooManyAttempts,
                     "text_too_short" to ApiFailure.TextTooShort,
                     "text_too_long" to ApiFailure.TextTooLong,
                     "limit_reached" to ApiFailure.LimitReached,
@@ -216,7 +220,7 @@ class JobHunterApiTest {
         }
 
     @Test
-    fun `a redirect does not get the token`() =
+    fun `a redirect does not get the session`() =
         runTest {
             val server =
                 FakeServer {
@@ -243,26 +247,44 @@ class JobHunterApiTest {
         }
 
     @Test
-    fun `nothing is sent without a token`() =
+    fun `nothing is sent without a session`() =
         runTest {
             val server = FakeServer { error("No request is expected") }
-            assertEquals(ApiResult.Failed(ApiFailure.NotConnected), server.api(FakeTokenStore(null)).vacancy("v1"))
+            assertEquals(ApiResult.Failed(ApiFailure.SignedOut), server.api(FakeSessionStore(null)).vacancy("v1"))
+        }
+
+    /** Spec 005, section 6. Nobody has a session yet, so the old one must not be there. */
+    @Test
+    fun `a sign-in has two requests without a session`() =
+        runTest {
+            val server = FakeServer { json("""{"nonce":"n1"}""") }
+            assertEquals("n1", assertIs<ApiResult.Ok<SignInNonce>>(server.api().signInNonce()).value.nonce)
+            server.answer = { json("""{"session":"s1","account_id":"a1"}""") }
+            val signedIn = assertIs<ApiResult.Ok<SignedIn>>(server.api().signIn("google")).value
+            assertEquals("s1" to "a1", signedIn.session to signedIn.accountId)
+            assertEquals(
+                listOf("POST /sign-in/nonce", "POST /sign-in"),
+                server.requests.map { "${it.method.value} ${it.url.encodedPath}" },
+            )
+            assertTrue(server.requests.none { HttpHeaders.Authorization in it.headers })
+            assertEquals(
+                """{"id_token":"google"}""",
+                server.requests
+                    .last()
+                    .body
+                    .toByteArray()
+                    .decodeToString(),
+            )
         }
 
     @Test
-    fun `a token is good when the server lets the request in`() =
+    fun `a sign-out closes the session that it gets`() =
         runTest {
-            suspend fun check(answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
-                FakeServer(answer = answer).api(FakeTokenStore(null)).check(TOKEN)
-
-            assertIs<ApiResult.Ok<Profile?>>(check { json(PROFILE) })
-            // There is no profile yet.
-            assertEquals(ApiResult.Ok(null), check { json("""{"code":"not_found"}""", HttpStatusCode.NotFound) })
-            assertEquals(
-                ApiResult.Failed(ApiFailure.WrongToken),
-                check { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) },
-            )
-            assertEquals(ApiResult.Failed(ApiFailure.ServerSilent), check { throw IOException("no network") })
+            val server = FakeServer { respond("", HttpStatusCode.NoContent) }
+            assertNull(server.api(FakeSessionStore(null)).signOut("s1"))
+            val request = server.requests.single()
+            assertEquals("POST /sign-out", "${request.method.value} ${request.url.encodedPath}")
+            assertEquals("Bearer s1", request.headers[HttpHeaders.Authorization])
         }
 
     @Test
@@ -282,16 +304,6 @@ class JobHunterApiTest {
                 assertEquals("PUT https://server.example/profile", "${request.method.value} ${request.url}")
                 assertEquals(body, request.body.toByteArray().decodeToString())
             }
-        }
-
-    @Test
-    fun `a token with strange characters is wrong and is not sent`() =
-        runTest {
-            val server = FakeServer { json("{}") }
-            for (token in listOf("", "two words", "line\nbreak", "ż".repeat(32))) {
-                assertEquals(ApiResult.Failed(ApiFailure.WrongToken), server.api().check(token))
-            }
-            assertTrue(server.requests.isEmpty())
         }
 
     private suspend fun assertFailure(

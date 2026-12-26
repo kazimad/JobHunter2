@@ -12,13 +12,20 @@ sealed interface ApiResult<out T> {
 
 /** What a screen can say about a failed request (spec 003, FR-8). */
 sealed interface ApiFailure {
-    /** The user can fix it on the screen for the token. */
-    val needsToken: Boolean get() = this == NotConnected || this == WrongToken
+    /** The user can fix it with a sign-in. */
+    val needsSignIn: Boolean get() = this == SignedOut || this == SessionEnded
 
-    /** The app has no token yet, nothing was sent. */
-    data object NotConnected : ApiFailure
+    /** The phone has no session, nothing was sent. */
+    data object SignedOut : ApiFailure
 
-    data object WrongToken : ApiFailure
+    /** The server does not know the session any more. During a sign-in: it did not like the token of Google. */
+    data object SessionEnded : ApiFailure
+
+    /** Only during a sign-in (spec 005, FR-7). */
+    data object NotInvited : ApiFailure
+
+    /** Only during a sign-in (spec 005, NFR-1). */
+    data object TooManyAttempts : ApiFailure
 
     data object TextTooShort : ApiFailure
 

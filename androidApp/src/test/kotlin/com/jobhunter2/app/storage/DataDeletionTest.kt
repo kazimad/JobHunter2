@@ -3,11 +3,14 @@ package com.jobhunter2.app.storage
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.app.FakeApplicationDao
+import com.jobhunter2.app.FakeGoogleAccounts
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.FakeTokenStore
+import com.jobhunter2.app.FakeSessionStore
+import com.jobhunter2.app.account.Account
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.appScope
+import com.jobhunter2.app.clearTables
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
 import com.jobhunter2.app.outbox.Outbox
@@ -41,7 +44,8 @@ import kotlin.test.assertNull
 class DataDeletionTest {
     private val outgoing = FakeOutgoingDao()
     private val saved = FakeApplicationDao()
-    private val tokens = FakeTokenStore()
+    private val sessions = FakeSessionStore()
+    private val google = FakeGoogleAccounts()
     private val deleted = CompletableDeferred<Unit>()
 
     /** What the server is asked, without the reading. */
@@ -94,7 +98,7 @@ class DataDeletionTest {
             phone.outbox.add("text")
             phone.applications.change("v1", applied)
             assertEquals(ApiFailure.ServerSilent, phone.deletion.deleteEverything())
-            assertNotNull(tokens.token.value)
+            assertNotNull(sessions.session.value)
             assertEquals(listOf(1, 1, 1), listOf(outgoing.unsent().size, saved.all().size, saved.changes().size))
 
             // It waits only for the deletion, so now everything goes.
@@ -119,7 +123,7 @@ class DataDeletionTest {
         test { phone ->
             val both = List(2) { async(eager) { phone.deletion.deleteEverything() } }
             deleted.complete(Unit)
-            assertEquals(listOf(null, ApiFailure.NotConnected), both.awaitAll())
+            assertEquals(listOf(null, ApiFailure.SignedOut), both.awaitAll())
             assertEmpty()
         }
 
@@ -132,16 +136,18 @@ class DataDeletionTest {
             deleted.complete(Unit)
             assertNull(phone.deletion.deleteEverything())
             gate.complete(Unit)
-            assertEquals(ApiFailure.NotConnected, refresh.await())
+            assertEquals(ApiFailure.SignedOut, refresh.await())
             assertEmpty()
         }
 
-    private fun assertEmpty() {
+    private suspend fun assertEmpty() {
         assertEquals(emptyList(), outgoing.rows.value)
         assertEquals(emptyMap(), saved.rows.value)
         assertEquals(emptyList(), saved.changes.value)
         assertNull(saved.refresh.value)
-        assertNull(tokens.token.value)
+        assertNull(sessions.session.value)
+        assertNull(sessions.owner.value)
+        assertEquals(1, google.forgotten)
     }
 
     private class Phone(
@@ -157,18 +163,21 @@ class DataDeletionTest {
         runTest {
             val dispatcher = UnconfinedTestDispatcher(testScheduler).also { eager = it }
             val server = FakeServer(dispatcher) { answer(it) }
-            val applications = repository(server, dispatcher, saved, tokens)
+            val applications = repository(server, dispatcher, saved, sessions)
             val scope = appScope(dispatcher)
-            val outbox = Outbox(outgoing, server.api(tokens), applications, scope, { isOnline }, schedule = {})
+            val outbox = Outbox(outgoing, server.api(sessions), applications, scope, { isOnline }, schedule = {})
+            val account =
+                Account(
+                    sessions,
+                    server.api(sessions),
+                    google,
+                    outbox,
+                    applications,
+                    scope,
+                    { clearTables(outgoing, saved) },
+                ) {}
             val deletion =
-                DataDeletion(server.api(tokens), applications, outbox, scope) {
-                    outgoing.rows.value = emptyList()
-                    saved.rows.value = emptyMap()
-                    saved.analyses.value = emptyMap()
-                    saved.changes.value = emptyList()
-                    saved.refresh.value = null
-                    tokens.delete()
-                }
+                DataDeletion(server.api(sessions), applications, outbox, scope, account::clearPhone)
             applications.refresh()
             test(Phone(outbox, applications, deletion))
         }

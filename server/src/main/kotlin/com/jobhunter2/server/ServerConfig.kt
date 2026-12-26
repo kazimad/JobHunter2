@@ -7,7 +7,9 @@ data class ServerConfig(
     val host: String,
     val port: Int,
     val database: DatabaseConfig,
-    val accessToken: AccessToken,
+    /** The number of our app in Google. A token for another app does not let anybody in (spec 005, FR-2). */
+    val googleClientId: String,
+    val invited: Invited,
     /** What all analyses of one UTC day may cost (FR-20). Zero stops them. */
     val dailyLimitUsd: BigDecimal,
 ) {
@@ -17,8 +19,8 @@ data class ServerConfig(
         private const val DEFAULT_PORT = 8080
         private val DEFAULT_DAILY_LIMIT_USD = BigDecimal("1")
 
-        /** The characters that HTTP allows in such a token. `openssl rand -hex 32` makes 64 of them. */
-        private val TOKEN = Regex("[A-Za-z0-9._~+/=-]{32,}")
+        /** Only against a mistake in typing: Google knows better what an address is. */
+        private val EMAIL = Regex("[^@\\s]+@[^@\\s]+")
 
         fun from(environment: Map<String, String>): ServerConfig {
             val settings = environment.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
@@ -34,7 +36,8 @@ data class ServerConfig(
                         user = required("DATABASE_USER"),
                         password = required("DATABASE_PASSWORD"),
                     ),
-                accessToken = readToken(required("ACCESS_TOKEN")),
+                googleClientId = readClientId(required("GOOGLE_CLIENT_ID")),
+                invited = readInvited(required("INVITED_EMAILS")),
                 dailyLimitUsd = settings["DAILY_LIMIT_USD"]?.let(::readLimit) ?: DEFAULT_DAILY_LIMIT_USD,
             )
         }
@@ -46,9 +49,17 @@ data class ServerConfig(
             value.takeIf { it.startsWith("jdbc:postgresql://") }
                 ?: throw ConfigException("DATABASE_URL", "an address that starts with jdbc:postgresql://")
 
-        private fun readToken(value: String): AccessToken =
-            value.takeIf(TOKEN::matches)?.let(::AccessToken)
-                ?: throw ConfigException("ACCESS_TOKEN", "at least 32 characters: letters, digits and . _ ~ + / = -")
+        private fun readClientId(value: String): String =
+            value.takeIf { it.endsWith(".apps.googleusercontent.com") && ' ' !in it }
+                ?: throw ConfigException("GOOGLE_CLIENT_ID", "a client id that ends with .apps.googleusercontent.com")
+
+        private fun readInvited(value: String): Invited {
+            val emails = value.split(',').map { it.trim() }
+            if (!emails.all(EMAIL::matches)) {
+                throw ConfigException("INVITED_EMAILS", "addresses of mail with commas between them")
+            }
+            return Invited(emails)
+        }
 
         private fun readLimit(value: String): BigDecimal =
             value.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }

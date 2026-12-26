@@ -43,20 +43,20 @@ fun Route.vacancies(store: VacancyStore, runner: AnalysisRunner) =
             val error = checkVacancyText(text)
             // Too little for an analysis, so the vacancy is behind the link (spec 002, FR-2).
             if (error == TextError.TOO_SHORT && link != null) {
-                val (task, isReady) = store.createFromLink(link, key)
+                val (task, isReady) = store.createFromLink(call.account, link, key)
                 runner.start(task)
                 val status = if (isReady) HttpStatusCode.OK else HttpStatusCode.Accepted
                 call.respond(status, VacancyId(task.id.toString()))
                 return@post
             }
             error?.let { throw it.toException() }
-            val task = store.create(text, link, key)
+            val task = store.create(call.account, text, link, key)
             runner.start(task)
             call.respond(HttpStatusCode.Accepted, VacancyId(task.id.toString()))
         }
 
         get("/{id}") {
-            val vacancy = store.find(call.vacancyId()) ?: throw ApiException(ErrorCode.NOT_FOUND)
+            val vacancy = store.find(call.account, call.vacancyId()) ?: throw ApiException(ErrorCode.NOT_FOUND)
             call.respond(vacancy.toApi())
         }
 
@@ -64,7 +64,8 @@ fun Route.vacancies(store: VacancyStore, runner: AnalysisRunner) =
             val id = call.vacancyId()
             val text = call.receive<VacancyText>().text.storable()
             checkVacancyText(text)?.let { throw it.toException() }
-            val task = store.replaceText(id, text, firstLink(text)) ?: throw ApiException(ErrorCode.NOT_FOUND)
+            val task =
+                store.replaceText(call.account, id, text, firstLink(text)) ?: throw ApiException(ErrorCode.NOT_FOUND)
             runner.start(task)
             call.respond(HttpStatusCode.Accepted, VacancyId(task.id.toString()))
         }

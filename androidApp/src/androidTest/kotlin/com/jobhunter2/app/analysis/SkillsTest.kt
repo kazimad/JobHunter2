@@ -306,7 +306,7 @@ class SkillsTest {
                         state = state,
                         onIntent = { intents += it },
                         onBack = {},
-                        onConnect = {},
+                        onSignIn = {},
                         onCriteria = {},
                         onCv = { cvOpened++ },
                     )

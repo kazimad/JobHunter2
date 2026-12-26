@@ -24,19 +24,19 @@ import kotlin.time.Instant
 /** Spec 003, section 6. */
 fun Route.applications(store: ApplicationStore) {
     delete("/vacancies/{id}") {
-        store.delete(call.vacancyId())
+        store.delete(call.account, call.vacancyId())
         call.respond(HttpStatusCode.NoContent)
     }
 
     route("/applications") {
         install(RequestBodyLimit) { bodyLimit { MAX_BODY_BYTES } }
 
-        get { call.respond(Applications(store.all())) }
+        get { call.respond(Applications(store.all(call.account))) }
 
         patch("/{id}") {
             val id = call.vacancyId()
             val patch = call.receive<ApplicationPatch>().checked()
-            call.respond(store.change(id, patch) ?: throw ApiException(ErrorCode.NOT_FOUND))
+            call.respond(store.change(call.account, id, patch) ?: throw ApiException(ErrorCode.NOT_FOUND))
         }
     }
 }

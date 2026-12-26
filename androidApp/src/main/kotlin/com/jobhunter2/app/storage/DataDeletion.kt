@@ -14,7 +14,7 @@ class DataDeletion(
     private val applications: ApplicationRepository,
     private val outbox: Outbox,
     private val scope: CoroutineScope,
-    /** Empties the tables and forgets the token. */
+    /** The same step as in a sign-out. */
     private val clearPhone: suspend () -> Unit,
 ) {
     private val mutex = Mutex()
@@ -31,7 +31,7 @@ class DataDeletion(
 
     private suspend fun deleteNow(): ApiFailure? {
         val failure = api.deleteEverything()
-        if (failure == null) applications.forgetEverything(clearPhone)
+        if (failure == null) clearPhone()
         return failure
     }
 }

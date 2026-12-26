@@ -21,9 +21,11 @@ import com.jobhunter2.extraction.LlmRequest
 import com.jobhunter2.extraction.Matching
 import com.jobhunter2.extraction.TokenUsage
 import com.jobhunter2.pages.LoadedPage
+import com.jobhunter2.server.db.AccountStore
 import com.jobhunter2.server.db.ApplicationStore
 import com.jobhunter2.server.db.MatchStore
 import com.jobhunter2.server.db.ProfileStore
+import com.jobhunter2.server.db.SessionKey
 import com.jobhunter2.server.db.TestDatabase
 import com.jobhunter2.server.db.VacancyStore
 import com.jobhunter2.server.db.update
@@ -40,7 +42,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
@@ -58,6 +59,8 @@ import kotlin.time.Duration.Companion.seconds
 /** The server with a real database. Only the LLM and the pages are not real. */
 abstract class VacancyApiCase {
     protected val store = VacancyStore(TestDatabase.database, NO_LIMIT)
+    protected val accounts = AccountStore(TestDatabase.database)
+    protected val google = FakeGoogle(accounts)
     protected val criteria =
         Criteria(
             setOf(WorkMode.REMOTE),
@@ -97,6 +100,7 @@ abstract class VacancyApiCase {
         matches: MatchStore = MatchStore(TestDatabase.database, NO_LIMIT),
         cv: String? = null,
         match: suspend (String, String) -> Matching = { _, _ -> error("This test has no CV") },
+        signIn: SignIn = google.signIn(),
         test: suspend ApplicationTestBuilder.() -> Unit,
     ) = MatchRunner(matches) { text, usedCv ->
         matched += text to usedCv
@@ -114,16 +118,24 @@ abstract class VacancyApiCase {
             },
             startMatch = matchRunner::start,
         ).use { runner ->
-            runBlocking { TestDatabase.setProfile(criteria, cv) }
+            runBlocking {
+                TestDatabase.setProfile(criteria, cv)
+                TestDatabase.signIn(TestDatabase.account, SessionKey(TOKEN))
+            }
             testApplication {
                 application {
-                    api(AccessToken(TOKEN), isReady = { true })
-                    routing {
-                        vacancies(store, runner)
-                        matches(matches, matchRunner)
-                        applications(ApplicationStore(TestDatabase.database))
-                        profile(profiles)
-                    }
+                    val services =
+                        Services(
+                            signIn,
+                            accounts,
+                            store,
+                            runner,
+                            matches,
+                            matchRunner,
+                            ApplicationStore(TestDatabase.database),
+                            profiles,
+                        )
+                    jobHunter(services, isReady = { true })
                 }
                 if (restart) {
                     store.recalculate()
@@ -155,10 +167,11 @@ abstract class VacancyApiCase {
         method: HttpMethod,
         path: String,
         body: String? = null,
+        session: String? = TOKEN,
     ): HttpResponse =
         client.request(path) {
             this.method = method
-            bearerAuth(TOKEN)
+            session?.let(::bearerAuth)
             if (body != null) {
                 contentType(ContentType.Application.Json)
                 setBody(body)
@@ -215,6 +228,7 @@ abstract class VacancyApiCase {
     }
 
     protected companion object {
+        /** The session of [TestDatabase.account]. */
         const val TOKEN = "0123456789abcdef0123456789abcdef"
 
         /** All tests share one database, so together they spend more than one day allows. */

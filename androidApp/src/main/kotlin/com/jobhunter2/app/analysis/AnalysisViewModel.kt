@@ -241,7 +241,7 @@ class AnalysisViewModel(
         return when {
             vacancy.status == VacancyStatus.FAILED && text != null -> replaceText(text)
             // The server finds the same vacancy by its link and loads the page again (spec 002, FR-17).
-            link != null -> startedAgain(api.createVacancy(link, UUID.randomUUID()))
+            link != null -> startedAgain(api.createVacancy(link, UUID.randomUUID(), api.session()))
             else -> null
         }
     }

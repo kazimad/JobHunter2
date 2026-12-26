@@ -80,7 +80,7 @@ class Outbox(
         }
     }
 
-    /** The app is open again, or there is a new token: a good moment for everything that waits. */
+    /** The app is open again, or there is a new session: a good moment for everything that waits. */
     fun resume() {
         scope.launch {
             if (dao.unsent().none { it.status.isAutomatic }) return@launch
@@ -89,7 +89,7 @@ class Outbox(
         }
     }
 
-    /** False when something is worth another try later. Without a good token it is not: a new token calls [resume]. */
+    /** False when something is worth another try later. Without a session it is not: a new one calls [resume]. */
     suspend fun sendAll(): Boolean {
         dao.unsent().filter { it.status.isAutomatic }.forEach { send(it.key) }
         return dao.unsent().none { it.status in TRY_LATER }
@@ -104,12 +104,15 @@ class Outbox(
         locks.computeIfAbsent(key) { Mutex() }.withLock { places.withPermit { sendNow(key) } }
 
     private suspend fun sendNow(key: String) {
+        // First the session and then the vacancy. Another person comes in the other order: the old vacancies are deleted and then the
+        // session is new. So a vacancy of one person never goes to the account of another (spec 005, FR-17).
+        val session = api.session()
         val outgoing = dao.find(key)?.takeIf { it.status.isAutomatic } ?: return
         val result =
             applications.pushDeletions()?.let { ApiResult.Failed(it) }
-                ?: api.createVacancy(outgoing.text, UUID.fromString(key))
+                ?: api.createVacancy(outgoing.text, UUID.fromString(key), session)
         // First there and then here: the vacancy is never missing in the list.
-        if (result is ApiResult.Ok) applications.accepted(result.value.id)
+        if (result is ApiResult.Ok) applications.accepted(result.value.id, isStillHere = { dao.find(key) != null })
         dao.update(
             when (result) {
                 is ApiResult.Ok ->
@@ -130,14 +133,15 @@ class Outbox(
 
     private fun status(failure: ApiFailure): OutgoingStatus =
         when (failure) {
-            ApiFailure.NotConnected -> OutgoingStatus.NOT_CONNECTED
-            ApiFailure.WrongToken -> OutgoingStatus.WRONG_TOKEN
+            ApiFailure.SignedOut -> OutgoingStatus.NOT_CONNECTED
+            ApiFailure.SessionEnded -> OutgoingStatus.WRONG_TOKEN
             ApiFailure.TextTooShort -> OutgoingStatus.TEXT_TOO_SHORT
             ApiFailure.TextTooLong -> OutgoingStatus.TEXT_TOO_LONG
             ApiFailure.LimitReached -> OutgoingStatus.LIMIT_REACHED
             ApiFailure.ServerSilent -> if (isOnline()) OutgoingStatus.SERVER_SILENT else OutgoingStatus.NO_NETWORK
             ApiFailure.AppOutdated -> OutgoingStatus.APP_OUTDATED
-            ApiFailure.NotFound, is ApiFailure.Unknown -> OutgoingStatus.UNKNOWN
+            ApiFailure.NotFound, ApiFailure.NotInvited, ApiFailure.TooManyAttempts, is ApiFailure.Unknown ->
+                OutgoingStatus.UNKNOWN
         }
 
     private companion object {

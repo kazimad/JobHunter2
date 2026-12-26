@@ -3,6 +3,7 @@ package com.jobhunter2.server
 import com.jobhunter2.analysis.MinRate
 import com.jobhunter2.api.ApiError
 import com.jobhunter2.api.ErrorCode
+import com.jobhunter2.server.db.FoundSession
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.HttpRequestBuilder
@@ -26,6 +27,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import java.sql.SQLException
 import java.sql.SQLTransientConnectionException
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -44,7 +46,7 @@ class ApiTest {
         }
 
     @Test
-    fun ac38_everythingButHealthNeedsTheToken() =
+    fun ac38_everythingButHealthNeedsASession() =
         api {
             assertEquals(HttpStatusCode.OK, stranger.get("/health").status)
             assertEquals(HttpStatusCode.NotFound, stranger.get("/nothing") { authorization("bearer  $TOKEN") }.status)
@@ -60,7 +62,7 @@ class ApiTest {
         }
 
     @Test
-    fun ac39_tokenStaysOutOfLogs() {
+    fun ac39_sessionStaysOutOfLogs() {
         val logs =
             logsOf {
                 api {
@@ -88,6 +90,11 @@ class ApiTest {
             client.get("/stopping-database").assertError(HttpStatusCode.ServiceUnavailable, ErrorCode.UNAVAILABLE)
             client.get("/wrong-sql").assertError(HttpStatusCode.InternalServerError, ErrorCode.INTERNAL_ERROR)
         }
+
+    /** The person deleted their data from another phone while this request ran. */
+    @Test
+    fun lostAccountMeansSignInAgain() =
+        api { client.get("/deleted-account").assertError(HttpStatusCode.Unauthorized, ErrorCode.UNAUTHORIZED) }
 
     @Test
     fun ac28_unknownPath() = api { client.get("/nothing").assertError(HttpStatusCode.NotFound, ErrorCode.NOT_FOUND) }
@@ -153,7 +160,7 @@ class ApiTest {
     }
 
     private class Api(
-        /** Sends the right token with every request. */
+        /** Sends the right session with every request. */
         val client: HttpClient,
         val stranger: HttpClient,
     )
@@ -161,11 +168,12 @@ class ApiTest {
     private fun api(isReady: Boolean = true, test: suspend Api.() -> Unit) =
         testApplication {
             application {
-                api(AccessToken(TOKEN)) { isReady }
+                api({ key -> FoundSession(ACCOUNT).takeIf { key.value == TOKEN } }) { isReady }
                 routing {
                     get("/fail") { throw IllegalStateException(SECRET, IllegalArgumentException(SECRET)) }
                     get("/lost-database") { throw SQLTransientConnectionException(SECRET) }
                     get("/stopping-database") { throw SQLException(SECRET, "57P01") }
+                    get("/deleted-account") { throw SQLException(SECRET, "23503") }
                     get("/wrong-sql") { throw SQLException(SECRET, "42601") }
                     post("/rate") { call.respond(call.receive<MinRate>()) }
                 }
@@ -185,5 +193,6 @@ class ApiTest {
     private companion object {
         const val SECRET = "a-piece-of-a-vacancy"
         const val TOKEN = "0123456789abcdef0123456789abcdef"
+        val ACCOUNT: UUID = UUID.randomUUID()
     }
 }

@@ -57,10 +57,29 @@ class LockOrderTest {
                     }
                 }
             hasFacts.await()
-            ProfileStore(database).save(criteria.copy(needsParallelWork = true), Change.To("Java"))
+            ProfileStore(
+                database,
+            ).save(TestDatabase.account, criteria.copy(needsParallelWork = true), Change.To("Java"))
 
             deletion.await()
-            assertEquals("Java", ProfileStore(database).find()?.cv)
+            assertEquals("Java", ProfileStore(database).find(TestDatabase.account)?.cv)
             assertNull(vacancies.find(analysis.id)?.facts)
         }
+
+    /** The cleaning of sessions does not wait for a deletion of an account, so it cannot stop one. */
+    @Test(timeout = 20_000)
+    fun endedSessionsAreSkippedWhileAnotherTransactionHasThem() {
+        val accounts = AccountStore(database)
+        runBlocking {
+            TestDatabase.clean()
+            accounts.signIn("google-1")
+            accounts.signIn("google-2")
+            database.transaction { it.update("update sessions set last_used_at = now() - interval '91 days'") }
+            database.transaction { connection ->
+                connection.query("select 1 from sessions limit 1 for update") { }
+                assertEquals(1, runBlocking { accounts.deleteEndedSessions() })
+            }
+            assertEquals(1, accounts.deleteEndedSessions())
+        }
+    }
 }

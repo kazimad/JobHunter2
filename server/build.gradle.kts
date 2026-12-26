@@ -23,12 +23,15 @@ dependencies {
     implementation(libs.ktor.server.call.logging)
     implementation(libs.ktor.server.call.id)
     implementation(libs.ktor.server.body.limit)
+    implementation(libs.ktor.server.rate.limit)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.hikari)
     implementation(libs.flyway.core)
     runtimeOnly(libs.flyway.postgresql)
     implementation(libs.postgresql)
     implementation(libs.logback.classic)
+    // Checks the tokens of Google (ADR-031).
+    implementation(libs.nimbus.jwt)
     // The invented vacancies and the recorded answers of the model (ADR-030).
     testImplementation(project(":evals"))
     testImplementation(libs.kotlin.test)
@@ -44,21 +47,16 @@ tasks.run.configure {
             "DATABASE_URL" to provider { "jdbc:postgresql://127.0.0.1:5432/jobhunter2" },
             "DATABASE_USER" to provider { "jobhunter2" },
             "DATABASE_PASSWORD" to provider { "local-only" },
-            // Everybody can read it in git, so it is good only while other computers cannot connect.
-            "ACCESS_TOKEN" to provider { "local-only-token-for-this-computer" },
+            // Nobody can sign in with these two. `./gradlew :server:run --args=session` makes a session for this computer.
+            "GOOGLE_CLIENT_ID" to provider { "local-only.apps.googleusercontent.com" },
+            "INVITED_EMAILS" to provider { "nobody@example.com" },
         )
     // Only at the start of the task: `environment` called earlier puts all variables of this run, keys included,
     // into the configuration cache, and every later run gets them.
     doFirst {
         val task = this as JavaExec
-        val host =
-            task.environment["HOST"]
-                ?.toString()
-                .orEmpty()
-                .trim()
-        val isLocal = host.isEmpty() || host == "127.0.0.1"
         defaults
-            .filterKeys { task.environment[it] == null && (isLocal || it != "ACCESS_TOKEN") }
+            .filterKeys { task.environment[it] == null }
             .forEach { (name, value) -> task.environment(name, value.get()) }
     }
 }

@@ -31,13 +31,13 @@ import androidx.navigation3.ui.NavDisplay
 import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.OpenedNotice
 import com.jobhunter2.app.R
+import com.jobhunter2.app.account.SignInScreen
+import com.jobhunter2.app.account.SignInViewModel
 import com.jobhunter2.app.analysis.AnalysisScreen
 import com.jobhunter2.app.analysis.AnalysisViewModel
 import com.jobhunter2.app.applications.ApplicationsScreen
 import com.jobhunter2.app.applications.ApplicationsViewModel
 import com.jobhunter2.app.applications.ListRow
-import com.jobhunter2.app.connection.ConnectionScreen
-import com.jobhunter2.app.connection.ConnectionViewModel
 import com.jobhunter2.app.paste.PasteScreen
 import com.jobhunter2.app.paste.PasteViewModel
 import com.jobhunter2.app.profile.CriteriaScreen
@@ -68,8 +68,8 @@ fun AppNavigation(app: JobHunterApp, notices: Flow<OpenedNotice>) {
     val backStack = rememberNavBackStack(Applications)
     var isStarted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        // Without a token the app can do nothing, so it asks for it first (spec 004, the first start).
-        if (!isStarted && app.tokens.token.first() == null) backStack.open(Connection)
+        // Without a sign-in the app can do nothing, so it asks for it first (spec 004, the first start).
+        if (!isStarted && !app.account.isSignedIn.first()) backStack.open(SignIn)
         isStarted = true
         notices.collect { notice ->
             val id = notice.vacancyId
@@ -118,7 +118,14 @@ fun AppScreens(
     }
     AskForNotifications(app.applications.hasSteps, app.stepNotification::isAllowed)
     val back = { if (backStack.size > 1) backStack.back() else onExit() }
-    val connect = { backStack.open(Connection) }
+    val signIn = { backStack.open(SignIn) }
+    var owner by rememberSaveable { mutableStateOf<String?>(null) }
+    val closeForAnother = { now: String? ->
+        if (owner != null && owner != now && !backStack.closePersonal()) onExit()
+        owner = now
+    }
+    // The person can change in another window of the app: "Share" has its own.
+    LaunchedEffect(app) { app.account.owner.collect(closeForAnother) }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -135,7 +142,7 @@ fun AppScreens(
                     ApplicationsScreen(
                         viewModel = viewModel { ApplicationsViewModel(app.applications, app.outbox) },
                         onPaste = { backStack.open(Paste()) },
-                        onConnect = connect,
+                        onSignIn = signIn,
                         onOpen = {
                             backStack.open(
                                 when (it) {
@@ -154,9 +161,13 @@ fun AppScreens(
                                     combine(app.applications.all, app.outbox.unsent) { saved, unsent ->
                                         saved.size + unsent.size
                                     }
-                                ProfileViewModel(app.api, app.tokens, vacancies, app.deletion::deleteEverything)
+                                ProfileViewModel(app.api, app.account, vacancies, app.deletion::deleteEverything)
                             },
                         onOpen = backStack::open,
+                        onSignedOut = {
+                            backStack.openTab(Applications)
+                            backStack.open(SignIn)
+                        },
                     )
                 }
                 entry<Privacy> { PrivacyScreen(onBack = back) }
@@ -164,7 +175,7 @@ fun AppScreens(
                     CriteriaScreen(
                         viewModel = viewModel { CriteriaViewModel(app.api, app.applications::criteriaSaved) },
                         onBack = back,
-                        onConnect = connect,
+                        onSignIn = signIn,
                         onList = onList,
                     )
                 }
@@ -172,7 +183,7 @@ fun AppScreens(
                     CvScreen(
                         viewModel = viewModel { CvViewModel(app.api, app.applications::cvSaved) },
                         onBack = back,
-                        onConnect = connect,
+                        onSignIn = signIn,
                     )
                 }
                 entry<Paste> { screen ->
@@ -186,7 +197,7 @@ fun AppScreens(
                     SendingScreen(
                         viewModel = viewModel { SendingViewModel(screen.key, app.outbox) },
                         onBack = back,
-                        onConnect = connect,
+                        onSignIn = signIn,
                         onEdit = { backStack.replaceWith(Paste(screen.key)) },
                         onSent = { backStack.replaceWith(Analysis(it)) },
                     )
@@ -204,16 +215,20 @@ fun AppScreens(
                             },
                         canRemind = app.stepNotification::isAllowed,
                         onBack = back,
-                        onConnect = connect,
+                        onSignIn = signIn,
                         onCriteria = { backStack.open(EditCriteria) },
                         onCv = { backStack.open(EditCv) },
                     )
                 }
-                entry<Connection> {
-                    ConnectionScreen(
-                        viewModel = viewModel { ConnectionViewModel(app.api, app.tokens, app::resume) },
+                entry<SignIn> {
+                    SignInScreen(
+                        viewModel = viewModel { SignInViewModel(app.account) },
                         onBack = back,
-                        onCriteria = { backStack.replaceWith(EditCriteria) },
+                        onEntered = { entered ->
+                            // First the screens of the old person, so that the form of the new one stays.
+                            closeForAnother(app.account.owner.first())
+                            if (entered.needsCriteria) backStack.replaceWith(EditCriteria) else back()
+                        },
                     )
                 }
             },

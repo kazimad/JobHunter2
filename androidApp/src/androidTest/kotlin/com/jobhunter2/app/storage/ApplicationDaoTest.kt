@@ -133,6 +133,20 @@ class ApplicationDaoTest {
             assertEquals(emptyList(), dao.changes())
         }
 
+    /** Spec 005, AC-16: the next person must see nothing, not even the time of the last list. */
+    @Test
+    fun afterASignOutThereIsNothing() =
+        runBlocking {
+            dao.replaceAll(listOf(row("a"), row("b")), now)
+            dao.save(vacancy, now)
+            dao.change("a", ApplicationPatch(note = Change.To("x")), now)
+            dao.deleteLater("b")
+            assertEquals(2, dao.changes().size)
+            database.clear()
+            assertEquals(listOf(0, 0, 0), listOf(dao.all(), dao.analyses(), dao.changes()).map { it.size })
+            assertNull(dao.watchRefresh().first())
+        }
+
     /** The list must not blink when the server sends it again. */
     @Test
     fun aNewListNeverLooksEmpty() =
