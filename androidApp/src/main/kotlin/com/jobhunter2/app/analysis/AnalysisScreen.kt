@@ -4,15 +4,11 @@ import android.content.ClipData
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -40,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,6 +99,7 @@ internal class AnalysisActions(
     val onIntent: (AnalysisIntent) -> Unit,
     val onConnect: () -> Unit,
     val onCriteria: () -> Unit,
+    val onCv: () -> Unit,
     val onRead: () -> Unit,
     val onAnotherText: () -> Unit,
     val onNote: () -> Unit,
@@ -111,14 +108,20 @@ internal class AnalysisActions(
 )
 
 @Composable
-fun AnalysisScreen(viewModel: AnalysisViewModel, onBack: () -> Unit, onConnect: () -> Unit, onCriteria: () -> Unit) {
+fun AnalysisScreen(
+    viewModel: AnalysisViewModel,
+    onBack: () -> Unit,
+    onConnect: () -> Unit,
+    onCriteria: () -> Unit,
+    onCv: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.onIntent(AnalysisIntent.Shown)
         onStopOrDispose { viewModel.onIntent(AnalysisIntent.Hidden) }
     }
     LaunchedEffect(state.isDeleted) { if (state.isDeleted) onBack() }
-    AnalysisContent(state, viewModel::onIntent, onBack, onConnect, onCriteria)
+    AnalysisContent(state, viewModel::onIntent, onBack, onConnect, onCriteria, onCv)
 }
 
 @Composable
@@ -128,6 +131,7 @@ internal fun AnalysisContent(
     onBack: () -> Unit,
     onConnect: () -> Unit,
     onCriteria: () -> Unit,
+    onCv: () -> Unit,
     today: LocalDate = Clock.System.today(),
 ) {
     var part by rememberSaveable { mutableStateOf(Part.RESULT) }
@@ -144,12 +148,16 @@ internal fun AnalysisContent(
     BackHandler(enabled = part != Part.RESULT) { part = Part.RESULT }
     // Here and not in the result: the place must be the same after the text is read.
     val scroll = rememberScrollState()
+    val place = remember(scroll) { ReadingPlace(scroll) }
+    // What the user has opened stays open too.
+    val opened = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
     val actions =
         AnalysisActions(
             onIntent = onIntent,
             onConnect = onConnect,
             onCriteria = onCriteria,
+            onCv = onCv,
             onRead = { part = Part.TEXT },
             onAnotherText = { part = Part.ANOTHER_TEXT },
             onNote = { part = Part.NOTE },
@@ -180,7 +188,8 @@ internal fun AnalysisContent(
                     onIntent(AnalysisIntent.ChangeNote(it))
                     part = Part.RESULT
                 }
-            else -> Result(state, field, actions, today, padding, scroll)
+            else ->
+                opened.SaveableStateProvider(Part.RESULT) { Result(state, field, actions, today, padding, place) }
         }
     }
 }
@@ -192,7 +201,7 @@ private fun Result(
     actions: AnalysisActions,
     today: LocalDate,
     padding: PaddingValues,
-    scroll: ScrollState,
+    place: ReadingPlace,
 ) {
     val vacancy = state.vacancy
     val row = state.summary?.vacancy
@@ -201,7 +210,7 @@ private fun Result(
     // Without a network an analysis that was never opened is not an error (FR-25).
     val isWaiting = vacancy == null && state.isOffline && state.failure == ApiFailure.ServerSilent
     val words = LocalResources.current.let { remember(it) { FactWords(it) } }
-    Scrolled(padding, scroll) {
+    Scrolled(padding, place.scroll) {
         // The form of an unavailable page has its own place for it, next to the button.
         if (state.failure != null && !isWaiting && vacancy?.status != VacancyStatus.PAGE_UNAVAILABLE) {
             Failure(state.failure, actions)
@@ -222,7 +231,7 @@ private fun Result(
                     Delete(state.isBusy, actions)
                 }
             VacancyStatus.PROCESSING -> Processing(state.isLate, link)
-            VacancyStatus.DONE -> DoneAnalysis(vacancy, link, words, actions, state.isOutdated, state.failure)
+            VacancyStatus.DONE -> DoneAnalysis(vacancy, state, link, words, actions, place)
             VacancyStatus.NOT_A_VACANCY -> NotAnalysed(NotAnalysed.NOT_A_VACANCY, state.isBusy, actions)
             VacancyStatus.UNSUPPORTED_LANGUAGE -> NotAnalysed(NotAnalysed.LANGUAGE, state.isBusy, actions)
             VacancyStatus.FAILED -> NotAnalysed(NotAnalysed.FAILED, state.isBusy, actions)
@@ -230,20 +239,6 @@ private fun Result(
         }
     }
 }
-
-@Composable
-internal fun Scrolled(padding: PaddingValues, scroll: ScrollState, content: @Composable () -> Unit) =
-    Column(
-        modifier =
-            Modifier
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .fillMaxSize()
-                .verticalScroll(scroll)
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) { content() }
 
 @Composable
 private fun Processing(isLate: Boolean, link: WebLink?) {

@@ -11,7 +11,9 @@ import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class CvState(
     val isLoaded: Boolean = false,
@@ -43,6 +45,8 @@ sealed interface CvIntent {
 
 class CvViewModel(
     private val api: JobHunterApi,
+    /** The server has another CV now, or none. Also when its answer is lost and nobody knows. */
+    private val onSaved: suspend () -> Unit,
 ) : MviViewModel<CvState, CvIntent>(CvState()) {
     /**
      * Here and not in the saved state of the screen: the system would keep a CV with contacts in its own memory (FR-16).
@@ -87,7 +91,12 @@ class CvViewModel(
                 if (text != null && text.length > OUTGOING_TEXT_LENGTH) {
                     ApiResult.Failed(ApiFailure.TextTooLong)
                 } else {
-                    api.saveProfile(ProfileUpdate(cv = Change.To(text)))
+                    // The user can leave the screen, and the server still gets the CV.
+                    withContext(NonCancellable) {
+                        api.saveProfile(ProfileUpdate(cv = Change.To(text))).also {
+                            if (it is ApiResult.Ok || it == ApiResult.Failed(ApiFailure.ServerSilent)) onSaved()
+                        }
+                    }
                 }
             when (result) {
                 is ApiResult.Ok -> {

@@ -92,6 +92,23 @@ class JobHunterApiTest {
             assertEquals("""{"text":"Look \"here\""}""", request.body.toByteArray().decodeToString())
         }
 
+    /** Spec 006, section 6. The answer has no body. */
+    @Test
+    fun `a comparison starts without a body`() =
+        runTest {
+            val server = FakeServer { respond("", HttpStatusCode.Accepted) }
+            assertNull(server.api().compareWithCv("v1"))
+            val request = server.requests.single()
+            assertEquals("POST /vacancies/v1/cv-match", "${request.method.value} ${request.url.encodedPath}")
+            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+
+            server.answer = { json("""{"code":"limit_reached"}""", HttpStatusCode.TooManyRequests) }
+            assertEquals(ApiFailure.LimitReached, server.api().compareWithCv("v1"))
+            // The login page of a Wi-Fi network.
+            server.answer = { respond("", HttpStatusCode.OK) }
+            assertEquals(ApiFailure.ServerSilent, server.api().compareWithCv("v1"))
+        }
+
     @Test
     fun `a change says only what has changed`() =
         runTest {

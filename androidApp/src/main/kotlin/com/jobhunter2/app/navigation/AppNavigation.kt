@@ -148,7 +148,11 @@ fun AppScreens(
                     )
                 }
                 entry<EditCv> {
-                    CvScreen(viewModel = viewModel { CvViewModel(app.api) }, onBack = back, onConnect = connect)
+                    CvScreen(
+                        viewModel = viewModel { CvViewModel(app.api, app.applications::cvSaved) },
+                        onBack = back,
+                        onConnect = connect,
+                    )
                 }
                 entry<Paste> { screen ->
                     PasteScreen(
@@ -180,6 +184,7 @@ fun AppScreens(
                         onBack = back,
                         onConnect = connect,
                         onCriteria = { backStack.open(EditCriteria) },
+                        onCv = { backStack.open(EditCv) },
                     )
                 }
                 entry<Connection> {

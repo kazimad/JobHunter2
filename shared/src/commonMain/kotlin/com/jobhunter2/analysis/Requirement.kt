@@ -18,6 +18,8 @@ data class Requirement(
      * Null for another answer means that a newer CV does not have these words any more (FR-19).
      */
     @SerialName("cv_quote") val cvQuote: String? = null,
+    /** The sentence or the line of the vacancy around [vacancyQuote]. Null when it says nothing more than the quote (FR-31). */
+    @SerialName("vacancy_phrase") val vacancyPhrase: String? = null,
     /** The LLM found the skill, but its quote is not in the CV. The answer is [MatchAnswer.MISSING] then (FR-13). */
     val unverified: Boolean = false,
 )

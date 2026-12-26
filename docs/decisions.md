@@ -537,4 +537,27 @@
   - The server must be deployed before the app. An old server sends no `stop_count`, and the list would say "0 dealbreakers".
   - Two phones with one token: the last change wins, nobody sees a conflict.
   - The texts of the opened vacancies are on the phone, inside the storage of the app. They are not in the backup of Android (FR-28).
-  - The comparison with the CV (spec 006, FR-35) must come without quotes from the CV, because the analysis is saved as it is.
+  - The analysis is saved as it is, except the quotes from the CV: the database takes them out (ADR-027).
+
+## ADR-027: The app shows a whole phrase of the vacancy and never saves words of the CV
+- **Status:** accepted 2026-12-26 (T36)
+- **Context:** a requirement is often one word, for example `Kotlin`. One word does not prove what the vacancy wants. The quote from the CV proves
+  the answer, but the CV is not on the phone (spec 004, FR-16). A comparison ends while the user reads the same screen.
+- **Decision:**
+  - The server adds `vacancy_phrase` to a requirement: the sentence or the line around the quote, 300 characters at most. Code cuts it out of the
+    text. The LLM does not know about it, so the prompt and its measurement stay the same.
+  - A word can stand in several places. The phrase with the most other requirements wins: it is the list of requirements, not the title.
+    A phrase that adds nothing to the quote is not sent.
+  - The database of the phone gets a comparison without quotes from the CV. The quotes of the last answer live in the memory of the screen. They
+    are shown only while the answers in the database are the same. Without a network the screen says that they will load, and it asks again.
+  - A saved or deleted CV removes all comparisons from the phone, because every answer there is about the old CV.
+  - The button of the comparison has its own failure in the state. A failed comparison does not hide the verdict, and the reverse.
+  - The skills stand between the questions and the facts. When a comparison ends and its start is above the screen, the scroll moves by the
+    change of the height, so the text under it stays in place. What the user opens grows down.
+- **Rejected:** a phrase from the LLM (more output tokens, a new measurement, and one more text to check); a phrase cut on the phone (the logic is
+  on the server, ADR-008); encrypted quotes in the database (a copy of the CV by parts, and FR-16 says no); a separate screen for the skills
+  (the user decides on one screen).
+- **Consequences:**
+  - The server must be deployed before the app. An old server sends no `cv_match`, and then the app shows no skills.
+  - In a text with a line of tags, such as `Skills: …`, the tags sometimes win over the sentence. It is true, but it says less.
+  - After a change of the CV the comparisons come back one by one, when the user opens an analysis with a network.

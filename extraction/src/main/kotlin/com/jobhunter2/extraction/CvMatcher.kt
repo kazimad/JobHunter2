@@ -65,7 +65,7 @@ class CvMatcher(
                 first.mapIndexed { index, row -> check.repair(row, repaired[index + 1]?.takeIf { it.key !in right }) }
             }
 
-        val requirements = check.requirements(rows)
+        val requirements = PhraseFinder(vacancy).addTo(check.requirements(rows))
         // The vacancy has requirements, but nothing is left to show. An empty list would say that it has none (FR-8).
         if (requirements.isEmpty() && rows.isNotEmpty()) {
             val reason = FailureReason.BROKEN_ANSWER

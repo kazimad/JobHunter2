@@ -38,7 +38,8 @@ class CvScreenTest {
     @Test
     fun aNewCvIsSaved() {
         show(CvState(isLoaded = true))
-        rule.onNodeWithText("Нужно для сравнения с вакансией. Сейчас на вердикт не влияет.").assertIsDisplayed()
+        // Spec 006, AC-37.
+        rule.onNodeWithText("уходит в Claude, модель компании Anthropic", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Сохранить").assertIsNotEnabled()
         rule.onAllNodesWithText("Удалить CV").assertCountEquals(0)
         rule.onNode(hasSetTextAction()).performTextInput("Android developer")

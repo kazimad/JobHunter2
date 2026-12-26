@@ -47,8 +47,11 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class AnalysisViewModelTest {
     private val processing = """{"id":"v1","status":"processing"}"""
-    private val done = """{"id":"v1","status":"done","verdict":"fit"}"""
-    private val stop = """{"id":"v1","status":"done","verdict":"stop"}"""
+
+    // Every finished analysis has the comparison with the CV.
+    private val withoutCv = """"cv_match":{"status":"not_started","reason":"no_cv"}"""
+    private val done = """{"id":"v1","status":"done","verdict":"fit",$withoutCv}"""
+    private val stop = """{"id":"v1","status":"done","verdict":"stop",$withoutCv}"""
     private val siteError =
         """{"id":"v1","status":"page_unavailable","reason":"site_error","source_url":"https://jobs.example/1"}"""
     private val failed = """{"id":"v1","status":"failed","text":"Android developer"}"""

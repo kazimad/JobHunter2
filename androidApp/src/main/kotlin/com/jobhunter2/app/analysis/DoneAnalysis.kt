@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import com.jobhunter2.analysis.Facts
 import com.jobhunter2.analysis.Field
 import com.jobhunter2.analysis.StopFactor
 import com.jobhunter2.analysis.Verdict
+import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.app.R
 import com.jobhunter2.app.api.ApiFailure
@@ -62,23 +64,34 @@ import kotlin.time.Instant
 @Composable
 internal fun DoneAnalysis(
     vacancy: Vacancy,
+    state: AnalysisState,
     link: WebLink?,
     words: FactWords,
     actions: AnalysisActions,
-    isOutdated: Boolean,
-    failure: ApiFailure?,
+    place: ReadingPlace,
 ) {
     val facts = vacancy.facts
-    if (isOutdated) {
-        // The facts do not depend on the criteria, everything else does (spec 004, FR-10).
+    val match = state.cvMatch
+    if (state.isOutdated) {
+        // The facts and the skills do not depend on the criteria, everything else does (spec 004, FR-10).
         StatusText(stringResource(R.string.updating))
-        if (failure == null || failure == ApiFailure.ServerSilent) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.failure == null || state.failure == ApiFailure.ServerSilent) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
     } else {
-        VerdictCard(vacancy, actions.onCriteria)
+        // It loses its note when the skills are ready.
+        val hasSkills = match?.requirements != null
+        Box(Modifier.keepsPlaceBelow(place, "verdict", hasSkills)) {
+            VerdictCard(vacancy, hasSkills, actions.onCriteria)
+        }
         if (facts != null) {
             vacancy.stopFactors.orEmpty().forEach { StopCard(it, facts, words) }
         }
         vacancy.questions?.takeIf { it.isNotEmpty() }?.let { Questions(it, words, actions.onCopy) }
+    }
+    // Why it has not started can depend on the criteria.
+    if (match != null && !(state.isOutdated && match.status == MatchStatus.NOT_STARTED)) {
+        Skills(match, state, actions, Modifier.keepsPlaceBelow(place, "skills", match))
     }
     if (facts != null) FactList(facts, words)
     Source(vacancy, link, actions)
@@ -105,7 +118,7 @@ internal fun Heading(title: String?, company: String?, analyzedAt: Instant?, lin
     }
 
 @Composable
-private fun VerdictCard(vacancy: Vacancy, onCriteria: () -> Unit) {
+private fun VerdictCard(vacancy: Vacancy, hasSkills: Boolean, onCriteria: () -> Unit) {
     val palette = LocalPalette.current
     when (vacancy.verdict) {
         Verdict.STOP -> {
@@ -130,7 +143,8 @@ private fun VerdictCard(vacancy: Vacancy, onCriteria: () -> Unit) {
             Verdict(
                 icon = R.drawable.ic_check,
                 title = stringResource(R.string.verdict_fit),
-                note = stringResource(R.string.verdict_fit_note),
+                // The skills are on the screen then (spec 006, FR-32).
+                note = if (hasSkills) null else stringResource(R.string.verdict_fit_note),
                 background = palette.fitSoft,
                 ink = palette.fit,
             )
@@ -150,7 +164,7 @@ private fun VerdictCard(vacancy: Vacancy, onCriteria: () -> Unit) {
 private fun Verdict(
     @DrawableRes icon: Int,
     title: String,
-    note: String,
+    note: String?,
     background: Color,
     ink: Color,
     action: @Composable () -> Unit = {},
@@ -167,14 +181,17 @@ private fun Verdict(
             @Composable {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     StatusText(title)
-                    Text(note, style = MaterialTheme.typography.bodyLarge)
+                    if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         if (isFontLarge()) {
             sign()
             words()
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = if (note == null) Alignment.CenterVertically else Alignment.Top,
+            ) {
                 sign()
                 words()
             }
@@ -264,9 +281,16 @@ private fun Proof(fact: Fact) {
         }
         return
     }
-    val spoken = stringResource(R.string.fact_quote, fact.quote)
+    Quote(fact.quote)
+}
+
+/** Words of a vacancy or of the CV, as they are there. */
+@Composable
+internal fun Quote(words: String) {
+    val palette = LocalPalette.current
+    val spoken = stringResource(R.string.fact_quote, words)
     Text(
-        text = buildAnnotatedString { withStyle(SpanStyle(background = palette.mark)) { append(fact.quote) } },
+        text = buildAnnotatedString { withStyle(SpanStyle(background = palette.mark)) { append(words) } },
         modifier = Modifier.semantics { contentDescription = spoken },
         color = palette.onMark,
         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Serif, lineHeight = 1.7.em),
@@ -318,8 +342,8 @@ private fun SourceRow(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) =
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+internal fun Section(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(title)
         Card(content = content)
     }

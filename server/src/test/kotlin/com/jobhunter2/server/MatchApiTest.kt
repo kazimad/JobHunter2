@@ -38,6 +38,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.math.BigDecimal
 import java.util.UUID
@@ -58,7 +59,8 @@ import kotlin.time.Duration.Companion.seconds
  */
 class MatchApiTest : VacancyApiCase() {
     private val matchRecord = LlmRecord("model-1", "match-1", 1, 7_000, 1_600, 0.03, 9_000)
-    private val kotlin = Requirement(Importance.MUST, MatchAnswer.HAVE, "Android client", "Kotlin since 2019")
+    private val kotlin =
+        Requirement(Importance.MUST, MatchAnswer.HAVE, "Android client", "Kotlin since 2019", "Own the Android client")
     private val team = Requirement(Importance.MUST, MatchAnswer.PARTIAL, "team of five", "a team of four")
     private val ble = Requirement(Importance.NICE, MatchAnswer.MISSING, "bike rental")
     private val done = Matching.Done(listOf(team, kotlin, ble), matchRecord)
@@ -456,7 +458,15 @@ class MatchApiTest : VacancyApiCase() {
                     .getValue("cv_match")
                     .jsonObject
             assertEquals(setOf("status", "outdated", "matched_at", "requirements"), match.keys)
-            val rows = match.getValue("requirements").jsonArray.map { it.jsonObject - "unverified" }
+            val all = match.getValue("requirements").jsonArray.map { it.jsonObject }
+            // The phrases are pieces of the vacancy too.
+            for (phrase in all.mapNotNull { it["vacancy_phrase"] }) {
+                assertContains(
+                    VACANCY,
+                    phrase.jsonPrimitive.content,
+                )
+            }
+            val rows = all.map { it - "unverified" - "vacancy_phrase" }
             assertEquals(
                 listOf(
                     row("must", "have", "own the Android client", "Kotlin since 2019"),

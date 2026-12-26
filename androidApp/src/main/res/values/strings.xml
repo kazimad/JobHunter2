@@ -51,7 +51,7 @@
     <string name="analysis_no_title">Vacancy without a title</string>
     <string name="verdict_clarify">Needs clarification</string>
     <string name="verdict_fit">No dealbreakers</string>
-    <string name="verdict_fit_note">Only your criteria were checked. Skills are not compared yet.</string>
+    <string name="verdict_fit_note">Only your criteria were checked. Skills are not compared with the CV yet.</string>
     <!-- The language of this file. Dates and numbers follow it, not the system (spec 003, NFR-2). -->
     <string name="language">en</string>
     <string name="analysis_processing">Reading the vacancy</string>
@@ -184,7 +184,7 @@
     <string name="cv_title" translatable="false">CV</string>
     <string name="cv_none">Not added</string>
     <string name="cv_saved">Saved, without contacts</string>
-    <string name="cv_text">It is needed to compare you with a vacancy. It does not change the verdict yet.</string>
+    <string name="cv_text">It is needed to compare you with vacancies. The text without contacts goes to Claude, a model of Anthropic.</string>
     <string name="cv_label">Text of the CV</string>
     <string name="cv_hint">Maximum length: %1$,d. The server removes the phone, the email, the address and the links.</string>
     <string name="cv_removed">Removed: %1$s</string>
@@ -193,7 +193,7 @@
     <string name="cv_deleted">The CV is deleted</string>
     <string name="cv_delete">Delete the CV</string>
     <string name="cv_delete_title">Delete the CV?</string>
-    <string name="cv_delete_text">The server will delete the text. It cannot be restored. The criteria and the verdicts stay.</string>
+    <string name="cv_delete_text">The server will delete the text and all comparisons with vacancies. They cannot be restored. The criteria and the verdicts stay.</string>
     <string name="contact_phone">phone</string>
     <string name="contact_email">email</string>
     <string name="contact_address">address</string>
@@ -231,4 +231,28 @@
     <string name="note_hint">Maximum length: %1$,d.</string>
     <string name="analysis_waits">It will load when there is a network</string>
     <string name="criteria_list">List</string>
+    <string name="skills_title">Skills</string>
+    <string name="skills_processing">Comparing with your CV</string>
+    <string name="skills_must">Required: %1$s</string>
+    <string name="skills_nice">Nice to have: %1$d of %2$d</string>
+    <string name="skills_nice_list">Nice to have</string>
+    <string name="skills_count_have">%1$d covered</string>
+    <string name="skills_count_partial">%1$d partly</string>
+    <string name="skills_count_missing">%1$d missing</string>
+    <string name="skills_have">Covered</string>
+    <string name="skills_partial">Partly</string>
+    <string name="skills_missing">Not in the CV</string>
+    <string name="skills_unverified">No proof found in the CV, check it yourself</string>
+    <string name="skills_in_cv">In the CV</string>
+    <string name="skills_quote_gone">The CV does not have these words any more</string>
+    <string name="skills_no_requirements">The vacancy names no requirements</string>
+    <string name="skills_outdated">The CV has changed after the comparison</string>
+    <string name="skills_again">Compare again</string>
+    <string name="skills_compare">Compare with the CV</string>
+    <string name="skills_stop_factor">There is a dealbreaker, so the comparison did not start by itself</string>
+    <string name="skills_limit">The limit for today is reached, try tomorrow</string>
+    <string name="skills_not_compared">Not compared with the CV yet</string>
+    <string name="skills_no_cv">Add your CV to compare the skills</string>
+    <string name="skills_add_cv">Add the CV</string>
+    <string name="skills_failed">The comparison failed</string>
 </resources>

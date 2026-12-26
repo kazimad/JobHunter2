@@ -49,9 +49,15 @@ class CvMatcherTest {
                     ),
                     Requirement(Importance.NICE, MatchAnswer.MISSING, "Rust"),
                 ),
-                result.requirements,
+                result.rows,
             )
             assertEquals(1, result.record.calls)
+            val sentence =
+                "You know Kotlin and Jetpack Compose, you have set up GitLab CI and have experience with Bluetooth LE."
+            assertEquals(
+                List(4) { sentence } + "Nice to have: Rust.",
+                result.requirements.map { it.vacancyPhrase },
+            )
         }
 
     /** The model must not see one text as a part of the other, and must know the date (FR-10, FR-16). */
@@ -107,7 +113,7 @@ class CvMatcherTest {
 
                 assertEquals(
                     Requirement(Importance.MUST, MatchAnswer.MISSING, "Bluetooth LE", unverified = true),
-                    result.requirements.first(),
+                    result.rows.first(),
                     quote,
                 )
                 assertEquals(2, result.record.calls)
@@ -164,7 +170,7 @@ class CvMatcherTest {
                     Requirement(Importance.MUST, MatchAnswer.PARTIAL, "GitLab CI", "GitHub Actions"),
                     Requirement(Importance.MUST, MatchAnswer.HAVE, "Kotlin", "Kotlin since 2019"),
                 ),
-                result.requirements,
+                result.rows,
             )
             val request = llm.requests[1]
             assertContains(request.text, "\"number\":2")
@@ -208,7 +214,7 @@ class CvMatcherTest {
 
             assertEquals(
                 listOf(Requirement(Importance.MUST, MatchAnswer.PARTIAL, "GitLab CI", "GitHub Actions")),
-                result.requirements,
+                result.rows,
             )
         }
 
@@ -223,7 +229,7 @@ class CvMatcherTest {
 
             assertEquals(
                 listOf(Requirement(Importance.NICE, MatchAnswer.MISSING, "Kotlin")),
-                result.requirements,
+                result.rows,
             )
         }
 
@@ -263,7 +269,7 @@ class CvMatcherTest {
 
             assertEquals(
                 Requirement(Importance.MUST, MatchAnswer.HAVE, "znajomość Kotlina", "Kotlin since 2019"),
-                assertIs<Matching.Done>(result).requirements.single(),
+                assertIs<Matching.Done>(result).rows.single(),
             )
         }
 
@@ -291,6 +297,9 @@ class CvMatcherTest {
 
     private suspend fun TestScope.match(llm: LlmClient, vacancy: String = VACANCY_TEXT, cv: String = CV_TEXT) =
         CvMatcher(llm, { LocalDate.of(2026, 12, 25) }, timeSource = testTimeSource).match(vacancy, cv)
+
+    /** Without the phrases, they have their own test. */
+    private val Matching.Done.rows get() = requirements.map { it.copy(vacancyPhrase = null) }
 
     private fun List<Requirement>.of(importance: Importance) =
         filter { it.importance == importance }.map { it.vacancyQuote }

@@ -170,6 +170,10 @@ class FakeApplicationDao : ApplicationDao {
 
     override suspend fun find(id: String) = rows.value[id]
 
+    override suspend fun analysis(id: String) = analyses.value[id]
+
+    override suspend fun analyses() = analyses.value.values.toList()
+
     override suspend fun insertApplications(rows: List<SavedApplication>) {
         this.rows.value += rows.associateBy { it.id }
     }

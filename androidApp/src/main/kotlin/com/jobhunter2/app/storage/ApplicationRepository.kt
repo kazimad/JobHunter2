@@ -179,6 +179,12 @@ class ApplicationRepository(
         scope.launch { refresh() }
     }
 
+    /** The server compares [id] with the CV from now on. */
+    suspend fun comparisonStarted(id: String) = write { dao.comparisonStarted(id) }
+
+    /** No answer about an old CV is on the phone after it (spec 006, FR-35). */
+    suspend fun cvSaved() = write { dao.forgetComparisons() }
+
     private suspend fun write(save: suspend () -> Unit) =
         writes.withLock {
             save()

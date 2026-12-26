@@ -7,6 +7,7 @@ import androidx.room3.PrimaryKey
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationSummary
+import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.applyTo
@@ -21,7 +22,10 @@ data class SavedApplication(
     @ColumnInfo(name = "is_outdated") val isOutdated: Boolean = false,
 )
 
-/** A finished analysis that the user has opened. [Vacancy.application] is always null here, it is in [SavedApplication]. */
+/**
+ * A finished analysis that the user has opened. [Vacancy.application] is always null here, it is in [SavedApplication].
+ * The comparison is [withoutCvQuotes].
+ */
 @Entity(tableName = "analyses")
 data class SavedAnalysis(
     @PrimaryKey val id: String,
@@ -68,7 +72,7 @@ class JsonConverters {
     fun toSummary(value: String): ApplicationSummary = json.decodeFromString(value)
 
     @ColumnTypeConverter
-    fun fromVacancy(value: Vacancy): String = json.encodeToString(value.withoutCvQuotes())
+    fun fromVacancy(value: Vacancy): String = json.encodeToString(value)
 
     @ColumnTypeConverter
     fun toVacancy(value: String): Vacancy = json.decodeFromString(value)
@@ -107,5 +111,6 @@ private fun Application.with(patch: ApplicationPatch): Application {
 }
 
 /** The CV is not on the phone, so pieces of it are not there either (spec 006, FR-35). */
-private fun Vacancy.withoutCvQuotes(): Vacancy =
-    copy(cvMatch = cvMatch?.run { copy(requirements = requirements?.map { it.copy(cvQuote = null) }) })
+fun Vacancy.withoutCvQuotes(): Vacancy = copy(cvMatch = cvMatch?.withoutCvQuotes())
+
+fun CvMatch.withoutCvQuotes(): CvMatch = copy(requirements = requirements?.map { it.copy(cvQuote = null) })

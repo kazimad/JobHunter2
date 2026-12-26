@@ -50,7 +50,7 @@
     <string name="analysis_no_title">Вакансия без названия</string>
     <string name="verdict_clarify">Нужно уточнить</string>
     <string name="verdict_fit">Стоп-факторов нет</string>
-    <string name="verdict_fit_note">Проверены только ваши критерии. Навыки приложение пока не сравнивает.</string>
+    <string name="verdict_fit_note">Проверены только ваши критерии. Навыки с CV ещё не сравнены.</string>
     <!-- The language of this file. Dates and numbers follow it, not the system (spec 003, NFR-2). -->
     <string name="language">ru</string>
     <string name="analysis_processing">Разбираю вакансию</string>
@@ -179,7 +179,7 @@
     <string name="criteria_saved">Критерии сохранены</string>
     <string name="cv_none">Не добавлено</string>
     <string name="cv_saved">Сохранено, без контактов</string>
-    <string name="cv_text">Нужно для сравнения с вакансией. Сейчас на вердикт не влияет.</string>
+    <string name="cv_text">Нужно для сравнения с вакансиями. Текст без контактов уходит в Claude, модель компании Anthropic.</string>
     <string name="cv_label">Текст CV</string>
     <string name="cv_hint">До %1$,d символов. Телефон, почту, адрес и ссылки сервер уберёт.</string>
     <string name="cv_removed">Убрано: %1$s</string>
@@ -188,7 +188,7 @@
     <string name="cv_deleted">CV удалено</string>
     <string name="cv_delete">Удалить CV</string>
     <string name="cv_delete_title">Удалить CV?</string>
-    <string name="cv_delete_text">Сервер удалит текст. Вернуть его нельзя. Критерии и вердикты останутся.</string>
+    <string name="cv_delete_text">Сервер удалит текст и все сравнения с вакансиями. Вернуть их нельзя. Критерии и вердикты останутся.</string>
     <string name="contact_phone">телефон</string>
     <string name="contact_email">почта</string>
     <string name="contact_address">адрес</string>
@@ -228,4 +228,28 @@
     <string name="note_hint">До %1$,d символов.</string>
     <string name="analysis_waits">Загрузится, когда появится сеть</string>
     <string name="criteria_list">Список</string>
+    <string name="skills_title">Навыки</string>
+    <string name="skills_processing">Сравниваю с CV</string>
+    <string name="skills_must">Обязательные: %1$s</string>
+    <string name="skills_nice">Желательные: %1$d из %2$d</string>
+    <string name="skills_nice_list">Желательные</string>
+    <string name="skills_count_have">%1$d есть</string>
+    <string name="skills_count_partial">%1$d частично</string>
+    <string name="skills_count_missing">%1$d нет</string>
+    <string name="skills_have">Есть</string>
+    <string name="skills_partial">Частично</string>
+    <string name="skills_missing">Нет в CV</string>
+    <string name="skills_unverified">Не нашёл подтверждения в CV, проверьте сами</string>
+    <string name="skills_in_cv">В CV</string>
+    <string name="skills_quote_gone">Этих слов в CV больше нет</string>
+    <string name="skills_no_requirements">Вакансия не называет требований</string>
+    <string name="skills_outdated">CV изменилось после сравнения</string>
+    <string name="skills_again">Сравнить заново</string>
+    <string name="skills_compare">Сравнить с CV</string>
+    <string name="skills_stop_factor">Есть стоп-фактор, поэтому сравнение не началось само</string>
+    <string name="skills_limit">Лимит на сегодня исчерпан, сравнить можно завтра</string>
+    <string name="skills_not_compared">Сравнения с CV ещё не было</string>
+    <string name="skills_no_cv">Добавьте CV, чтобы сравнить навыки</string>
+    <string name="skills_add_cv">Добавить CV</string>
+    <string name="skills_failed">Сравнить не получилось</string>
 </resources>

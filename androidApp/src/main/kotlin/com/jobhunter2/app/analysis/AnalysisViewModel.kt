@@ -6,6 +6,8 @@ import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Change
+import com.jobhunter2.api.CvMatch
+import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.api.ApiFailure
@@ -17,6 +19,7 @@ import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.storage.ApplicationRepository
 import com.jobhunter2.app.storage.OpenApplication
+import com.jobhunter2.app.storage.withoutCvQuotes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -45,8 +48,27 @@ data class AnalysisState(
     val summary: ApplicationSummary? = null,
     /** While it is here, the user can take the quick decision back (FR-12). */
     val decision: Decision? = null,
+    /** With the quotes from the CV. They are never saved (spec 006, FR-35), so it is null until the server answers. */
+    val loadedMatch: CvMatch? = null,
+    /** The comparison could not start, or nobody knows how it goes on. */
+    val matchFailure: ApiFailure? = null,
 ) {
     val application: Application? get() = summary?.application
+
+    /** The quotes are good only for the answers that are on the phone now. */
+    val hasCvQuotes: Boolean
+        get() =
+            loadedMatch?.requirements != null &&
+                loadedMatch.withoutCvQuotes().requirements == vacancy?.cvMatch?.requirements
+
+    val cvMatch: CvMatch?
+        get() = vacancy?.cvMatch?.run { if (hasCvQuotes) copy(requirements = loadedMatch?.requirements) else this }
+
+    /** After a change of the CV there is no comparison, and without a network there are no quotes. The server has both. */
+    val waitsForSkills: Boolean
+        get() =
+            vacancy?.status == VacancyStatus.DONE &&
+                (vacancy.cvMatch == null || (vacancy.cvMatch?.requirements != null && !hasCvQuotes))
 }
 
 /** One of the two big buttons made [status] out of [old]. */
@@ -67,6 +89,9 @@ sealed interface AnalysisIntent {
 
     /** The same text or the same page once more. */
     data object Repeat : AnalysisIntent
+
+    /** Starts the comparison with the CV, also for the second time. */
+    data object Compare : AnalysisIntent
 
     data object Delete : AnalysisIntent
 
@@ -95,8 +120,8 @@ sealed interface AnalysisIntent {
 }
 
 /**
- * Shows what the server decided and what the user decided. Everything comes from the database of the phone. The server is asked while
- * the analysis runs and the screen is visible (spec 003, FR-7).
+ * Shows what the server decided and what the user decided. Everything comes from the database of the phone, except the quotes from
+ * the CV. The server is asked while the analysis or the comparison runs and the screen is visible (spec 003, FR-7).
  */
 class AnalysisViewModel(
     private val id: String,
@@ -128,7 +153,7 @@ class AnalysisViewModel(
         when (intent) {
             AnalysisIntent.Shown -> {
                 isShown = true
-                setState { copy(failure = null) }
+                setState { copy(failure = null, matchFailure = null) }
                 poll()
             }
             AnalysisIntent.Hidden -> {
@@ -137,6 +162,7 @@ class AnalysisViewModel(
             }
             is AnalysisIntent.Replace -> act { replaceText(intent.text) }
             AnalysisIntent.Repeat -> act { repeat() }
+            AnalysisIntent.Compare -> compare()
             AnalysisIntent.Delete -> {
                 if (state.value.isBusy) return
                 polling?.cancel()
@@ -185,6 +211,20 @@ class AnalysisViewModel(
         }
     }
 
+    private fun compare() {
+        if (state.value.isBusy) return
+        polling?.cancel()
+        setState { copy(isBusy = true, matchFailure = null) }
+        viewModelScope.launch {
+            val failure = api.compareWithCv(id)
+            started = time.markNow()
+            if (failure == null) applications.comparisonStarted(id)
+            setState { copy(isBusy = false, matchFailure = failure) }
+            // After a failure too: the CV can be gone, or only the answer is lost.
+            poll()
+        }
+    }
+
     private suspend fun replaceText(text: String): ApiFailure? {
         // The server would refuse it without reading, and the answer could be lost (spec 002, FR-1).
         if (text.length > OUTGOING_TEXT_LENGTH) return ApiFailure.TextTooLong
@@ -227,11 +267,16 @@ class AnalysisViewModel(
                     setState { after(result, saved) }
                     val isChanging =
                         when (result) {
-                            is ApiResult.Ok -> result.value.status == VacancyStatus.PROCESSING
+                            is ApiResult.Ok ->
+                                result.value.status == VacancyStatus.PROCESSING || result.value.isBeingCompared
                             // The server can come back. The other failures stay until the user does something.
                             is ApiResult.Failed ->
                                 result.failure == ApiFailure.ServerSilent &&
-                                    state.value.failure == ApiFailure.ServerSilent
+                                    state.value.let {
+                                        result.failure == it.failure ||
+                                            result.failure == it.matchFailure ||
+                                            it.waitsForSkills
+                                    }
                         }
                     if (isChanging) delay(if (started.elapsedNow() < 1.minutes) 2.seconds else 10.seconds)
                 } while (isChanging)
@@ -242,21 +287,36 @@ class AnalysisViewModel(
     private fun AnalysisState.after(result: ApiResult<Vacancy>, saved: OpenApplication?): AnalysisState {
         val old = saved?.vacancy?.takeIf { it.status != VacancyStatus.PROCESSING }
         return when (result) {
-            is ApiResult.Ok ->
+            is ApiResult.Ok -> {
+                val answer = result.value.withoutCvQuotes()
                 copy(
                     // The same answer after a failed action: the server did not do it, and the user has to know.
-                    failure = failure.takeIf { it == ApiFailure.ServerSilent && result.value == old },
+                    failure = failure.takeIf { it == ApiFailure.ServerSilent && answer == old },
                     isOffline = false,
                     isLate = isLate(),
+                    loadedMatch = result.value.cvMatch,
+                    matchFailure = matchFailure.takeIf { !answer.isBeingCompared && answer.cvMatch == old?.cvMatch },
                 )
+            }
             is ApiResult.Failed ->
                 when (result.failure) {
                     // The result does not get old without a network, only with new criteria.
-                    ApiFailure.ServerSilent if old != null && !saved.hasOldVerdict -> this
-                    else -> copy(failure = result.failure, isOffline = !isOnline(), isLate = isLate())
+                    ApiFailure.ServerSilent if old != null && !saved.hasOldVerdict ->
+                        // But a comparison goes on without the phone.
+                        if (old.isBeingCompared) copy(matchFailure = result.failure) else this
+                    else ->
+                        copy(
+                            failure = result.failure,
+                            isOffline = !isOnline(),
+                            isLate = isLate(),
+                            matchFailure = if (old?.isBeingCompared == true) result.failure else matchFailure,
+                        )
                 }
         }
     }
+
+    /** The comparison with the CV runs. */
+    private val Vacancy.isBeingCompared get() = cvMatch?.status == MatchStatus.PROCESSING
 
     /** The other results do not depend on the criteria. */
     private val OpenApplication.hasOldVerdict get() = isOutdated == true && vacancy?.status == VacancyStatus.DONE

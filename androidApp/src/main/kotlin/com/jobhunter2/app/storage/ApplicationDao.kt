@@ -9,6 +9,8 @@ import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
+import com.jobhunter2.api.CvMatch
+import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
@@ -61,7 +63,7 @@ interface ApplicationDao {
         if (vacancy.status == VacancyStatus.PROCESSING) {
             deleteAnalysis(vacancy.id)
         } else {
-            insertAnalysis(SavedAnalysis(vacancy.id, vacancy.copy(application = null)))
+            insertAnalysis(SavedAnalysis(vacancy.id, vacancy.copy(application = null).withoutCvQuotes()))
         }
     }
 
@@ -103,6 +105,29 @@ interface ApplicationDao {
         outdateApplications()
         outdateAnalyses()
     }
+
+    /** The CV is new or gone, so every comparison here is old. Only the server knows the new ones. */
+    @Transaction
+    suspend fun forgetComparisons() {
+        for (row in analyses()) {
+            if (row.vacancy.cvMatch != null) insertAnalysis(row.copy(vacancy = row.vacancy.copy(cvMatch = null)))
+        }
+    }
+
+    /** The server has said yes. The old answers stay on the screen until the new ones come. */
+    @Transaction
+    suspend fun comparisonStarted(id: String) {
+        val row = analysis(id) ?: return
+        val old = row.vacancy.cvMatch
+        val match = CvMatch(MatchStatus.PROCESSING, null, old?.outdated ?: false, old?.matchedAt, old?.requirements)
+        insertAnalysis(row.copy(vacancy = row.vacancy.copy(cvMatch = match)))
+    }
+
+    @Query("select * from analyses where id = :id")
+    suspend fun analysis(id: String): SavedAnalysis?
+
+    @Query("select * from analyses")
+    suspend fun analyses(): List<SavedAnalysis>
 
     @Query("select * from applications where id = :id")
     suspend fun find(id: String): SavedApplication?

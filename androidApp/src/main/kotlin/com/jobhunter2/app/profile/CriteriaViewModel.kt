@@ -7,7 +7,9 @@ import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.mvi.MviViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class CriteriaState(
     /** The server has said what it has. Until then there is no form: the user would fill in what is already there. */
@@ -70,8 +72,11 @@ class CriteriaViewModel(
     private fun save(criteria: Criteria) {
         setState { copy(isBusy = true, changedVerdicts = null, failure = null) }
         viewModelScope.launch {
-            val result = api.saveProfile(ProfileUpdate(criteria = criteria))
-            if (result is ApiResult.Ok) onSaved()
+            val result =
+                // The user can leave the screen, and the server still gets the criteria.
+                withContext(NonCancellable) {
+                    api.saveProfile(ProfileUpdate(criteria = criteria)).also { if (it is ApiResult.Ok) onSaved() }
+                }
             setState {
                 when (result) {
                     is ApiResult.Ok ->

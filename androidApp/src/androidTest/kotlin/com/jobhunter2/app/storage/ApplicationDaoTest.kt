@@ -2,12 +2,17 @@ package com.jobhunter2.app.storage
 
 import androidx.room3.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import com.jobhunter2.analysis.Importance
+import com.jobhunter2.analysis.MatchAnswer
+import com.jobhunter2.analysis.Requirement
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Change
+import com.jobhunter2.api.CvMatch
+import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
@@ -67,6 +72,36 @@ class ApplicationDaoTest {
             // The analysis has left with its row.
             dao.replaceAll(listOf(row("a")), now)
             assertNull(dao.watch("a").first()?.vacancy)
+        }
+
+    /** Spec 006, AC-39 and AC-46. */
+    @Test
+    fun aComparisonIsSavedWithoutTheCvAndForgottenWithIt() =
+        runBlocking {
+            val kotlin = Requirement(Importance.MUST, MatchAnswer.HAVE, "Kotlin", "Kotlin since 2019", "Kotlin, Room")
+            val match = CvMatch(MatchStatus.DONE, requirements = listOf(kotlin))
+            dao.replaceAll(listOf(row("a"), row("b")), now)
+            dao.save(Vacancy("a", VacancyStatus.DONE, cvMatch = match), now)
+            dao.save(Vacancy("b", VacancyStatus.DONE, title = "Android Developer"), now)
+            assertEquals(
+                listOf(kotlin.copy(cvQuote = null)),
+                dao
+                    .watch("a")
+                    .first()
+                    ?.vacancy
+                    ?.cvMatch
+                    ?.requirements,
+            )
+            dao.forgetComparisons()
+            assertEquals(Vacancy("a", VacancyStatus.DONE), dao.watch("a").first()?.vacancy)
+            assertEquals(
+                "Android Developer",
+                dao
+                    .watch("b")
+                    .first()
+                    ?.vacancy
+                    ?.title,
+            )
         }
 
     @Test

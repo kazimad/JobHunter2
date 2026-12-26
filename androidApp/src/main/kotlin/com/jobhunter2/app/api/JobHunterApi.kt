@@ -99,6 +99,15 @@ class JobHunterApi(
     suspend fun replaceText(id: String, text: String): ApiResult<VacancyId> =
         call(HttpMethod.Put, "vacancies", id, "text") { setJson(json.encodeToString(VacancyText(text))) }
 
+    /**
+     * Starts a comparison with the CV (006, section 6). Null means that it runs or is ready. The same request can be sent twice.
+     * An unknown failure can mean that the CV is gone: the vacancy tells it.
+     */
+    suspend fun compareWithCv(id: String): ApiFailure? {
+        val token = tokens.token.first() ?: return ApiFailure.NotConnected
+        return send(token, HttpMethod.Post, "vacancies", id, "cv-match") { }.failure
+    }
+
     suspend fun applications(): ApiResult<Applications> = call(HttpMethod.Get, "applications")
 
     /** The same [patch] can be sent twice (spec 003, AC-36). */
@@ -155,6 +164,7 @@ class JobHunterApi(
             val isJson = response.contentType()?.match(ContentType.Application.Json) == true
             when {
                 response.status == HttpStatusCode.NoContent -> Answer()
+                response.status == HttpStatusCode.Accepted && body.isEmpty() -> Answer()
                 // Something else answered: a proxy, or the login page of a Wi-Fi network.
                 !isJson -> Answer(failure = ApiFailure.ServerSilent)
                 response.status.isSuccess() -> Answer(body)
@@ -178,7 +188,7 @@ class JobHunterApi(
             ErrorCode.LIMIT_REACHED -> ApiFailure.LimitReached
             ErrorCode.NOT_FOUND -> ApiFailure.NotFound
             ErrorCode.INTERNAL_ERROR, ErrorCode.UNAVAILABLE -> ApiFailure.ServerSilent
-            // The comparison with the CV has no screen before T36.
+            // The app offers a comparison only when it can be, so what it knows is old. The vacancy has the new state.
             ErrorCode.NO_CV, ErrorCode.NOT_ANALYZED,
             ErrorCode.BAD_REQUEST, ErrorCode.METHOD_NOT_ALLOWED, ErrorCode.UNSUPPORTED_MEDIA_TYPE, null,
             ->

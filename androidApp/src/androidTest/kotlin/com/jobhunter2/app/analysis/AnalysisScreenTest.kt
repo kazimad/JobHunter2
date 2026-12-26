@@ -198,7 +198,7 @@ class AnalysisScreenTest {
     fun aFitDoesNotPromiseTooMuch() {
         show(stopped.copy(verdict = Verdict.FIT, stopFactors = emptyList(), questions = emptyList()))
         text("Стоп-факторов нет")
-        text("пока не сравнивает", substring = true)
+        text("Навыки с CV ещё не сравнены", substring = true)
         none("подходит", substring = true)
         none("Спросите рекрутера")
         show(stopped.copy(verdict = Verdict.CLARIFY, stopFactors = emptyList()))
@@ -517,6 +517,7 @@ class AnalysisScreenTest {
                             onBack = {},
                             onConnect = {},
                             onCriteria = { criteriaOpened++ },
+                            onCv = { },
                             today = today,
                         )
                     }

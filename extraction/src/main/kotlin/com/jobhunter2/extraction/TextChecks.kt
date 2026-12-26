@@ -70,7 +70,7 @@ class QuoteFinder(
 ) {
     private val source = text.comparable()
 
-    /** All places of [quote]. The numbers are good only for comparing places of one finder with each other. */
+    /** All places of [quote], in the text after [oneLine]. */
     fun places(quote: String): Sequence<IntRange> {
         val words = quote.comparable()
         if (words.isEmpty()) return emptySequence()

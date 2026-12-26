@@ -2,7 +2,6 @@ package com.jobhunter2.app.applications
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -21,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -31,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,9 +41,11 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.title
 import com.jobhunter2.app.sending.title
 import com.jobhunter2.app.theme.LocalPalette
+import com.jobhunter2.app.ui.FoldArrow
 import com.jobhunter2.app.ui.Hint
 import com.jobhunter2.app.ui.SectionTitle
 import com.jobhunter2.app.ui.dateText
+import com.jobhunter2.app.ui.foldable
 import com.jobhunter2.app.ui.language
 import com.jobhunter2.app.ui.webLink
 import kotlinx.datetime.LocalDate
@@ -55,17 +54,11 @@ import kotlinx.datetime.LocalDate
 @Composable
 internal fun SectionHeader(kind: SectionKind, count: Int, isOpen: Boolean, onToggle: (() -> Unit)?) {
     val place = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp)
-    val state = stringResource(if (isOpen) R.string.section_is_open else R.string.section_is_closed)
-    val action = stringResource(if (isOpen) R.string.section_close else R.string.section_open)
     Row(
         modifier =
-            if (onToggle == null) {
-                place
-            } else {
-                place
-                    .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
-                    .semantics { stateDescription = state }
-            }.semantics(mergeDescendants = true) { heading() }.padding(horizontal = 4.dp),
+            (if (onToggle == null) place else place.foldable(isOpen, onToggle))
+                .semantics(mergeDescendants = true) { heading() }
+                .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -76,14 +69,7 @@ internal fun SectionHeader(kind: SectionKind, count: Int, isOpen: Boolean, onTog
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (onToggle != null) {
-            Icon(
-                painter = painterResource(R.drawable.ic_right),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp).rotate(if (isOpen) -90f else 90f),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        if (onToggle != null) FoldArrow(isOpen)
     }
 }
 
