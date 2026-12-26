@@ -108,9 +108,10 @@ The ads and the CV are private, so the repository has only the totals and short 
 The first version is written. The server runs in AWS Lightsail with HTTPS. An analysis on it was tested with requests from a computer, not from
 the app.
 
-Not tested yet: the sign-in with the real Google, the app on a real phone, and the way of a crash report to Firebase. The tests use an emulator and stand-ins.
-Nobody uses the app every day yet. The next steps are to install it on the phone of the author, use it in a real job search, and fix
-the problems that this shows. The plan: [docs/ROADMAP.md](docs/ROADMAP.md) (Russian).
+The release runs on the phone of the author since 27 December 2026, and the sign-in with the real Google works there. Not tested yet: an analysis from
+that phone and the way of a crash report to Firebase. The tests use an emulator and stand-ins.
+Nobody uses the app every day yet. The next steps are to use it in a real job search and fix the problems that this shows. The plan:
+[docs/ROADMAP.md](docs/ROADMAP.md) (Russian).
 
 What it does not do: iOS, applying for you, collecting ads. Some sites, LinkedIn among them, do not let programs read their pages. Then the app
 asks you to paste the text.
