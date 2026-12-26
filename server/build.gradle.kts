@@ -29,6 +29,8 @@ dependencies {
     runtimeOnly(libs.flyway.postgresql)
     implementation(libs.postgresql)
     implementation(libs.logback.classic)
+    // The invented vacancies and the recorded answers of the model (ADR-030).
+    testImplementation(project(":evals"))
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -65,4 +67,9 @@ tasks.test {
     val compose = rootProject.layout.projectDirectory.file("compose.yaml")
     inputs.file(compose)
     systemProperty("compose.file", compose.asFile.path)
+
+    // Not the whole folder: `private` lies there too.
+    val evals = rootProject.layout.projectDirectory.dir("evals")
+    listOf("synthetic", "cv-match", "recorded").forEach { inputs.dir(evals.dir(it)) }
+    systemProperty("evals.folder", evals.asFile.path)
 }
