@@ -109,6 +109,7 @@ class AppSmokeTest {
                 R.string.privacy_claude_text,
                 R.string.privacy_sites_text,
                 R.string.privacy_logs_text,
+                R.string.privacy_crashes_text,
                 R.string.privacy_deletion_text,
             )
         for (id in texts) rule.onNodeWithText(text(id)).performScrollTo().assertIsDisplayed()

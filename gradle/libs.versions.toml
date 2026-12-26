@@ -26,6 +26,11 @@ ksp = "2.3.16"
 work = "2.12.0"
 credentials = "1.6.0"
 googleid = "1.2.1"
+googleServices = "4.6.0"
+crashlyticsPlugin = "3.0.8"
+# Not the newest one on purpose. Since 21.1.0 Crashlytics sends dumps of the whole memory from Android 17, with every text that the app
+# has open, and the app cannot switch it off (ADR-033).
+crashlytics = "20.0.6"
 androidxTestRunner = "1.7.0"
 
 [libraries]
@@ -75,6 +80,7 @@ work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+crashlytics = { module = "com.google.firebase:firebase-crashlytics", version.ref = "crashlytics" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
@@ -87,4 +93,6 @@ kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kot
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room3", version.ref = "room" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyticsPlugin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }

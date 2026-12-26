@@ -686,6 +686,35 @@
   - The numbers about Anthropic (30 days, 2 and 7 years, storage in the US) come from privacy.claude.com on 2026-12-26. They can change.
   - The policy has no contact address: the author is the only user. It needs one before other people get access.
 
+## ADR-033: The release tells Firebase about crashes, but without texts
+- **Status:** accepted 2026-12-26 (T40). The owner chose Crashlytics. The other options were a table on our own server and Sentry.
+- **Context:** a crash on the phone must reach the author. A report of a crash can hold what the user wrote: Crashlytics sends the message of an
+  error, and a JSON parser quotes the text that it could not read. Three things of the library were found in its code and not in its setup guide.
+- **Decision, the reports:**
+  - Our handler stands before the one of Crashlytics and gives it a copy of the error. The copy has the places in the code, and the name of the
+    error instead of its message. No keys, logs or numbers of a person are added.
+  - Crashlytics stays at 20.0.6. Since 21.1.0 it sends dumps of the whole memory after an "out of memory" from Android 17. They would hold
+    vacancies, the CV and the session. Only a setting on the side of Google switches it, the app has no say.
+  - Events about every start of the app are off (`firebase_sessions_enabled`). The console shows no share of starts without a crash.
+  - The app starts Firebase itself. The settings lie in `src/release`, so the debug app, CI and a build without them never talk to Firebase.
+- **Decision, the release:**
+  - The key and its password, the address of the server and the client id are in `~/.gradle/gradle.properties`. `deploy/setup-release.sh` writes
+    them. A release without them builds as before, but it has no signature and no server.
+  - The address must begin with `https://`, otherwise the build stops: the session would travel without encryption.
+  - R8 makes the app small: 3.4 MB instead of 11.8. It keeps the names of errors, because a report has them as a text.
+  - The mapping goes to Google only with `-PuploadMapping`. Otherwise every `./gradlew build` on the computer of the author would send it.
+- **Rejected:** the newest Crashlytics with the dumps switched off in the console (one wrong click there, and nobody notices); replacing the message
+  inside the real error with reflection (it is a hidden field of Android); a release without R8 (four times larger, and nobody would see what R8
+  breaks); the key in the secrets of GitHub (nobody builds a release there).
+- **Consequences:**
+  - In the console every crash has the type `Crash`. The real name stands in the place of the message. The groups come from the places in the code.
+  - `google-services.json` has a key of the Firebase API, and it gets into the app. The rule "no API keys in the app" is about keys that spend money
+    or open data. This one only says which project the reports belong to. It still stays out of git.
+  - Google keeps reports for 90 days in any of its countries. "Delete all data" cannot reach them, because they have no link to an account. The
+    policy says so.
+  - An old Crashlytics gets no fixes. See [RELEASE.md](RELEASE.md) before an update.
+  - Not checked before the first real release: that a report arrives in the console, and that the console reads the mapping.
+
 ## ADR-034: Two daily limits, and the server says when they open
 - **Status:** accepted 2026-12-26 (T34)
 - **Context:** one common limit (ADR-015) lets one person spend the money of everybody. The app has to say when the limit opens again

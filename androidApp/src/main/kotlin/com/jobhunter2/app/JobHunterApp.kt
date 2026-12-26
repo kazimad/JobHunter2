@@ -14,6 +14,7 @@ import com.jobhunter2.app.account.KeystoreCipher
 import com.jobhunter2.app.account.PhoneGoogleAccounts
 import com.jobhunter2.app.account.SessionStore
 import com.jobhunter2.app.api.JobHunterApi
+import com.jobhunter2.app.crashes.reportCrashes
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.OutboxWorker
 import com.jobhunter2.app.reminders.ReminderWorker
@@ -70,6 +71,11 @@ class JobHunterApp : Application() {
         )
     }
     val deletion: DataDeletion by lazy { DataDeletion(api, applications, outbox, scope, account::clearPhone) }
+
+    override fun onCreate() {
+        super.onCreate()
+        reportCrashes(this)
+    }
 
     /** The app is open again, or there is a new session: a good moment for everything that waits. */
     fun resume() {

@@ -155,7 +155,9 @@ adb reverse tcp:8080 tcp:8080
 
 The sign-in needs a project in Google Cloud: [deploy/README.md](deploy/README.md#the-sign-in-with-google). Give its client id to the server on
 this computer in `GOOGLE_CLIENT_ID`, your address in `INVITED_EMAILS`, and the client id to the app with `-PgoogleClientId=...`. Without it the
-button says that the sign-in did not work. The release app has no server address before T21.
+button says that the sign-in did not work.
+
+The release for a phone has its own key and address: [docs/RELEASE.md](docs/RELEASE.md).
 
 The emulator tests delete the app and its session from the device at the end:
 
@@ -169,4 +171,5 @@ The emulator tests delete the app and its session from the device at the end:
 - [docs/ROADMAP.md](docs/ROADMAP.md) — tasks of every stage: backend, Android, launch.
 - [docs/specs/](docs/specs/README.md) — feature specs and their status.
 - [docs/decisions.md](docs/decisions.md) — architecture decision records.
+- [docs/RELEASE.md](docs/RELEASE.md) — how to sign the app, install it on a phone and see its crashes.
 - [docs/BACKLOG.md](docs/BACKLOG.md) — work outside the first version.

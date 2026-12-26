@@ -2,6 +2,9 @@
 evals/private/
 *.env
 .env*
+google-services.json
+*.p12
+*.jks
 
 # Gradle / Kotlin
 .gradle/

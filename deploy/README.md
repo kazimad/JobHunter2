@@ -8,6 +8,7 @@ The decision is ADR-019 in [docs/decisions.md](../docs/decisions.md).
 | `setup.sh` | Prepares a new server: installs Docker, switches on security updates, asks for the settings |
 | `deploy.sh` | Builds the last commit on your computer, copies it to the server and starts it |
 | `pull-backup.sh` | Makes a fresh copy of the database and brings it to `~/JobHunter2-backups` |
+| `setup-release.sh` | Makes the key of the app and its settings, see [docs/RELEASE.md](../docs/RELEASE.md) |
 | `files/` | What lies on the server in `~/jobhunter2` |
 
 ## The first time
@@ -70,8 +71,8 @@ Google signs a token that says who has signed in and for which app. It needs a p
    keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
    ```
 
-   The id of this client goes nowhere: Google finds it by the package and the key. Every other key, for example the one of the release,
-   needs its own client.
+   The id of this client goes nowhere: Google finds it by the package and the key. Every other key, for example the one of the
+   [release](../docs/RELEASE.md), needs its own client.
 6. Build the app with the id of the client `server`:
 
    ```bash

@@ -33,6 +33,7 @@ private enum class Section(
     CLAUDE(R.string.privacy_claude, R.string.privacy_claude_text),
     SITES(R.string.privacy_sites, R.string.privacy_sites_text),
     LOGS(R.string.privacy_logs, R.string.privacy_logs_text),
+    CRASHES(R.string.privacy_crashes, R.string.privacy_crashes_text),
     DELETION(R.string.privacy_deletion, R.string.privacy_deletion_text),
 }
 
