@@ -9,6 +9,7 @@ import com.jobhunter2.server.db.AccountStore
 import com.jobhunter2.server.db.ApplicationStore
 import com.jobhunter2.server.db.Database
 import com.jobhunter2.server.db.MatchStore
+import com.jobhunter2.server.db.MetricsStore
 import com.jobhunter2.server.db.ProfileStore
 import com.jobhunter2.server.db.VacancyStore
 import com.zaxxer.hikari.pool.HikariPool.PoolInitializationException
@@ -46,7 +47,17 @@ fun main(arguments: Array<String>) {
     val accounts = AccountStore(database)
     if (arguments.isEmpty()) return serve(config, database, accounts)
 
-    val error = database.use { runBlocking { runCommand(arguments.toList(), accounts, ::println) } }
+    val error =
+        database.use {
+            runBlocking {
+                runCommand(
+                    arguments.toList(),
+                    accounts,
+                    MetricsStore(database),
+                    ::println,
+                )
+            }
+        }
     if (error != null) stop(error)
 }
 

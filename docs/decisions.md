@@ -732,3 +732,24 @@
   can only wait in both cases); the end of the UTC day computed in the app.
 - **Consequences:** the database of the app has a new column (version 4). A person who deletes the account and comes back can spend up to the
   common limit.
+
+## ADR-035: The report is one page, built on the computer of the owner
+- **Status:** accepted 2026-12-26 (T42)
+- **Context:** the numbers live in two places. Prices, times and decisions are in the database of the server. The answers of the model about the
+  real vacancies are only on the computer of the owner and must not leave it. Nobody should add numbers by hand.
+- **Decision:**
+  - `deploy/metrics.sh` asks the server for its numbers through SSH and joins them with the quality into `build/metrics.html`. No LLM is asked.
+  - The server counts, as everywhere (ADR-008): the new command `metrics` prints JSON with numbers, dates and codes. It has no address in
+    the API, so nobody can ask for it through the internet.
+  - The quality is counted again at every run: the saved answers go through the rules and the labels of today. The report says when these answers belong
+    to an older prompt. Then a good number is no proof any more, but a bad one still counts.
+  - Every number that has a limit in the specs is compared with it. "No data" is a state of its own: an empty table must not look like a good result.
+  - The limits look at the last 28 days, and a table shows 12 weeks. Over all the time a new problem would drown in old numbers.
+  - The view `vacancy_decisions` says what a decision in a day is. Both the report and `decision_in_a_day` (ADR-029) read it.
+- **Rejected:** Grafana or another service (one more program to run and to protect, for one reader); a screen in the app or a page of the server
+  (it would open private numbers to the internet, and the server does not have the real vacancies); a job that saves a report every week (the events stay
+  in the database, so any past week can be counted again); a file with the numbers in git (it would be old after a day).
+- **Consequences:**
+  - The report works only on the computer that has `evals/private/`. Elsewhere the quality of the real vacancies says "no data".
+  - A deleted vacancy leaves the product numbers, but its price stays. The two parts can count a different number of vacancies.
+  - The product metric has no target yet, so the report shows it and does not judge it.

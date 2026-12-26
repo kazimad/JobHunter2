@@ -46,6 +46,13 @@ tasks.register<JavaExec>("record") {
     mainClass.set("com.jobhunter2.evals.RecordKt")
 }
 
+tasks.register<JavaExec>("metrics") {
+    group = "application"
+    description = "Builds the page of the report from the numbers of the server. deploy/metrics.sh calls it. Free."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.jobhunter2.evals.BuildMetricsKt")
+}
+
 tasks.test {
     val fields = layout.projectDirectory.file("fields.json")
     inputs.file(fields)

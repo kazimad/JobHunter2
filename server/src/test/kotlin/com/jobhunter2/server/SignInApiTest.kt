@@ -4,6 +4,7 @@ import com.jobhunter2.api.ErrorCode
 import com.jobhunter2.api.SignInNonce
 import com.jobhunter2.api.SignInRequest
 import com.jobhunter2.api.SignedIn
+import com.jobhunter2.server.db.MetricsStore
 import com.jobhunter2.server.db.SessionKey
 import com.jobhunter2.server.db.TestDatabase
 import com.nimbusds.jose.KeySourceException
@@ -235,7 +236,12 @@ class SignInApiTest : VacancyApiCase() {
             // The first person gets what was done by hand.
             assertEquals(account, accounts.signIn("google-1").account)
 
-            for (wrong in listOf(listOf("sessions"), listOf("session", "1", "2"), listOf("close-sessions", "now"))) {
+            for (wrong in listOf(
+                listOf("sessions"),
+                listOf("session", "1", "2"),
+                listOf("close-sessions", "now"),
+                listOf("metrics", "now"),
+            )) {
                 assertContains(command(*wrong.toTypedArray()).second.orEmpty(), "Commands:")
             }
             assertContains(command("session", "no-such-account").second.orEmpty(), "$account")
@@ -344,7 +350,7 @@ class SignInApiTest : VacancyApiCase() {
     /** What the command prints, and its error. */
     private suspend fun command(vararg arguments: String): Pair<List<String>, String?> {
         val lines = mutableListOf<String>()
-        val error = runCommand(arguments.toList(), accounts, lines::add)
+        val error = runCommand(arguments.toList(), accounts, MetricsStore(TestDatabase.database), lines::add)
         return lines to error
     }
 

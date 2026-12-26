@@ -3,21 +3,30 @@ package com.jobhunter2.server
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import com.jobhunter2.server.db.AccountStore
+import com.jobhunter2.server.db.MetricsStore
+import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 
 private const val USAGE =
     """Commands:
   session [ACCOUNT]   print a session for one hour, for requests by hand. ACCOUNT is needed when there are several
-  close-sessions      close the sessions of all people. They sign in again, their data stay"""
+  close-sessions      close the sessions of all people. They sign in again, their data stay
+  metrics             print the numbers for the report, see deploy/metrics.sh"""
 
 /**
  * What only the owner can do, in the terminal of the server and never through the internet (spec 005, FR-12 and FR-13).
  * Returns an error, or null.
  */
-internal suspend fun runCommand(arguments: List<String>, accounts: AccountStore, print: (String) -> Unit): String? {
+internal suspend fun runCommand(
+    arguments: List<String>,
+    accounts: AccountStore,
+    metrics: MetricsStore,
+    print: (String) -> Unit,
+): String? {
     when (arguments.first()) {
         "session" if arguments.size <= 2 -> return openSession(arguments.getOrNull(1), accounts, print)
         "close-sessions" if arguments.size == 1 -> print("Closed sessions: ${accounts.closeAllSessions()}")
+        "metrics" if arguments.size == 1 -> print(Json.encodeToString(metrics.count()))
         else -> return USAGE
     }
     return null

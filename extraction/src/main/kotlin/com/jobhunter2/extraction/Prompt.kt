@@ -102,7 +102,7 @@ private const val QUOTE_NOTE =
 internal fun quoteNote(fields: Set<Field>): String = QUOTE_NOTE.format(fields.joinToString { it.wireName })
 
 /** Changes by itself with any edit of the prompt or the schema, so two versions never share a name (FR-16). */
-internal val PROMPT_VERSION: String =
+val PROMPT_VERSION: String =
     promptVersion("facts", INSTRUCTIONS, SCHEMA_NOTE, QUOTE_NOTE, ANSWER_SCHEMA.toString())
 
 internal fun promptVersion(name: String, vararg parts: String): String =

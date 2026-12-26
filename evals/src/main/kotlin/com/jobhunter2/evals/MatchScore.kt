@@ -261,6 +261,6 @@ private fun StringBuilder.appendLimits(results: List<MatchResult>) {
 }
 
 /** NFR-1 and NFR-2 of spec 006. */
-private const val MAX_SECONDS = 45
-private const val MAX_AVERAGE_USD = 0.04
-private const val MAX_ONE_USD = 0.12
+internal const val MAX_SECONDS = 45
+internal const val MAX_AVERAGE_USD = 0.04
+internal const val MAX_ONE_USD = 0.12

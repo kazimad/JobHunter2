@@ -9,6 +9,7 @@ The decision is ADR-019 in [docs/decisions.md](../docs/decisions.md).
 | `deploy.sh` | Builds the last commit on your computer, copies it to the server and starts it |
 | `pull-backup.sh` | Makes a fresh copy of the database and brings it to `~/JobHunter2-backups` |
 | `setup-release.sh` | Makes the key of the app and its settings, see [docs/RELEASE.md](../docs/RELEASE.md) |
+| `metrics.sh` | Builds the report about quality, product and operation, see [spec 007](../docs/specs/007-metrics-report.md) |
 | `files/` | What lies on the server in `~/jobhunter2` |
 
 ## The first time
@@ -100,6 +101,12 @@ and that the app has the id of the web client. The reason is in `adb logcat -s S
 
 - **What happens there:** `ssh jobhunter2 'cd jobhunter2 && docker compose ps'`. "unhealthy" at `backup` means that there is no copy from
   the last 25 hours. The log: `docker compose logs --tail 50 server`.
+- **Look at the metrics.** One page with the prices, the time, the failures and the decisions of the last 12 weeks. It opens in the browser:
+
+  ```bash
+  deploy/metrics.sh ubuntu@ADDRESS
+  ```
+
 - **Change the key, the daily limits (`DAILY_LIMIT_USD`, `DAILY_LIMIT_PER_PERSON_USD`) or the list of invited people:** edit `~/jobhunter2/.env` on the server, then `docker compose up -d` in that
   folder. Do not change `DATABASE_PASSWORD`: PostgreSQL remembers the first one.
 - **Shut somebody out:** remove the address from `INVITED_EMAILS` as above, then close the sessions of all people. The server does not keep
