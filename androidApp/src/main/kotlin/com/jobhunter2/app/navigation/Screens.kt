@@ -38,6 +38,10 @@ data object EditCriteria : Screen
 @Serializable
 data object EditCv : Screen
 
+/** What the app keeps about the user and where it goes (spec 004, FR-26). */
+@Serializable
+data object Privacy : Screen
+
 @Serializable
 data class Analysis(
     val vacancyId: String,

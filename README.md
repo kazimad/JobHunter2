@@ -125,6 +125,9 @@ The first screen is the list of applications: what to do today, what to decide, 
 of the next step and a note. The list, the opened analyses and every change work without a network. On the day of the step, from 9:00, the
 phone reminds of it. This works without a network too.
 
+The profile also has the privacy policy (what is kept, where it goes, for how long) and a button that deletes all data from the server and
+the phone.
+
 Run the server first. With a phone or an emulator connected:
 
 ```bash

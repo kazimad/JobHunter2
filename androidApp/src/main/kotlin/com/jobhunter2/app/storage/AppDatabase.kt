@@ -4,6 +4,7 @@ import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import androidx.room3.useWriterConnection
 import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingDao
 
@@ -24,4 +25,15 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun outgoing(): OutgoingDao
 
     abstract fun applications(): ApplicationDao
+}
+
+/**
+ * Deletes everything, also from the files. Without the second step deleted rows stay in the journal of SQLite until something
+ * overwrites them (spec 004, AC-26).
+ */
+suspend fun AppDatabase.clear() {
+    clearAllTables()
+    useWriterConnection { connection ->
+        connection.usePrepared("pragma wal_checkpoint(truncate)") { it.step() }
+    }
 }

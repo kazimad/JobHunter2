@@ -12,6 +12,7 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Spec 004, FR-19. Needs the real Keystore, so it runs on a phone. */
 class EncryptedTokenStoreTest {
@@ -33,6 +34,17 @@ class EncryptedTokenStoreTest {
             assertEquals(TOKEN, store.token.first())
             val content = file.readBytes().decodeToString()
             assertFalse(TOKEN in content || "7f3a" in content)
+        }
+
+    /** AC-26. */
+    @Test
+    fun deletedTokenLeavesTheFile() =
+        runBlocking {
+            store.save(TOKEN)
+            val size = file.length()
+            store.delete()
+            assertNull(store.token.first())
+            assertTrue(file.length() < size)
         }
 
     @Test

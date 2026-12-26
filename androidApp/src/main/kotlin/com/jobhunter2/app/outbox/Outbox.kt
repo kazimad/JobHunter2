@@ -8,7 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
@@ -34,6 +36,9 @@ class Outbox(
     private val clock: Clock = Clock.System,
 ) {
     private val locks = ConcurrentHashMap<String, Mutex>()
+
+    /** A sending takes one place. [whileNothingIsSent] takes all of them. */
+    private val places = Semaphore(PLACES)
 
     val unsent: Flow<List<Outgoing>> = dao.watchUnsent()
 
@@ -61,6 +66,20 @@ class Outbox(
 
     suspend fun delete(key: String) = dao.delete(key)
 
+    /** Waits for the vacancies that are on their way. New ones wait until [block] ends. Two calls at once would wait for each other. */
+    suspend fun <T> whileNothingIsSent(block: suspend () -> T): T {
+        var taken = 0
+        try {
+            repeat(PLACES) {
+                places.acquire()
+                taken++
+            }
+            return block()
+        } finally {
+            repeat(taken) { places.release() }
+        }
+    }
+
     /** The app is open again, or there is a new token: a good moment for everything that waits. */
     fun resume() {
         scope.launch {
@@ -81,31 +100,32 @@ class Outbox(
         scope.launch { send(key) }
     }
 
-    private suspend fun send(key: String) {
-        locks.computeIfAbsent(key) { Mutex() }.withLock {
-            val outgoing = dao.find(key)?.takeIf { it.status.isAutomatic } ?: return
-            val result =
-                applications.pushDeletions()?.let { ApiResult.Failed(it) }
-                    ?: api.createVacancy(outgoing.text, UUID.fromString(key))
-            // First there and then here: the vacancy is never missing in the list.
-            if (result is ApiResult.Ok) applications.accepted(result.value.id)
-            dao.update(
-                when (result) {
-                    is ApiResult.Ok ->
-                        outgoing.copy(
-                            text = "",
-                            status = OutgoingStatus.SENT,
-                            requestId = null,
-                            vacancyId = result.value.id,
-                        )
-                    is ApiResult.Failed ->
-                        outgoing.copy(
-                            status = status(result.failure),
-                            requestId = (result.failure as? ApiFailure.Unknown)?.requestId,
-                        )
-                },
-            )
-        }
+    private suspend fun send(key: String) =
+        locks.computeIfAbsent(key) { Mutex() }.withLock { places.withPermit { sendNow(key) } }
+
+    private suspend fun sendNow(key: String) {
+        val outgoing = dao.find(key)?.takeIf { it.status.isAutomatic } ?: return
+        val result =
+            applications.pushDeletions()?.let { ApiResult.Failed(it) }
+                ?: api.createVacancy(outgoing.text, UUID.fromString(key))
+        // First there and then here: the vacancy is never missing in the list.
+        if (result is ApiResult.Ok) applications.accepted(result.value.id)
+        dao.update(
+            when (result) {
+                is ApiResult.Ok ->
+                    outgoing.copy(
+                        text = "",
+                        status = OutgoingStatus.SENT,
+                        requestId = null,
+                        vacancyId = result.value.id,
+                    )
+                is ApiResult.Failed ->
+                    outgoing.copy(
+                        status = status(result.failure),
+                        requestId = (result.failure as? ApiFailure.Unknown)?.requestId,
+                    )
+            },
+        )
     }
 
     private fun status(failure: ApiFailure): OutgoingStatus =
@@ -123,6 +143,9 @@ class Outbox(
     private companion object {
         /** An open screen may still look for the id of its analysis. */
         val KEEP_SENT = 7.days
+
+        /** More vacancies at once than anybody shares. */
+        const val PLACES = 16
         val TRY_LATER = setOf(OutgoingStatus.NEW, OutgoingStatus.NO_NETWORK, OutgoingStatus.SERVER_SILENT)
     }
 }

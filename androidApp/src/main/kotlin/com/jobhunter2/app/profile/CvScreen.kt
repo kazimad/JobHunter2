@@ -3,17 +3,14 @@ package com.jobhunter2.app.profile
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -24,12 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,13 +29,13 @@ import com.jobhunter2.analysis.MAX_CV_LENGTH
 import com.jobhunter2.api.ContactKind
 import com.jobhunter2.app.R
 import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.Card
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.FailureMessage
 import com.jobhunter2.app.ui.LoadFailure
 import com.jobhunter2.app.ui.LongTextField
 import com.jobhunter2.app.ui.PrimaryButton
 import com.jobhunter2.app.ui.Revealed
+import com.jobhunter2.app.ui.SuccessCard
 
 @Composable
 fun CvScreen(viewModel: CvViewModel, onBack: () -> Unit, onConnect: () -> Unit) {
@@ -130,36 +122,18 @@ private fun CvForm(state: CvState, field: TextFieldState, onIntent: (CvIntent) -
 /** The server cannot find every address, and it never looks for a name, so the user has to check (FR-15). */
 @Composable
 private fun Answer(answer: CvAnswer) =
-    Card(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.tertiary,
-            )
-            Text(
-                text =
-                    when (answer) {
-                        CvAnswer.Deleted -> stringResource(R.string.cv_deleted)
-                        is CvAnswer.Saved if answer.removed.isEmpty() -> stringResource(R.string.cv_nothing_removed)
-                        is CvAnswer.Saved -> {
-                            val removed = answer.removed.map { stringResource(it.label) }
-                            stringResource(R.string.cv_removed, removed.joinToString())
-                        }
-                    },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        if (answer is CvAnswer.Saved) {
-            Text(
-                text = stringResource(R.string.cv_check),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-    }
+    SuccessCard(
+        title =
+            when (answer) {
+                CvAnswer.Deleted -> stringResource(R.string.cv_deleted)
+                is CvAnswer.Saved if answer.removed.isEmpty() -> stringResource(R.string.cv_nothing_removed)
+                is CvAnswer.Saved -> {
+                    val removed = answer.removed.map { stringResource(it.label) }
+                    stringResource(R.string.cv_removed, removed.joinToString())
+                }
+            },
+        text = if (answer is CvAnswer.Saved) stringResource(R.string.cv_check) else null,
+    )
 
 @get:StringRes
 private val ContactKind.label: Int

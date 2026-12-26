@@ -44,12 +44,14 @@ import com.jobhunter2.app.profile.CriteriaScreen
 import com.jobhunter2.app.profile.CriteriaViewModel
 import com.jobhunter2.app.profile.CvScreen
 import com.jobhunter2.app.profile.CvViewModel
+import com.jobhunter2.app.profile.PrivacyScreen
 import com.jobhunter2.app.profile.ProfileScreen
 import com.jobhunter2.app.profile.ProfileViewModel
 import com.jobhunter2.app.reminders.AskForNotifications
 import com.jobhunter2.app.sending.SendingScreen
 import com.jobhunter2.app.sending.SendingViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 private enum class Tab(
@@ -146,12 +148,18 @@ fun AppScreens(
                 }
                 entry<Profile> {
                     ProfileScreen(
-                        viewModel = viewModel { ProfileViewModel(app.api, app.tokens) },
-                        onCriteria = { backStack.open(EditCriteria) },
-                        onCv = { backStack.open(EditCv) },
-                        onConnection = connect,
+                        viewModel =
+                            viewModel {
+                                val vacancies =
+                                    combine(app.applications.all, app.outbox.unsent) { saved, unsent ->
+                                        saved.size + unsent.size
+                                    }
+                                ProfileViewModel(app.api, app.tokens, vacancies, app.deletion::deleteEverything)
+                            },
+                        onOpen = backStack::open,
                     )
                 }
+                entry<Privacy> { PrivacyScreen(onBack = back) }
                 entry<EditCriteria> {
                     CriteriaScreen(
                         viewModel = viewModel { CriteriaViewModel(app.api, app.applications::criteriaSaved) },

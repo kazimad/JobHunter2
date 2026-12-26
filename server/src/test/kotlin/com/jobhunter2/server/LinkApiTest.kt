@@ -52,8 +52,8 @@ class LinkApiTest : VacancyApiCase() {
             }
         assertEquals(listOf(link), links.toList())
         assertEquals(listOf(VACANCY), texts.toList())
-        assertContains(logs, "jobs.example.com, 50000 bytes, 420 ms, read")
-        for (secret in listOf("offer", "id=7", "bike rental")) assertFalse(secret in logs, logs)
+        assertContains(logs, "50000 bytes, 420 ms, read")
+        for (secret in listOf("jobs.example.com", "offer", "id=7", "bike rental")) assertFalse(secret in logs, logs)
     }
 
     @Test

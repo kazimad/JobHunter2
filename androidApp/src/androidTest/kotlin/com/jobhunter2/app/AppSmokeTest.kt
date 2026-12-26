@@ -82,6 +82,25 @@ class AppSmokeTest {
         rule.onNodeWithText(text(R.string.profile_not_connected)).assertIsDisplayed()
     }
 
+    /** Spec 004, AC-45. */
+    @Test
+    fun thePrivacyPolicyOpensWithoutATokenAndANetwork() {
+        rule.onNodeWithText(text(R.string.profile_title)).performClick()
+        rule.onNodeWithText(text(R.string.privacy_title)).performClick()
+        val texts =
+            listOf(
+                R.string.privacy_server_text,
+                R.string.privacy_phone_text,
+                R.string.privacy_claude_text,
+                R.string.privacy_sites_text,
+                R.string.privacy_logs_text,
+                R.string.privacy_deletion_text,
+            )
+        for (id in texts) rule.onNodeWithText(text(id)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.back)).performClick()
+        rule.onNodeWithText(text(R.string.profile_not_connected)).assertIsDisplayed()
+    }
+
     /** Spec 003, FR-20 and AC-66: what the notification opens. */
     @Test
     fun aNotificationOpensItsApplicationAndBackReturnsToTheList() {

@@ -70,6 +70,10 @@ class FakeTokenStore(
     override suspend fun save(token: String) {
         this.token.value = token
     }
+
+    override suspend fun delete() {
+        token.value = null
+    }
 }
 
 /** Remembers the requests, the answers come from [answer]. */

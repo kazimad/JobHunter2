@@ -67,6 +67,8 @@ A new database has no criteria, so save them once with `PUT /profile` (see the [
   ssh jobhunter2 jobhunter2/restore.sh < ~/JobHunter2-backups/jobhunter2-DATE.dump
   ```
 
+  It also brings back what a person has deleted since then. If the profile was deleted, delete it again.
+
 - **What happens there:** `ssh jobhunter2 'cd jobhunter2 && docker compose ps'`. "unhealthy" at `backup` means that there is no copy from
   the last 25 hours. The log: `docker compose logs --tail 50 server`.
 - **Change a secret or the daily limit:** edit `~/jobhunter2/.env` on the server, then `docker compose up -d` in that folder. Do not change

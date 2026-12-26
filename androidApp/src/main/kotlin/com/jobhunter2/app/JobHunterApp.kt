@@ -16,6 +16,8 @@ import com.jobhunter2.app.reminders.Reminders
 import com.jobhunter2.app.reminders.StepNotification
 import com.jobhunter2.app.storage.AppDatabase
 import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.DataDeletion
+import com.jobhunter2.app.storage.clear
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,14 @@ class JobHunterApp : Application() {
     }
     val outbox: Outbox by lazy {
         Outbox(database.outgoing(), api, applications, scope, ::isOnline, schedule = { OutboxWorker.schedule(this) })
+    }
+
+    val deletion: DataDeletion by lazy {
+        DataDeletion(api, applications, outbox, scope) {
+            database.clear()
+            // The last step: without a token the app asks for a new one, and then nothing old may be here.
+            tokens.delete()
+        }
     }
 
     /** The app is open again, or there is a new token: a good moment for everything that waits. */

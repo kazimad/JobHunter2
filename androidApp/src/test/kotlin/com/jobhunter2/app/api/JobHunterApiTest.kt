@@ -167,6 +167,17 @@ class JobHunterApiTest {
         }
 
     @Test
+    fun `everything is deleted with one request`() =
+        runTest {
+            val server = FakeServer { respond("", HttpStatusCode.NoContent) }
+            assertNull(server.api().deleteEverything())
+            assertEquals("DELETE /profile", server.requests.single().let { "${it.method.value} ${it.url.encodedPath}" })
+            server.answer = { throw IOException("no network") }
+            assertEquals(ApiFailure.ServerSilent, server.api().deleteEverything())
+            assertEquals(ApiFailure.NotConnected, server.api(FakeTokenStore(null)).deleteEverything())
+        }
+
+    @Test
     fun `error codes become failures`() =
         runTest {
             val expected =

@@ -43,6 +43,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -298,12 +299,15 @@ class ProfileApiTest : VacancyApiCase() {
             call(HttpMethod.Patch, "/applications/$id", """{"status":"applied","note":"note"}""")
             post(VACANCY).assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)
 
-            repeat(2) { assertEquals(HttpStatusCode.NoContent, call(HttpMethod.Delete, "/profile").status) }
+            // A new table gets here by itself. It needs a row above, and a place in `deleteEverything`.
             val tables =
-                listOf("vacancies", "facts", "verdicts", "cv_matches", "status_changes", "page_loads", "profile")
-            for (table in tables) {
-                assertEquals("0", ask("select count(*) from $table"), table)
-            }
+                ask(
+                    "select string_agg(table_name, ' ' order by table_name) from information_schema.tables " +
+                        "where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'flyway_schema_history'",
+                )!!.split(" ")
+            for (table in tables) assertNotEquals("0", ask("select count(*) from $table"), table)
+            repeat(2) { assertEquals(HttpStatusCode.NoContent, call(HttpMethod.Delete, "/profile").status) }
+            for (table in tables - "llm_runs") assertEquals("0", ask("select count(*) from $table"), table)
             assertEquals("1", ask("select count(*) from llm_runs where vacancy_id is null"))
             call(HttpMethod.Get, "/profile").assertError(HttpStatusCode.NotFound, ErrorCode.NOT_FOUND)
             post(VACANCY).assertError(HttpStatusCode.TooManyRequests, ErrorCode.LIMIT_REACHED)

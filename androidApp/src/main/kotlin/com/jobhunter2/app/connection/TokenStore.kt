@@ -18,6 +18,8 @@ interface TokenStore {
     val token: Flow<String?>
 
     suspend fun save(token: String)
+
+    suspend fun delete()
 }
 
 /** Only the encrypted token reaches the disk (spec 004, FR-19). */
@@ -35,6 +37,10 @@ class EncryptedTokenStore(
     override suspend fun save(token: String) {
         val encrypted = withContext(Dispatchers.IO) { Base64.encodeToString(cipher.encrypt(token), Base64.NO_WRAP) }
         store.edit { it[TOKEN] = encrypted }
+    }
+
+    override suspend fun delete() {
+        store.edit { it.remove(TOKEN) }
     }
 
     private companion object {

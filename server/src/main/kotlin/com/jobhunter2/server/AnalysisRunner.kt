@@ -58,10 +58,10 @@ class AnalysisRunner(
         val page = loadPage(link)
         val text = page.text.orEmpty().storable()
         val problem = page.problem ?: checkPageText(text)
+        // The site is only in the journal: the deletion of the user's data cannot reach the logs (spec 002, FR-16).
         log.info(
-            "Page of {}: {}, {} bytes, {} ms, {}",
+            "Page of {}: {} bytes, {} ms, {}",
             task.id,
-            page.site,
             page.sizeBytes,
             page.durationMs,
             problem ?: "read",

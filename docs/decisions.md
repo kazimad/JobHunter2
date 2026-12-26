@@ -625,3 +625,29 @@
   - The check sees a worse prompt, model or code. It does not see that the provider has changed the model behind the same name. The full
     measurement on the 30 real vacancies does (`:evals:measure`), and it stays a manual step before a release.
   - The invented texts are cleaner than real ones. A good result here is needed, but it is not a proof.
+
+## ADR-032: Deleting everything stops the sending first, and the privacy policy lives in the app
+- **Status:** accepted 2026-12-26 (T39). ADR-031 is reserved for the sign-in (T33).
+- **Context:** one button deletes everything on the server and on the phone (spec 004, FR-22 to FR-25). The phone has a queue: a vacancy or a
+  status that reaches the server a second after the deletion would stay there, and the person would think that nothing is left.
+- **Decision:**
+  - `DataDeletion` waits for what is on its way, holds the queue and the changes, asks the server, and only then empties the phone. The token
+    goes last. A failure of the server changes nothing on the phone.
+  - It runs in the scope of the app, so a closed screen does not cut it in half. The answer can get lost: a second request gets `204` too.
+  - `clearAllTables` of Room empties the phone, so a new table cannot be forgotten. After it the app cuts the journal of SQLite: without that the
+    deleted texts stayed in the file `app.db-wal` (seen on Android 13), and a test looks into the files now.
+  - On the server a test asks PostgreSQL for the list of tables.
+    A new table without a row in that test, or without a place in `deleteEverything`, breaks the build.
+  - The name of a job site is no longer in the logs of the server, only in the journal of page loads. The deletion clears the journal and cannot
+    reach the logs.
+  - The policy is a screen of the app, in both languages, and works without a network. The strings are its only source.
+- **Rejected:** a flag on the phone "the deletion has begun" to finish it after the death of the process (the window is a few milliseconds, the
+  list empties itself with the next refresh, and a second tap repeats the deletion); a policy as a file in the repository (a second text that would
+  differ from the first one); deleting the backups too (they protect from a broken disk, and they leave in two weeks by themselves).
+- **Consequences:**
+  - Whoever adds a kind of data, a receiver or a time of keeping changes the policy in the same commit. The next ones are the sign-in with
+    Google (T33) and the reports of crashes (T40).
+  - Signing out (spec 005, FR-14 and FR-17) can use the same steps: `whileNothingIsSent`, then `forgetEverything`.
+  - Caddy writes the IP address of a request that the server did not answer. The policy says so.
+  - The numbers about Anthropic (30 days, 2 and 7 years, storage in the US) come from privacy.claude.com on 2026-12-26. They can change.
+  - The policy has no contact address: the author is the only user. It needs one before other people get access.

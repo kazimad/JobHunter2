@@ -190,6 +190,12 @@ class ApplicationRepository(
     /** No answer about an old CV is on the phone after it (spec 006, FR-35). */
     suspend fun cvSaved() = write { dao.forgetComparisons() }
 
+    /** The changes of the user wait until [block] ends. */
+    suspend fun <T> whileNothingIsSent(block: suspend () -> T): T = sending.withLock { block() }
+
+    /** [clear] empties the phone. An answer of the server that is on its way does not come back into the empty tables. */
+    suspend fun forgetEverything(clear: suspend () -> Unit) = write(clear)
+
     private suspend fun write(save: suspend () -> Unit) =
         writes.withLock {
             save()

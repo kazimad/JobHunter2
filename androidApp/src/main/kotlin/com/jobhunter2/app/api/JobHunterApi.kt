@@ -77,6 +77,12 @@ class JobHunterApi(
     suspend fun saveProfile(update: ProfileUpdate): ApiResult<Profile> =
         call(HttpMethod.Put, "profile") { setJson(json.encodeToString(update)) }
 
+    /** Deletes everything that the server has about the user (spec 004, FR-22). Null means that it is done. It can be sent twice. */
+    suspend fun deleteEverything(): ApiFailure? {
+        val token = tokens.token.first() ?: return ApiFailure.NotConnected
+        return send(token, HttpMethod.Delete, "profile") { }.failure
+    }
+
     private fun Answer.toProfile(): ApiResult<Profile?> =
         if (failure ==
             ApiFailure.NotFound

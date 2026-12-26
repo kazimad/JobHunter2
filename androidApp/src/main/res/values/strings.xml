@@ -267,4 +267,33 @@
     <string name="skills_no_cv">Add your CV to compare the skills</string>
     <string name="skills_add_cv">Add the CV</string>
     <string name="skills_failed">The comparison failed</string>
+    <string name="deletion_row">Delete all data</string>
+    <string name="deletion_title">Delete all data?</string>
+    <string name="deletion_text">The criteria, the CV, %1$s, applications, notes and reminders will leave the server and the phone. They cannot be restored.</string>
+    <string name="deletion_vacancies">vacancies with their analyses</string>
+    <plurals name="deletion_vacancies">
+        <item quantity="one">%d vacancy with its analysis</item>
+        <item quantity="other">%d vacancies with their analyses</item>
+    </plurals>
+    <string name="deletion_confirm">Delete everything</string>
+    <string name="deletion_keep">Keep</string>
+    <string name="deletion_failed">Everything is still on the phone.</string>
+    <string name="deletion_done">All data is deleted</string>
+    <string name="deletion_done_text">To start again, connect the app to the server.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_detail">What is kept and where it goes</string>
+    <string name="privacy_text">The author of the app runs the app and the server. This page says what data they keep, who gets it and how to delete it.</string>
+    <string name="privacy_date">In force since 26 December 2026</string>
+    <string name="privacy_server">What the server keeps</string>
+    <string name="privacy_server_text">Links and texts of vacancies, their analyses, statuses, dates, notes, the criteria and the CV.\n\nThe server removes phone numbers, emails, links and the postal address from the CV before it saves it. It does not look for a name: delete it from the text yourself.\n\nThe server is in Sweden, in a data centre of Amazon Web Services. Every day it makes a backup and keeps it for 14 days. The author has the same backups on their computer.</string>
+    <string name="privacy_phone">What the phone keeps</string>
+    <string name="privacy_phone_text">The list of applications, the analyses that you have opened, the vacancies that are not sent yet, and the encrypted token.\n\nThe phone does not keep the CV. Nothing of this gets into the Android backup.</string>
+    <string name="privacy_claude">What goes to Claude</string>
+    <string name="privacy_claude_text">Claude is a model of the company Anthropic. It analyses a vacancy and compares it with the CV. For that the server sends it the whole text of the vacancy and the CV without contacts. The criteria, statuses, dates and notes do not go there.\n\nAnthropic keeps requests and answers in the US and deletes them within 30 days. When a check finds that a request breaks the rules, it is kept for up to 2 years, and the result of the check for up to 7 years. Anthropic does not train models on this data.</string>
+    <string name="privacy_sites">Sites with vacancies</string>
+    <string name="privacy_sites_text">The server opens the page behind your link. The site sees the address of the server and not of the phone.\n\nThe app has no ads and no analytics. No other company gets the data.</string>
+    <string name="privacy_logs">Logs of the server</string>
+    <string name="privacy_logs_text">The logs keep the time of a request, the number of a vacancy, the time and the price of an analysis, and the kind of an error. There are no texts, links, CV or token in them. When the server does not answer, the IP address of the phone gets there.\n\nThe space for logs is limited: new records push out the old ones.</string>
+    <string name="privacy_deletion">How to delete the data</string>
+    <string name="privacy_deletion_text">“Delete all data” in the profile deletes everything on the server and on the phone. Only the price and the time of analyses stay, without a link to you: the server needs them for the daily limit.\n\nThe deleted data leaves the backups of the server in about two weeks. Backups older than 14 days leave the computer of the author when a new one comes.\n\nYou can also delete a part: a vacancy in its analysis, the CV on its screen. The server keeps the name of the site of a deleted vacancy until you delete all data.</string>
 </resources>
