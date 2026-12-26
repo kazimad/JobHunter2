@@ -1,5 +1,5 @@
 # Checks every push: build, all tests, ktlint and Android lint (ADR-017).
-# There are no secrets here: tests use a fake LLM and must not spend money.
+# There are no secrets here: tests use a fake LLM or recorded answers (ADR-030) and must not spend money.
 name: CI
 
 on:

@@ -39,6 +39,13 @@ tasks.register<JavaExec>("matches") {
     mainClass.set("com.jobhunter2.evals.MeasureMatchesKt")
 }
 
+tasks.register<JavaExec>("record") {
+    group = "application"
+    description = "Records the answers of the server's model about the invented texts for CI. New answers cost money."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.jobhunter2.evals.RecordKt")
+}
+
 tasks.test {
     val fields = layout.projectDirectory.file("fields.json")
     inputs.file(fields)
@@ -51,4 +58,8 @@ tasks.test {
     val matches = layout.projectDirectory.dir("cv-match")
     inputs.dir(matches)
     systemProperty("evals.matches", matches.asFile.path)
+
+    val recorded = layout.projectDirectory.dir("recorded")
+    inputs.dir(recorded)
+    systemProperty("evals.folder", layout.projectDirectory.asFile.path)
 }

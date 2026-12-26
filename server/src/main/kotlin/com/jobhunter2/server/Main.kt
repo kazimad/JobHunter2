@@ -1,9 +1,9 @@
 package com.jobhunter2.server
 
 import com.jobhunter2.extraction.ClaudeClient
-import com.jobhunter2.extraction.ClaudeModel
 import com.jobhunter2.extraction.CvMatcher
 import com.jobhunter2.extraction.FactExtractor
+import com.jobhunter2.extraction.SERVER_MODEL
 import com.jobhunter2.pages.PageLoader
 import com.jobhunter2.server.db.ApplicationStore
 import com.jobhunter2.server.db.Database
@@ -41,7 +41,7 @@ fun main() {
     val store = VacancyStore(database, config.dailyLimitUsd)
     val applications = ApplicationStore(database)
     val profiles = ProfileStore(database)
-    val claude = ClaudeClient.fromEnv(ClaudeModel.SONNET)
+    val claude = ClaudeClient.fromEnv(SERVER_MODEL)
     val pages = PageLoader()
     val matchStore = MatchStore(database, config.dailyLimitUsd)
     val matchRunner = MatchRunner(matchStore, CvMatcher(claude)::match)

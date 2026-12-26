@@ -34,7 +34,8 @@ data class MatchSet(
             val samples = json.decodeFromString<Map<String, MatchSample>>(File(folder, "labels.json").readText())
             return MatchSet(
                 name = INVENTED,
-                cv = File(folder, "cv.txt").readText(),
+                // As the server saves it.
+                cv = removeContacts(File(folder, "cv.txt").readText()).text.trim(),
                 tasks = samples.map { (id, sample) -> MatchTask(id, File(folder, "texts/$id.txt").readText(), sample) },
                 today = LocalDate.of(2026, 12, 25),
             )

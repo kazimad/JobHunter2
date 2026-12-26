@@ -28,6 +28,9 @@ enum class ClaudeModel(
     OPUS("claude-opus-5-6", LlmPrice(input = 4.0, output = 20.0)),
 }
 
+/** The model that users get. The quality check in CI is about this one (ADR-030). */
+val SERVER_MODEL = ClaudeModel.SONNET
+
 class ClaudeClient internal constructor(
     private val claude: ClaudeModel,
     private val api: AnthropicClientAsync,
@@ -59,7 +62,7 @@ class ClaudeClient internal constructor(
             .outputConfig(
                 OutputConfig
                     .builder()
-                    .effort(OutputConfig.Effort.MEDIUM)
+                    .effort(EFFORT)
                     .format(JsonOutputFormat.builder().schema(schema.toSdkSchema()).build())
                     .build(),
             ).build()
@@ -67,6 +70,10 @@ class ClaudeClient internal constructor(
     companion object {
         /** Thinking counts too. The answer itself is about 500 tokens. */
         private const val MAX_TOKENS = 8_000L
+        private val EFFORT = OutputConfig.Effort.MEDIUM
+
+        /** What changes the answers, but is not in the request. */
+        val SETTINGS = "effort $EFFORT, at most $MAX_TOKENS tokens"
         private val REQUEST_TIMEOUT = Duration.ofSeconds(60)
 
         /** Takes the key from the environment (`ANTHROPIC_API_KEY`). The key never appears in code or config files. */

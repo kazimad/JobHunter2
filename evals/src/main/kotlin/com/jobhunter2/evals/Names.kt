@@ -37,6 +37,31 @@ fun compareName(expected: String?, actual: String?): NameResult {
 /** Case, spaces and punctuation do not matter: sites write the same company in different ways. */
 private fun String?.comparable(): String = orEmpty().filter { it.isLetterOrDigit() }.lowercase()
 
+/** A title or a company of one vacancy. */
+internal data class ComparedName(
+    val id: String,
+    val expected: String?,
+    val actual: String?,
+) {
+    val result = compareName(expected, actual)
+
+    override fun toString() = "$id: название «${expected.orEmpty()}», ответ «${actual.orEmpty()}»"
+}
+
+/** Only analyses with facts have names. */
+internal fun compareNames(set: TaskSet, results: List<RunResult>): List<ComparedName> {
+    val names = results.filter { it.facts != null }.associate { it.id to it.name }
+    return set.tasks.flatMap { task ->
+        val expected = task.name
+        val actual = names[task.id]
+        if (expected == null || actual == null) return@flatMap emptyList()
+        listOf(
+            ComparedName(task.id, expected.title, actual.title),
+            ComparedName(task.id, expected.company, actual.company),
+        )
+    }
+}
+
 /** Empty when no task has a known name. Only analyses with facts count: the others have no name at all. */
 fun namesReport(set: TaskSet, results: List<RunResult>): String =
     buildString {

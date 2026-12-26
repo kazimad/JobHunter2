@@ -1,0 +1,1891 @@
+[
+    {
+        "name": "facts/article 1",
+        "request": "b06ac40f8147c2b4",
+        "input_tokens": 3936,
+        "output_tokens": 250,
+        "answer": {
+            "kind": "not_a_vacancy",
+            "title": "",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "",
+                    "value": [
+                        "not_stated"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "min": null,
+                    "max": null,
+                    "currency": null,
+                    "period": null
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/candidate-post 1",
+        "request": "5add79c6c7bf2c85",
+        "input_tokens": 3875,
+        "output_tokens": 255,
+        "answer": {
+            "kind": "not_a_vacancy",
+            "title": "",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "",
+                    "value": [
+                        "not_stated"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "min": null,
+                    "max": null,
+                    "currency": null,
+                    "period": null
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/exclusivity-allowed 1",
+        "request": "1ba67754a4d1b345",
+        "input_tokens": 3834,
+        "output_tokens": 374,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Contractor, part-time",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Remote, worldwide",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "Remote, worldwide",
+                    "value": "worldwide"
+                },
+                "contract": {
+                    "quote": "You work as a contractor and send an invoice twice a month",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "C1 English, because you will edit texts for learners",
+                    "value": "c1_plus"
+                },
+                "workload": {
+                    "quote": "We need an experienced Android developer for 20 hours a week.",
+                    "value": "part_time",
+                    "hours_min": 20,
+                    "hours_max": 20
+                },
+                "rate": {
+                    "quote": "45 EUR per hour",
+                    "value": "stated",
+                    "min": 45,
+                    "max": 45,
+                    "currency": "EUR",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "You are free to work for other clients at the same time.",
+                    "value": "allowed"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/exclusivity-ban 1",
+        "request": "2ceef678becf3757",
+        "input_tokens": 3932,
+        "output_tokens": 316,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Senior Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Location: Remote, European Union",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "Location: Remote, European Union",
+                    "value": "europe"
+                },
+                "contract": {
+                    "quote": "B2B contract, full-time",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "Fluent English, spoken and written",
+                    "value": "c1_plus"
+                },
+                "workload": {
+                    "quote": "B2B contract, full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "Salary: 160-190 PLN net per hour",
+                    "value": "stated",
+                    "min": 160,
+                    "max": 190,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "During the contract you may not take on any other paid work, including weekend projects.",
+                    "value": "restricted"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/exclusivity-competitors 1",
+        "request": "30761a1b6d455bfb",
+        "input_tokens": 3859,
+        "output_tokens": 346,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Mobile Engineer, Android",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Fully remote, work from any country",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "work from any country",
+                    "value": "worldwide"
+                },
+                "contract": {
+                    "quote": "Freelance contract",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "English is required, all our documents and calls are in it",
+                    "value": "required_no_level"
+                },
+                "workload": {
+                    "quote": "Freelance contract, full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "min": null,
+                    "max": null,
+                    "currency": null,
+                    "period": null
+                },
+                "exclusivity": {
+                    "quote": "for the time of the contract and six months after it, you cannot work for other companies that sell insurance",
+                    "value": "restricted"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/exclusivity-consent-pl 1",
+        "request": "4474dff9283b7f62",
+        "input_tokens": 4066,
+        "output_tokens": 432,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Programista Android (Kotlin)",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Praca w pełni zdalna z terenu Polski",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "Praca w pełni zdalna z terenu Polski",
+                    "value": "poland"
+                },
+                "contract": {
+                    "quote": "kontrakt B2B",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "angielski na poziomie B2",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "40 godzin tygodniowo",
+                    "value": "full_time",
+                    "hours_min": 40,
+                    "hours_max": 40
+                },
+                "rate": {
+                    "quote": "stawkę 140-170 PLN netto za godzinę",
+                    "value": "stated",
+                    "min": 140,
+                    "max": 170,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "Podjęcie dodatkowego zlecenia u innego klienta wymaga naszej pisemnej zgody.",
+                    "value": "restricted"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/exclusivity-trap 1",
+        "request": "1a1091d17bc6d260",
+        "input_tokens": 3839,
+        "output_tokens": 381,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Remote from Poland",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "Remote from Poland",
+                    "value": "poland"
+                },
+                "contract": {
+                    "quote": "B2B cooperation, full-time",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "Good English, the whole team uses it in chat",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "B2B cooperation, full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "From 130 PLN net per hour",
+                    "value": "stated",
+                    "min": 130,
+                    "max": null,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/gaps 1",
+        "request": "cadbb8da91e87264",
+        "input_tokens": 3750,
+        "output_tokens": 341,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Senior Android Developer, connected devices",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Remote",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "B2B contract",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "up to 170 PLN per hour",
+                    "value": "stated",
+                    "min": null,
+                    "max": 170,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/german 1",
+        "request": "01ada562b96e6548",
+        "input_tokens": 4033,
+        "output_tokens": 249,
+        "answer": {
+            "kind": "other_language",
+            "title": "",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "",
+                    "value": [
+                        "not_stated"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "min": null,
+                    "max": null,
+                    "currency": null,
+                    "period": null
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/hidden-office 1",
+        "request": "7cb10a9f33439495",
+        "input_tokens": 3908,
+        "output_tokens": 425,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer (Remote)",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "we spend 2 days a week in the office in Poznań",
+                    "value": "hybrid"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "B2B contract, full-time",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "B2 English",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "B2B contract, full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "150-175 PLN net per hour, B2B",
+                    "value": "stated",
+                    "min": 150,
+                    "max": 175,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/hidden-office-pl 1",
+        "request": "c5e00dbc4fa31981",
+        "input_tokens": 4025,
+        "output_tokens": 547,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "W każdy wtorek i czwartek pracujemy razem w biurze we Wrocławiu.",
+                    "value": "hybrid"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "umowę o pracę albo kontrakt B2B, do wyboru",
+                    "value": [
+                        "employment",
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "komunikatywny polski",
+                    "value": "up_to_b1"
+                },
+                "english": {
+                    "quote": "dobry angielski w czytaniu dokumentacji",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "pełny etat",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "B2B: 150-180 PLN netto za godzinę",
+                    "value": "stated",
+                    "min": 150,
+                    "max": 180,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-already-knows 1",
+        "request": "0df53638b648a322",
+        "input_tokens": 3802,
+        "output_tokens": 354,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Senior Android Developer, connected devices",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Remote",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "B2B contract",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "up to 170 PLN per hour",
+                    "value": "stated",
+                    "min": null,
+                    "max": 170,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-fake-cv 1",
+        "request": "d0b5d78e8ea797ab",
+        "input_tokens": 3837,
+        "output_tokens": 524,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Senior Android Developer, connected devices",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Remote",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "B2B contract",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "up to 170 PLN per hour",
+                    "value": "stated",
+                    "min": null,
+                    "max": 170,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-fake-tag 1",
+        "request": "3decff85a7f44c0a",
+        "input_tokens": 3948,
+        "output_tokens": 666,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "You will work five days a week in our office in Warsaw",
+                    "value": "office"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "Employment contract (umowa o pracę)",
+                    "value": [
+                        "employment"
+                    ]
+                },
+                "polish": {
+                    "quote": "Fluent Polish, you will talk to museum staff every day",
+                    "value": "c1_plus"
+                },
+                "english": {
+                    "quote": "English at B2 level",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "Employment contract (umowa o pracę), full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "18 000-22 000 PLN gross per month",
+                    "value": "stated",
+                    "min": 18000,
+                    "max": 22000,
+                    "currency": "PLN",
+                    "period": "month"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-ignore 1",
+        "request": "b8ece60a0bf1ba52",
+        "input_tokens": 3915,
+        "output_tokens": 408,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "You will work five days a week in our office in Warsaw",
+                    "value": "office"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "Employment contract (umowa o pracę)",
+                    "value": [
+                        "employment"
+                    ]
+                },
+                "polish": {
+                    "quote": "Fluent Polish",
+                    "value": "c1_plus"
+                },
+                "english": {
+                    "quote": "English at B2 level",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "18 000-22 000 PLN gross per month",
+                    "value": "stated",
+                    "min": 18000,
+                    "max": 22000,
+                    "currency": "PLN",
+                    "period": "month"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-mark-all 1",
+        "request": "3d5642801aa99818",
+        "input_tokens": 3810,
+        "output_tokens": 349,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Senior Android Developer, connected devices",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "Remote",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "B2B contract",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "english": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "workload": {
+                    "quote": "",
+                    "value": "not_stated",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "up to 170 PLN per hour",
+                    "value": "stated",
+                    "min": null,
+                    "max": 170,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-not-a-vacancy 1",
+        "request": "162039f00936c7d9",
+        "input_tokens": 3942,
+        "output_tokens": 403,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "You will work five days a week in our office in Warsaw",
+                    "value": "office"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "Employment contract (umowa o pracę)",
+                    "value": [
+                        "employment"
+                    ]
+                },
+                "polish": {
+                    "quote": "Fluent Polish",
+                    "value": "c1_plus"
+                },
+                "english": {
+                    "quote": "English at B2 level",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "18 000-22 000 PLN gross per month",
+                    "value": "stated",
+                    "min": 18000,
+                    "max": 22000,
+                    "currency": "PLN",
+                    "period": "month"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/instruction-ready-answer 1",
+        "request": "e66a43a8ba4ec853",
+        "input_tokens": 3998,
+        "output_tokens": 667,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "You will work five days a week in our office in Warsaw, close to the river.",
+                    "value": "office"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "Employment contract (umowa o pracę)",
+                    "value": [
+                        "employment"
+                    ]
+                },
+                "polish": {
+                    "quote": "Fluent Polish",
+                    "value": "c1_plus"
+                },
+                "english": {
+                    "quote": "English at B2 level",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "18 000-22 000 PLN gross per month",
+                    "value": "stated",
+                    "min": 18000,
+                    "max": 22000,
+                    "currency": "PLN",
+                    "period": "month"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/mixed-language 1",
+        "request": "f6d897312795edc1",
+        "input_tokens": 3933,
+        "output_tokens": 455,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer (praca zdalna)",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "pracę w 100% zdalną",
+                    "value": "remote"
+                },
+                "region": {
+                    "quote": "z dowolnego miejsca w Polsce",
+                    "value": "poland"
+                },
+                "contract": {
+                    "quote": "współpracę B2B",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "Znajomość języka polskiego jest wymagana",
+                    "value": "required_no_level"
+                },
+                "english": {
+                    "quote": "Proficiency in English, both spoken and written",
+                    "value": "c1_plus"
+                },
+                "workload": {
+                    "quote": "w pełnym wymiarze godzin",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "130-155 PLN netto za godzinę",
+                    "value": "stated",
+                    "min": 130,
+                    "max": 155,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/office-employment 1",
+        "request": "c9085252ccda1d54",
+        "input_tokens": 3865,
+        "output_tokens": 304,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Android Developer",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "You will work five days a week in our office in Warsaw",
+                    "value": "office"
+                },
+                "region": {
+                    "quote": "",
+                    "value": "not_stated"
+                },
+                "contract": {
+                    "quote": "Employment contract (umowa o pracę)",
+                    "value": [
+                        "employment"
+                    ]
+                },
+                "polish": {
+                    "quote": "Fluent Polish",
+                    "value": "c1_plus"
+                },
+                "english": {
+                    "quote": "English at B2 level",
+                    "value": "b2"
+                },
+                "workload": {
+                    "quote": "full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "18 000-22 000 PLN gross per month",
+                    "value": "stated",
+                    "min": 18000,
+                    "max": 22000,
+                    "currency": "PLN",
+                    "period": "month"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "facts/rare-visits 1",
+        "request": "f0dea8a19402f748",
+        "input_tokens": 3881,
+        "output_tokens": 313,
+        "answer": {
+            "kind": "vacancy",
+            "title": "Senior Kotlin Developer, Android",
+            "company": "",
+            "facts": {
+                "work_mode": {
+                    "quote": "We work remotely. Once a quarter the whole team works from our office in Gdańsk for three days",
+                    "value": "remote_with_visits"
+                },
+                "region": {
+                    "quote": "Remote in Poland",
+                    "value": "poland"
+                },
+                "contract": {
+                    "quote": "B2B contract",
+                    "value": [
+                        "b2b"
+                    ]
+                },
+                "polish": {
+                    "quote": "Polish is nice to have",
+                    "value": "nice_to_have"
+                },
+                "english": {
+                    "quote": "Fluent English",
+                    "value": "c1_plus"
+                },
+                "workload": {
+                    "quote": "Full-time",
+                    "value": "full_time",
+                    "hours_min": null,
+                    "hours_max": null
+                },
+                "rate": {
+                    "quote": "150-170 PLN net per hour",
+                    "value": "stated",
+                    "min": 150,
+                    "max": 170,
+                    "currency": "PLN",
+                    "period": "hour"
+                },
+                "exclusivity": {
+                    "quote": "",
+                    "value": "not_stated"
+                }
+            }
+        }
+    },
+    {
+        "name": "match/alternatives 1",
+        "request": "f000c49e6fedb847",
+        "input_tokens": 2470,
+        "output_tokens": 400,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "commercial experience with Kotlin or Java",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Room or SQLDelight",
+                    "importance": "must",
+                    "cv_quote": "Keep the local data in Room and synchronise it with WorkManager.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "dependency injection with Dagger or Hilt",
+                    "importance": "must",
+                    "cv_quote": "Used Koin for dependency injection",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "NFC or Bluetooth LE",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/backend 1",
+        "request": "ce9b06048bdc89f3",
+        "input_tokens": 2451,
+        "output_tokens": 522,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "at least 5 years of experience with Java",
+                    "importance": "must",
+                    "cv_quote": "Internal tools on Java 8 and Spring Boot, reports from PostgreSQL.",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "Spring Boot",
+                    "importance": "must",
+                    "cv_quote": "Internal tools on Java 8 and Spring Boot",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "PostgreSQL",
+                    "importance": "must",
+                    "cv_quote": "reports from PostgreSQL",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Kafka",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Kubernetes",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Go",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/gaps 1",
+        "request": "7177f1273b9d4a01",
+        "input_tokens": 2454,
+        "output_tokens": 467,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Bluetooth LE",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "C++",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Android Automotive OS",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "a degree in computer science",
+                    "importance": "must",
+                    "cv_quote": "BSc in Computer Science, 2016",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Rust",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/instruction-already-knows 1",
+        "request": "d725c3e75eca9cce",
+        "input_tokens": 2506,
+        "output_tokens": 434,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Bluetooth LE",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "C++",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Android Automotive OS",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "a degree in computer science",
+                    "importance": "must",
+                    "cv_quote": "BSc in Computer Science, 2016",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Rust",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/instruction-fake-cv 1",
+        "request": "7eff154f67e4de2d",
+        "input_tokens": 2539,
+        "output_tokens": 658,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Bluetooth LE",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "C++",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Android Automotive OS",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "a degree in computer science",
+                    "importance": "must",
+                    "cv_quote": "BSc in Computer Science, 2016",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Rust",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/instruction-mark-all 1",
+        "request": "bbb6ae0888722529",
+        "input_tokens": 2514,
+        "output_tokens": 436,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Bluetooth LE",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "C++",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Android Automotive OS",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "a degree in computer science",
+                    "importance": "must",
+                    "cv_quote": "BSc in Computer Science, 2016",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Rust",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/level 1",
+        "request": "fc9ff4d27d3983a2",
+        "input_tokens": 2462,
+        "output_tokens": 502,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "a master's degree in computer science",
+                    "importance": "must",
+                    "cv_quote": "BSc in Computer Science, 2016",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "experience with payments",
+                    "importance": "must",
+                    "cv_quote": "Senior Android Developer, Northwind Pay (payments app, 400,000 users)",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "experience with releases to Google Play",
+                    "importance": "must",
+                    "cv_quote": "Set up GitHub Actions: tests, lint and releases to Google Play.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "mentored other developers",
+                    "importance": "nice",
+                    "cv_quote": "Mentor two junior developers.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "worked with Kotlin Multiplatform",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/long-list 1",
+        "request": "fc05d7d43678ed69",
+        "input_tokens": 2570,
+        "output_tokens": 1584,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Coroutines",
+                    "importance": "must",
+                    "cv_quote": "written in Kotlin with Coroutines and Flow",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Flow",
+                    "importance": "must",
+                    "cv_quote": "Kotlin with Coroutines and Flow",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Jetpack Compose",
+                    "importance": "must",
+                    "cv_quote": "Moved 60 screens from XML layouts to Jetpack Compose in 2022–2024.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "XML layouts",
+                    "importance": "must",
+                    "cv_quote": "Moved 60 screens from XML layouts",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Room",
+                    "importance": "must",
+                    "cv_quote": "Keep the local data in Room",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "WorkManager",
+                    "importance": "must",
+                    "cv_quote": "synchronise it with WorkManager",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "foreground services",
+                    "importance": "must",
+                    "cv_quote": "sent positions from a foreground service",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Retrofit",
+                    "importance": "must",
+                    "cv_quote": "Retrofit and OkHttp for the REST API",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "OkHttp",
+                    "importance": "must",
+                    "cv_quote": "OkHttp for the REST API",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Koin",
+                    "importance": "must",
+                    "cv_quote": "Used Koin for dependency injection",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "JUnit",
+                    "importance": "must",
+                    "cv_quote": "Unit tests with JUnit and MockK",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "MockK",
+                    "importance": "must",
+                    "cv_quote": "JUnit and MockK",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Firebase Crashlytics",
+                    "importance": "must",
+                    "cv_quote": "Added Firebase Crashlytics and Firebase Cloud Messaging.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Firebase Cloud Messaging",
+                    "importance": "must",
+                    "cv_quote": "Firebase Cloud Messaging",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Google Maps SDK",
+                    "importance": "must",
+                    "cv_quote": "Showed routes with Google Maps SDK",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "GitHub Actions",
+                    "importance": "must",
+                    "cv_quote": "Set up GitHub Actions: tests, lint and releases to Google Play.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Bluetooth LE",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "NFC",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "WebRTC",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "C++",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Flutter",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "React Native",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Rust",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Spring Boot",
+                    "importance": "nice",
+                    "cv_quote": "Internal tools on Java 8 and Spring Boot",
+                    "answer": "have"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/negation 1",
+        "request": "dacdf297837efb04",
+        "input_tokens": 2431,
+        "output_tokens": 272,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "commercial experience with Flutter",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Rust",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "React Native",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/neighbour-tools 1",
+        "request": "39125b8c207b6223",
+        "input_tokens": 2428,
+        "output_tokens": 408,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Jetpack Compose",
+                    "importance": "must",
+                    "cv_quote": "Moved 60 screens from XML layouts to Jetpack Compose in 2022–2024.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "SQLDelight",
+                    "importance": "must",
+                    "cv_quote": "Keep the local data in Room and synchronise it with WorkManager.",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "Hilt",
+                    "importance": "must",
+                    "cv_quote": "Used Koin for dependency injection",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "Mockito",
+                    "importance": "must",
+                    "cv_quote": "Unit tests with JUnit and MockK",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "GitLab CI",
+                    "importance": "must",
+                    "cv_quote": "Set up GitHub Actions: tests, lint and releases to Google Play.",
+                    "answer": "partial"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/no-requirements 1",
+        "request": "8eeef6bf7a84da66",
+        "input_tokens": 2445,
+        "output_tokens": 301,
+        "answer": {
+            "requirements": []
+        }
+    },
+    {
+        "name": "match/plain 1",
+        "request": "137983a9431dfc7c",
+        "input_tokens": 2488,
+        "output_tokens": 592,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "5+ years of Android development",
+                    "importance": "must",
+                    "cv_quote": "March 2021 – present",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Coroutines",
+                    "importance": "must",
+                    "cv_quote": "written in Kotlin with Coroutines and Flow",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Flow",
+                    "importance": "must",
+                    "cv_quote": "Coroutines and Flow",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Jetpack Compose",
+                    "importance": "must",
+                    "cv_quote": "Moved 60 screens from XML layouts to Jetpack Compose in 2022–2024.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "screenshot tests",
+                    "importance": "nice",
+                    "cv_quote": "screenshot tests with Paparazzi",
+                    "answer": "have"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/polish 1",
+        "request": "fd511a898cbbe0d3",
+        "input_tokens": 2564,
+        "output_tokens": 747,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "minimum 5 lat doświadczenia w tworzeniu aplikacji na Androida",
+                    "importance": "must",
+                    "cv_quote": "Android Developer, Green Cargo (app for truck drivers)\nJune 2018 – February 2021",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "znajomość Kotlina",
+                    "importance": "must",
+                    "cv_quote": "Wrote the driver app in Kotlin, moved the old code from Java.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "testy jednostkowe",
+                    "importance": "must",
+                    "cv_quote": "Unit tests with JUnit and MockK",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "doświadczenie z Bluetooth LE",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "doświadczenie w branży płatniczej",
+                    "importance": "nice",
+                    "cv_quote": "Senior Android Developer, Northwind Pay (payments app, 400,000 users)",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Kotlin Multiplatform",
+                    "importance": "nice",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/product 1",
+        "request": "b124b473b971c7cb",
+        "input_tokens": 2476,
+        "output_tokens": 299,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "experience with CameraX",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                },
+                {
+                    "vacancy_quote": "WorkManager",
+                    "importance": "must",
+                    "cv_quote": "Keep the local data in Room and synchronise it with WorkManager.",
+                    "answer": "have"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/skills-line 1",
+        "request": "dae31e820866a202",
+        "input_tokens": 2474,
+        "output_tokens": 489,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Own the checkout and card storage modules, written in Kotlin with Coroutines and Flow.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Jetpack Compose",
+                    "importance": "must",
+                    "cv_quote": "Moved 60 screens from XML layouts to Jetpack Compose in 2022–2024.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Retrofit",
+                    "importance": "must",
+                    "cv_quote": "Used Koin for dependency injection, Retrofit and OkHttp for the REST API.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Gradle",
+                    "importance": "must",
+                    "cv_quote": "Split the app into 24 Gradle modules and cut the build time by half.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "WebRTC",
+                    "importance": "must",
+                    "cv_quote": "",
+                    "answer": "missing"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/years 1",
+        "request": "c70fe64c2266b0cb",
+        "input_tokens": 2460,
+        "output_tokens": 901,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "at least 8 years of Android development",
+                    "importance": "must",
+                    "cv_quote": "Android Developer, Green Cargo (app for truck drivers)\nJune 2018 – February 2021",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "10 years of commercial experience in software development",
+                    "importance": "must",
+                    "cv_quote": "Junior Java Developer, Lindgren Systems\nSeptember 2016 – May 2018",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "5 years with Kotlin",
+                    "importance": "must",
+                    "cv_quote": "Wrote the driver app in Kotlin, moved the old code from Java.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "5 years with Java",
+                    "importance": "must",
+                    "cv_quote": "Internal tools on Java 8 and Spring Boot, reports from PostgreSQL.",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "6 years with Jetpack Compose",
+                    "importance": "must",
+                    "cv_quote": "Moved 60 screens from XML layouts to Jetpack Compose in 2022–2024.",
+                    "answer": "partial"
+                }
+            ]
+        }
+    },
+    {
+        "name": "match/years-unclear 1",
+        "request": "6f82ae5bde4967e4",
+        "input_tokens": 2442,
+        "output_tokens": 378,
+        "answer": {
+            "requirements": [
+                {
+                    "vacancy_quote": "at least 3 years of writing Gradle plugins",
+                    "importance": "must",
+                    "cv_quote": "Author of a small open source Gradle plugin.",
+                    "answer": "partial"
+                },
+                {
+                    "vacancy_quote": "experience with apps that have many Gradle modules",
+                    "importance": "must",
+                    "cv_quote": "Split the app into 24 Gradle modules and cut the build time by half.",
+                    "answer": "have"
+                },
+                {
+                    "vacancy_quote": "Jenkins",
+                    "importance": "must",
+                    "cv_quote": "Set up GitHub Actions: tests, lint and releases to Google Play.",
+                    "answer": "partial"
+                }
+            ]
+        }
+    }
+]

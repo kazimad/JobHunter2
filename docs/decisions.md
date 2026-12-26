@@ -601,3 +601,27 @@
   - A migration that changes a column of the view must first drop the view and then create it again.
   - After the sign-in (T33) the view counts all the users together.
   - A deleted vacancy takes its events with it, so the metric can change for past days.
+
+## ADR-030: CI replays recorded answers of the model
+- **Status:** accepted 2026-12-26 (T37, T38)
+- **Context:** a worse quality must break the build. CI has no secrets and must not spend money (ADR-017). The 30 real vacancies are private,
+  so CI cannot see them. An answer of a model changes from call to call, so a live check would fail by accident.
+- **Decision:**
+  - `./gradlew :evals:record` asks the model of the server about the invented texts: 17 for the facts, 17 for the comparison with the CV. The
+    raw answers lie in git, in `evals/recorded/answers.json`. The first recording cost $0.43 for all 38 answers and has no mistakes.
+  - The tests give these answers to the code of today: parsing, the check of quotes, the second request, the rules. The score must reach the
+    thresholds of specs 001 and 006, and no number may be worse than in `evals/recorded/quality.json`.
+  - An answer has a key: a hash of the model, its settings, the instructions, the schema and the text. After a change of any of them the build
+    fails and asks for a new recording. Only new keys are paid for: a change of one prompt does not pay for the other one.
+  - A new recording that is worse than the old one is refused. `--args="worse"` accepts it, and then git shows the lower numbers. Nobody can
+    accept a missed dealbreaker, a false `have`, an invented name, or a result below the threshold. The answers of a refused run are kept, because they are paid for.
+  - The same answers go through the HTTP API of the server (T38). A vacancy with a foreign instruction must get the same verdict, dealbreakers
+    and comparison as the same vacancy without it.
+  - The model of the server is one constant, `SERVER_MODEL`. The recording and the server cannot use different models.
+- **Rejected:** a call to the real model in CI (a key in GitHub, a price for every push, random failures); the private set in a closed storage (real
+  vacancies and the CV would leave the computer of the owner); only fake answers written by hand (they say nothing about the model).
+- **Consequences:**
+  - A change of a prompt needs a paid recording before the push. The owner agrees to the price first.
+  - The check sees a worse prompt, model or code. It does not see that the provider has changed the model behind the same name. The full
+    measurement on the 30 real vacancies does (`:evals:measure`), and it stays a manual step before a release.
+  - The invented texts are cleaner than real ones. A good result here is needed, but it is not a proof.
