@@ -1,5 +1,6 @@
 package com.jobhunter2.app.share
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,6 +29,7 @@ class ShareActivity : ComponentActivity() {
             finish()
             return
         }
+        if (savedInstanceState == null) closeOlderWindows()
         val app = application as JobHunterApp
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         val first = screenFor(text, key)
@@ -42,7 +44,22 @@ class ShareActivity : ComponentActivity() {
         }
     }
 
-    /** Some browsers ask the system to reuse the screen of the last "Share". A new text needs a new screen. */
+    /** Every "Share" has a window of its own, see the manifest. One is enough: the vacancy of the older one is in the list. */
+    private fun closeOlderWindows() {
+        for (task in getSystemService(ActivityManager::class.java).appTasks) {
+            try {
+                val info = task.taskInfo ?: continue
+                // Another app can be over the older window, for example the site of the vacancy. The person may want to go back to it.
+                val isOurs = info.baseActivity == componentName && info.topActivity == componentName
+                @Suppress("DEPRECATION") // The new name of the number needs Android 10.
+                if (isOurs && info.id != taskId) task.finishAndRemoveTask()
+            } catch (_: IllegalArgumentException) {
+                // The window has just closed by itself.
+            }
+        }
+    }
+
+    /** Some apps ask the system to reuse the screen of the last "Share". A new text needs a new screen. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         startActivity(Intent(intent).setClass(this, ShareActivity::class.java).setFlags(0))

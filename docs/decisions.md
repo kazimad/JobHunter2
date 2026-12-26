@@ -409,7 +409,9 @@
   - Only a failure that can pass on its own is repeated: no network, a silent server. Without a valid token the vacancy waits for a new
     one. After the daily limit or an unknown error it waits for the person.
   - `ShareActivity` is a separate activity in its own task with one screen in the stack, so "Back" returns to the browser. It shows the
-    same screens as the app.
+    same screens as the app. Since 2026-12-26 every "Share" gets a new window (`documentLaunchMode="always"`), and it closes the older one,
+    unless another app is over it. Without that Android only showed the old window when the other app asked for a new task, and the new text was
+    lost (B-013).
   - A text longer than 40,000 characters is not saved. A shorter one always fits into the 256 KB of a request, so the server can answer
     with a clear reason. The other limits stay on the server (ADR-008).
 - **Rejected:** only WorkManager (the system chooses the moment, and the person waits for the answer on the screen); only a request from

@@ -30,10 +30,12 @@
             </intent-filter>
         </activity>
         <!-- A task of its own, so "Back" leads to the app that shares and not to the list (spec 002, FR-18).
-             It leaves the recent apps together with the screen, so nobody opens an old "Share" again. -->
+             It leaves the recent apps together with the screen, so nobody opens an old "Share" again.
+             Always a new window: Android can show the open one again and lose the new text (AC-42). -->
         <activity
             android:name=".share.ShareActivity"
             android:autoRemoveFromRecents="true"
+            android:documentLaunchMode="always"
             android:exported="true"
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">

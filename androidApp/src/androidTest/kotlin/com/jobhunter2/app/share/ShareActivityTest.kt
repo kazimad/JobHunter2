@@ -1,6 +1,8 @@
 package com.jobhunter2.app.share
 
+import android.app.ActivityManager
 import android.content.Intent
+import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -15,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Spec 002, FR-1 and FR-18. There is no session, so nothing is sent. */
 class ShareActivityTest {
@@ -50,6 +53,49 @@ class ShareActivityTest {
             assertEquals(emptyList(), unsent())
         }
 
+    /** The other app chooses how to open the screen. */
+    @Test
+    fun ac42_everyTextIsSavedWhileTheLastScreenIsOpen() {
+        val ways =
+            listOf(
+                0,
+                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                Intent.FLAG_ACTIVITY_NEW_DOCUMENT,
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
+                0,
+            )
+        val texts = ways.indices.map { "Vacancy $it" }
+        try {
+            for ((way, text) in ways zip texts) {
+                val shared = intent().putExtra(Intent.EXTRA_TEXT, text)
+                app.startActivity(shared.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or way))
+                rule.waitUntil(5_000) { text in unsent() }
+            }
+            assertEquals(texts.toSet(), unsent().toSet())
+            rule.waitUntil(5_000) { windows().size == 1 }
+        } finally {
+            windows().forEach { it.finishAndRemoveTask() }
+        }
+    }
+
+    /** The person opens the vacancy in another app from the analysis and shares from there. "Back" must find that app (FR-18). */
+    @Test
+    fun theAppOverTheOldWindowStays() =
+        share(Intent().putExtra(Intent.EXTRA_TEXT, TEXT)) { scenario ->
+            waitFor(R.string.failure_signed_out)
+            scenario.onActivity { it.startActivity(Intent(Settings.ACTION_DATE_SETTINGS)) }
+
+            fun isOtherAppHere() = windows().any { it.taskInfo?.topActivity?.packageName == "com.android.settings" }
+            rule.waitUntil(5_000, ::isOtherAppHere)
+            val shared = intent().putExtra(Intent.EXTRA_TEXT, "Another vacancy")
+            app.startActivity(shared.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitFor(R.string.failure_signed_out)
+            assertEquals(setOf(TEXT, "Another vacancy"), unsent().toSet())
+            assertTrue(isOtherAppHere())
+            windows().forEach { it.finishAndRemoveTask() }
+        }
+
     @Test
     fun otherAppsFindTheAppForATextOnly() {
         fun targets(type: String) =
@@ -61,12 +107,15 @@ class ShareActivityTest {
     }
 
     private fun share(intent: Intent, test: (ActivityScenario<ShareActivity>) -> Unit) {
-        val shared =
-            Intent(
-                intent,
-            ).setClass(app, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain")
-        ActivityScenario.launch<ShareActivity>(shared).use(test)
+        ActivityScenario.launch<ShareActivity>(intent().putExtras(intent)).use(test)
     }
+
+    private fun intent() = Intent(app, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain")
+
+    private fun windows() =
+        app.getSystemService(ActivityManager::class.java).appTasks.filter {
+            it.taskInfo?.baseActivity?.className == ShareActivity::class.java.name
+        }
 
     private fun waitFor(
         @StringRes id: Int,
