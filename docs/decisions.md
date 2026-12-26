@@ -587,3 +587,17 @@
     first start. The second case was seen on Android 11 after `adb reboot`: the system had not saved yet that the app is in use. A usual restart
     keeps the reminder, so check it with `adb shell svc power reboot`.
   - Two phones with one token both remind.
+
+## ADR-029: The metric "a decision in a day" is a view in the database
+- **Status:** accepted 2026-12-26 (T31)
+- **Context:** the product metric is the share of vacancies with a decision in 24 hours (spec 003, FR-30). The events are already there: every
+  change of a status leaves a row in `status_changes` with the time of the tap (ADR-020). One person reads the number by hand, later a report
+  reads it too (T42).
+- **Decision:** the view `decision_in_a_day` holds the query, Flyway creates it, tests check it on a real PostgreSQL. It has one row: how many
+  vacancies are old enough, how many got a decision in 24 hours, and the percent. An empty percent means that there is nothing to count yet.
+- **Rejected:** a request of the API (nobody but the owner needs the number, and the app shows no metrics); a job that saves the number every
+  day (the events stay, so any past day can be counted later); an analytics service (it would get private data about the job search).
+- **Consequences:**
+  - A migration that changes a column of the view must first drop the view and then create it again.
+  - After the sign-in (T33) the view counts all the users together.
+  - A deleted vacancy takes its events with it, so the metric can change for past days.

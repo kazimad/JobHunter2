@@ -48,6 +48,12 @@ docker compose up -d --wait
 The server creates and updates the tables when it starts. `docker compose stop` stops the database and keeps the data,
 `docker compose down -v` deletes the data.
 
+The metric "a decision in a day" shows which part of the vacancies got a decision in 24 hours (spec 003, FR-30):
+
+```bash
+docker compose exec db psql -U jobhunter2 -c 'select * from decision_in_a_day'
+```
+
 The server calls Claude, so it needs access to the Claude API:
 
 ```bash
