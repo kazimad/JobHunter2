@@ -26,8 +26,8 @@ android {
         applicationId = "com.jobhunter2.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The number of our server in Google Cloud. It is not a secret, but nobody can sign in without it (docs/DEVELOPMENT.md).
         val googleClientId = providers.gradleProperty("googleClientId").getOrElse("")
