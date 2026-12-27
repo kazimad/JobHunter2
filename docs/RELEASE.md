@@ -16,10 +16,12 @@ One phone, no store (B-011). The release is signed with a key of its own, made s
 3. **Tell Google Cloud about the key.** "Clients", "Create client", type **Android**, package name `com.jobhunter2.app`, the SHA-1 from the
    script. Without it the sign-in works only in the debug app.
 4. **Add Firebase** in the [console](https://console.firebase.google.com). Names of the pages are from December 2026.
-   1. Create a project and choose "Add Firebase to Google Cloud project": the one of the sign-in. Google Analytics: **no**. The app says that it
+   1. If you have a billing account, Google links it to a new project by itself, and Firebase takes the plan that you pay for by use. Crash
+      reports are free, so unlink it first: "Billing", "Your projects", "Disable billing" next to the project. The plan must be "Spark".
+   2. Create a project and choose "Add Firebase to Google Cloud project": the one of the sign-in. Google Analytics: **no**. The app says that it
       has no analytics.
-   2. Add an Android app with the package name `com.jobhunter2.app`. The other fields can stay empty.
-   3. Download `google-services.json` and put it here. Git does not see it:
+   3. Add an Android app with the package name `com.jobhunter2.app`. The other fields can stay empty.
+   4. Download `google-services.json` and put it here. Git does not see it:
 
       ```bash
       mv ~/Downloads/google-services.json androidApp/src/release/
@@ -33,7 +35,7 @@ One phone, no store (B-011). The release is signed with a key of its own, made s
 
 1. Raise `versionCode` and `versionName` in [androidApp/build.gradle.kts](../androidApp/build.gradle.kts) and commit it. Crashlytics shows the
    commit next to a crash, so build only what is committed.
-2. Connect the phone, switch on "USB debugging" there and run:
+2. Connect the phone, switch on "USB debugging" there and run this in the main folder. In a git worktree the build does not find the commit:
 
    ```bash
    ./gradlew :androidApp:installRelease -PuploadMapping
