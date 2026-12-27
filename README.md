@@ -131,6 +131,7 @@ In the code and the docs an ad is a "vacancy", and a dealbreaker is a "stop fact
 | [`:evals`](evals) | Measures the quality of the models. Invented ads and recorded answers |
 | [`deploy`](deploy) | Scripts for the server: setup, deployment, backup, report |
 
+- **Pictures of the whole system:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): where everything runs, the modules, the way of a vacancy, the tables.
 - **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key: `./gradlew build`.
 - **What it must do:** [docs/specs/](docs/specs/README.md) (Russian). Every requirement and every acceptance criterion has a number, and many tests name
   their criterion.
