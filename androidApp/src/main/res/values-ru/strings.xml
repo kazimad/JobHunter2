@@ -290,7 +290,7 @@
     <string name="deletion_row">Удалить все данные</string>
     <string name="deletion_title">Удалить все данные?</string>
     <string name="deletion_text">С сервера и с телефона исчезнут критерии, CV, %1$s, отклики, заметки и напоминания. Вернуть их нельзя.</string>
-    <string name="deletion_vacancies">вакансии с разборами</string>
+    <string name="deletion_all_vacancies">вакансии с разборами</string>
     <plurals name="deletion_vacancies">
         <item quantity="one">%d вакансия с разбором</item>
         <item quantity="few">%d вакансии с разборами</item>

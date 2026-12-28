@@ -6,11 +6,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.navigation3.runtime.rememberNavBackStack
 import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.MainActivity
 import com.jobhunter2.app.navigation.AppScreens
 import com.jobhunter2.app.navigation.Sending
+import com.jobhunter2.app.navigation.rememberBackStack
 import com.jobhunter2.app.theme.JobHunterTheme
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -37,10 +37,10 @@ class ShareActivity : ComponentActivity() {
             first is Sending &&
             text != null
         ) {
-            app.scope.launch { app.outbox.add(text, key) }
+            app.client.scope.launch { app.client.outbox.add(text, key) }
         }
         setContent {
-            JobHunterTheme { AppScreens(app, rememberNavBackStack(first), onExit = ::finish) }
+            JobHunterTheme { AppScreens(app, rememberBackStack(first), onExit = ::finish) }
         }
     }
 

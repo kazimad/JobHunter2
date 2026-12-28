@@ -1,0 +1,5 @@
+// A server on this Mac: `./gradlew :server:run`. The empty $() keeps the two slashes from being a comment.
+SERVER_URL = http:/$()/127.0.0.1:8080
+
+#include "Google.xcconfig"
+#include? "Local.xcconfig"

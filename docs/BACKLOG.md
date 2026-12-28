@@ -7,7 +7,7 @@ Work outside the first version. One item = one section. Newest ideas go to the b
 
 | ID | Title | Priority | Status |
 |---|---|---|---|
-| B-001 | iOS screen on top of the shared module | P2 | todo |
+| B-001 | iOS app with all functions of the Android app: SwiftUI on top of a common Kotlin module, sign-in with Google. Only for the simulator, without a release (ADR-041). Plan: [specs/008-ios-plan.md](specs/008-ios-plan.md) | P2 | done |
 | B-002 | Agent with tools: company research, reminders | P2 | todo |
 | B-003 | Import applications from `~/job-hunter` | P3 | todo |
 | B-004 | Time zone and required working-hours overlap as a fact field | P2 | todo |
@@ -22,3 +22,4 @@ Work outside the first version. One item = one section. Newest ideas go to the b
 | B-013 | The second "Share" got lost. When the screen of an earlier "Share" was open and the other app asked for a new task (`FLAG_ACTIVITY_NEW_TASK`), Android 15 and 16 only brought the old screen to the front: `ShareActivity` did not get the new text, neither in `onCreate` nor in `onNewIntent`. Fixed on 2026-12-26: every "Share" gets a new window, and it closes the older one (spec 002, FR-18, ADR-021). Checked on emulators with `am start` and all sets of flags, not with real browsers | P1 | done |
 | B-014 | A switch "Send reports of crashes" in the privacy policy, before other people get the app. Now the release always sends them (ADR-033). Crashlytics has `setCrashlyticsCollectionEnabled` for it | P3 | todo |
 | B-015 | Two small things that the demo showed (T44). The criterion of the work mode reads "Remote, Remote, rare visits": two values with a comma, and one of them has a comma inside (`FactWords.kt`). After the first "Share" the list shows "Share your first vacancy" for a moment, until the server answers | P2 | todo |
+| B-016 | The iOS app does not bring back typed text (a pasted vacancy, a note, criteria) after the system has closed it. Android does. A CV must never be saved this way (ADR-024) | P3 | todo |

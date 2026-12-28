@@ -1,6 +1,5 @@
 package com.jobhunter2.app.account
 
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -42,23 +41,12 @@ import com.jobhunter2.app.ui.ErrorText
 @Composable
 fun SignInScreen(viewModel: SignInViewModel, onBack: () -> Unit, onEntered: suspend (SignInAnswer.Entered) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val activity = LocalActivity.current
     LaunchedEffect(state.entered) { state.entered?.let { onEntered(it) } }
-    SignInContent(
-        state = state,
-        onSignIn = { if (activity != null) viewModel.onIntent(SignInIntent.SignIn(activity)) },
-        onIntent = viewModel::onIntent,
-        onBack = onBack,
-    )
+    SignInContent(state, viewModel::onIntent, onBack)
 }
 
 @Composable
-internal fun SignInContent(
-    state: SignInState,
-    onSignIn: () -> Unit,
-    onIntent: (SignInIntent) -> Unit,
-    onBack: () -> Unit,
-) {
+internal fun SignInContent(state: SignInState, onIntent: (SignInIntent) -> Unit, onBack: () -> Unit) {
     Scaffold(topBar = { BackBar(stringResource(R.string.sign_in_title), onBack) }) { padding ->
         Column(
             modifier =
@@ -88,7 +76,7 @@ internal fun SignInContent(
             )
             state.failure?.let { ErrorText(stringResource(it.text)) }
             // After a success the screen closes, so the button must not react any more.
-            GoogleButton(onSignIn, isBusy = state.isBusy || state.entered != null)
+            GoogleButton({ onIntent(SignInIntent.SignIn) }, isBusy = state.isBusy || state.entered != null)
         }
     }
     state.unsent?.let { unsent ->

@@ -16,42 +16,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.OpenedNotice
 import com.jobhunter2.app.R
 import com.jobhunter2.app.account.SignInScreen
-import com.jobhunter2.app.account.SignInViewModel
 import com.jobhunter2.app.analysis.AnalysisScreen
-import com.jobhunter2.app.analysis.AnalysisViewModel
 import com.jobhunter2.app.applications.ApplicationsScreen
-import com.jobhunter2.app.applications.ApplicationsViewModel
 import com.jobhunter2.app.applications.ListRow
 import com.jobhunter2.app.paste.PasteScreen
-import com.jobhunter2.app.paste.PasteViewModel
 import com.jobhunter2.app.profile.CriteriaScreen
-import com.jobhunter2.app.profile.CriteriaViewModel
+import com.jobhunter2.app.profile.CvField
 import com.jobhunter2.app.profile.CvScreen
-import com.jobhunter2.app.profile.CvViewModel
 import com.jobhunter2.app.profile.PrivacyScreen
 import com.jobhunter2.app.profile.ProfileScreen
-import com.jobhunter2.app.profile.ProfileViewModel
 import com.jobhunter2.app.reminders.AskForNotifications
 import com.jobhunter2.app.sending.SendingScreen
-import com.jobhunter2.app.sending.SendingViewModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 private enum class Tab(
@@ -65,16 +55,25 @@ private enum class Tab(
 
 @Composable
 fun AppNavigation(app: JobHunterApp, notices: Flow<OpenedNotice>) {
-    val backStack = rememberNavBackStack(Applications)
+    val backStack = rememberBackStack(Applications)
     var isStarted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         // Without a sign-in the app can do nothing, so it asks for it first (spec 004, the first start).
-        if (!isStarted && !app.account.isSignedIn.first()) backStack.open(SignIn)
+        if (!isStarted &&
+            !app.client.account.isSignedIn
+                .first()
+        ) {
+            backStack.open(SignIn)
+        }
         isStarted = true
         notices.collect { notice ->
             val id = notice.vacancyId
             // Any app can start this one with any id, and the application can be deleted already.
-            if (id != null && app.applications.watch(id).first() != null) {
+            if (id != null &&
+                app.client.applications
+                    .watch(id)
+                    .first() != null
+            ) {
                 backStack.open(Analysis(id))
             } else {
                 backStack.openTab(Applications)
@@ -107,16 +106,17 @@ fun AppNavigation(app: JobHunterApp, notices: Flow<OpenedNotice>) {
 @Composable
 fun AppScreens(
     app: JobHunterApp,
-    backStack: NavBackStack<NavKey>,
+    backStack: SnapshotStateList<Screen>,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
     onList: (() -> Unit)? = null,
 ) {
-    LifecycleStartEffect(app) {
-        app.resume()
+    val client = app.client
+    LifecycleStartEffect(client) {
+        client.resume()
         onStopOrDispose { }
     }
-    AskForNotifications(app.applications.hasSteps, app.stepNotification::isAllowed)
+    AskForNotifications(client.applications.hasSteps, app.stepNotification::isAllowed)
     val back = { if (backStack.size > 1) backStack.back() else onExit() }
     val signIn = { backStack.open(SignIn) }
     var owner by rememberSaveable { mutableStateOf<String?>(null) }
@@ -125,7 +125,7 @@ fun AppScreens(
         owner = now
     }
     // The person can change in another window of the app: "Share" has its own.
-    LaunchedEffect(app) { app.account.owner.collect(closeForAnother) }
+    LaunchedEffect(client) { client.account.owner.collect(closeForAnother) }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -137,10 +137,10 @@ fun AppScreens(
                 rememberViewModelStoreNavEntryDecorator(),
             ),
         entryProvider =
-            entryProvider {
+            entryProvider<Screen> {
                 entry<Applications> {
                     ApplicationsScreen(
-                        viewModel = viewModel { ApplicationsViewModel(app.applications, app.outbox) },
+                        viewModel = viewModel { client.applicationsViewModel() },
                         onPaste = { backStack.open(Paste()) },
                         onSignIn = signIn,
                         onOpen = {
@@ -155,14 +155,7 @@ fun AppScreens(
                 }
                 entry<Profile> {
                     ProfileScreen(
-                        viewModel =
-                            viewModel {
-                                val vacancies =
-                                    combine(app.applications.all, app.outbox.unsent) { saved, unsent ->
-                                        saved.size + unsent.size
-                                    }
-                                ProfileViewModel(app.api, app.account, vacancies, app.deletion::deleteEverything)
-                            },
+                        viewModel = viewModel { client.profileViewModel() },
                         onOpen = backStack::open,
                         onSignedOut = {
                             backStack.openTab(Applications)
@@ -173,29 +166,31 @@ fun AppScreens(
                 entry<Privacy> { PrivacyScreen(onBack = back) }
                 entry<EditCriteria> {
                     CriteriaScreen(
-                        viewModel = viewModel { CriteriaViewModel(app.api, app.applications::criteriaSaved) },
+                        viewModel = viewModel { client.criteriaViewModel() },
                         onBack = back,
                         onSignIn = signIn,
                         onList = onList,
                     )
                 }
                 entry<EditCv> {
+                    val cv = viewModel { client.cvViewModel() }
                     CvScreen(
-                        viewModel = viewModel { CvViewModel(app.api, app.applications::cvSaved) },
+                        viewModel = cv,
+                        field = viewModel { CvField(cv.state) },
                         onBack = back,
                         onSignIn = signIn,
                     )
                 }
                 entry<Paste> { screen ->
                     PasteScreen(
-                        viewModel = viewModel { PasteViewModel(screen.key, screen.problem, app.outbox) },
+                        viewModel = viewModel { client.pasteViewModel(screen) },
                         onBack = back,
                         onSaved = { backStack.replaceWith(Sending(it)) },
                     )
                 }
                 entry<Sending> { screen ->
                     SendingScreen(
-                        viewModel = viewModel { SendingViewModel(screen.key, app.outbox) },
+                        viewModel = viewModel { client.sendingViewModel(screen) },
                         onBack = back,
                         onSignIn = signIn,
                         onEdit = { backStack.replaceWith(Paste(screen.key)) },
@@ -204,15 +199,7 @@ fun AppScreens(
                 }
                 entry<Analysis> { screen ->
                     AnalysisScreen(
-                        viewModel =
-                            viewModel {
-                                AnalysisViewModel(
-                                    screen.vacancyId,
-                                    app.api,
-                                    app.applications,
-                                    app::isOnline,
-                                )
-                            },
+                        viewModel = viewModel { client.analysisViewModel(screen) },
                         canRemind = app.stepNotification::isAllowed,
                         onBack = back,
                         onSignIn = signIn,
@@ -222,11 +209,11 @@ fun AppScreens(
                 }
                 entry<SignIn> {
                     SignInScreen(
-                        viewModel = viewModel { SignInViewModel(app.account) },
+                        viewModel = viewModel { client.signInViewModel() },
                         onBack = back,
                         onEntered = { entered ->
                             // First the screens of the old person, so that the form of the new one stays.
-                            closeForAnother(app.account.owner.first())
+                            closeForAnother(client.account.owner.first())
                             if (entered.needsCriteria) backStack.replaceWith(EditCriteria) else back()
                         },
                     )
@@ -236,7 +223,7 @@ fun AppScreens(
 }
 
 @Composable
-private fun TabBar(current: NavKey, onOpen: (Screen) -> Unit) {
+private fun TabBar(current: Screen, onOpen: (Screen) -> Unit) {
     NavigationBar {
         Tab.entries.forEach { tab ->
             NavigationBarItem(

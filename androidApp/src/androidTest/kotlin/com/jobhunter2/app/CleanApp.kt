@@ -11,7 +11,7 @@ class CleanApp : ExternalResource() {
         if (!isDatabaseClean) app.deleteDatabase("app.db")
         isDatabaseClean = true
         runBlocking {
-            app.account.clearPhone()
+            app.client.account.clearPhone()
         }
     }
 

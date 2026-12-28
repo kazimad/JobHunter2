@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what the iPhone says in its own way. All other texts are in androidApp/src/main/res. -->
+<resources>
+    <!-- The window of "Share". It cannot open the app, so it asks the user to do it (spec 002, section 10). -->
+    <string name="share_done">Done</string>
+    <string name="share_no_network_note">The vacancy is saved on the phone. You can close this window.</string>
+    <string name="share_sign_in_note">The vacancy is saved on the phone. Open JobHunter and sign in, and it will be sent by itself.</string>
+    <string name="share_processing_note">It usually takes less than 30 seconds. You can close this window, the analysis will go on.</string>
+    <string name="share_page_note">Have you copied the description already? Paste it here. If not, close this window, copy the description and paste it in JobHunter.</string>
+    <string name="share_no_criteria_note">Open JobHunter and say what conditions suit you. The verdict will come at once, you do not need to send the vacancy again.</string>
+
+    <!-- These take the place of the texts of Android with the same names. Change both together. -->
+    <string name="privacy_phone_text">The list of applications, the analyses that you have opened, the vacancies that are not sent yet, the number of your account on the server, and the key of your sign-in. The key is in the Keychain, the protected storage of iOS.\n\nThe phone does not keep the CV. Nothing of this gets into iCloud or into a backup on a computer.</string>
+    <string name="privacy_crashes_text">The iPhone app does not send reports of crashes.</string>
+    <string name="privacy_deletion_text">“Delete all data” in the profile deletes everything on the server and on the phone. Only the journal of analyses stays, without a link to you: time, price, model, size and kind of an error. The server needs it for the daily limit. For one more day the server remembers that the data of this sign-in are deleted, also without a link to you.\n\nThe deleted data leaves the backups of the server in about two weeks. Backups older than 14 days leave the computer of the author when a new one comes.\n\n“Sign out” deletes everything only from the phone. You can also delete a part: a vacancy in its analysis, the CV on its screen. The server keeps the name of the site of a deleted vacancy until you delete all data.</string>
+    <string name="step_title">Next step</string>
+</resources>

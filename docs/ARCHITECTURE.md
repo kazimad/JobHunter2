@@ -11,7 +11,7 @@ Where a box has a color, blue is our side, yellow is the LLM, grey is a service 
 
 ```mermaid
 flowchart TB
-    subgraph phone["Android phone"]
+    subgraph phone["Android phone, or the iOS simulator"]
         direction LR
         app["<b>App</b><br/>shows, saves, sends"] --- room[("<b>Room</b><br/>the list and what<br/>is not sent yet")]
     end
@@ -28,7 +28,7 @@ flowchart TB
     sites["<b>Job sites</b><br/>the page of a link"]
 
     phone -- "HTTPS" --> aws
-    phone -.-> firebase
+    phone -. "only Android" .-> firebase
     phone --> google
     aws --> google
     aws --> claude
@@ -46,6 +46,8 @@ flowchart TB
 
 - Of the four containers only Caddy is open to the internet. The database and the backup have no way out ([ADR-019](decisions.md#adr-019-one-lightsail-server-with-docker-compose-a-certificate-for-its-ip-address)).
 - The key of the Claude API is only on the server. The app never talks to Claude.
+- The two apps talk to the same server in the same way. The iOS app runs only in the simulator and tells nobody about its crashes
+  ([ADR-041](decisions.md#adr-041-the-ios-app-has-no-release-and-no-crash-reports)).
 - Google gives the phone a signed token. The server checks it with the public keys of Google and gives its own session ([ADR-031](decisions.md#adr-031-how-the-sign-in-and-the-separation-of-data-work)).
 
 How a change gets there. CI only checks, it has no secrets and deploys nothing:
@@ -55,17 +57,19 @@ flowchart LR
     mac["<b>Computer of the author</b>"]
     ci["<b>GitHub Actions</b><br/>build, tests, recorded<br/>answers of the model"]
     lightsail["<b>Server</b><br/>AWS Lightsail"]
-    phone["<b>Phone</b>"]
+    phone["<b>Android phone</b>"]
+    simulator["<b>iOS simulator</b><br/>on the same computer"]
     crash["<b>Firebase Crashlytics</b>"]
 
     mac -- "git push" --> ci
     mac -- "deploy.sh, SSH" --> lightsail
     mac -- "signed APK, USB" --> phone
+    mac -- "ios-simulator.sh" --> simulator
     mac -- "names for<br/>crash reports" --> crash
 
     classDef code fill:#DCE6FF,stroke:#1D3BD1,color:#141A26
     classDef other fill:#E8EAEE,stroke:#5A6478,color:#141A26
-    class mac,lightsail,phone code
+    class mac,lightsail,phone,simulator code
     class ci,crash other
 ```
 
@@ -75,30 +79,37 @@ An arrow means "uses". A dotted arrow is only for tests.
 
 ```mermaid
 flowchart TB
-    androidApp["<b>:androidApp</b><br/>screens, copy of the list,<br/>queue, reminders"]
+    androidApp["<b>:androidApp</b><br/>screens, work in<br/>the background"]
+    iosApp["<b>iosApp</b><br/>SwiftUI screens,<br/>window Share"]
+    iosClient["<b>:iosClient</b><br/>what Swift sees<br/>of the common code"]
+    client["<b>:client</b><br/>state of the screens, network,<br/>copy of the list, queue"]
     server["<b>:server</b><br/>HTTP API, database,<br/>background work"]
     evals["<b>:evals</b><br/>measures the quality<br/>of the model"]
     pages["<b>:pages</b><br/>a link in,<br/>the text of the ad out"]
     extraction["<b>:extraction</b><br/>prompts, client of Claude,<br/>check of quotes"]
     rules["<b>:rules</b><br/>facts and criteria in,<br/>verdict out"]
-    shared["<b>:shared</b><br/>the data that the app<br/>and the server exchange"]
+    shared["<b>:shared</b><br/>the data that the apps<br/>and the server exchange"]
 
     server --> pages & extraction & rules
     evals --> pages & extraction & rules
     server -.-> evals
     extraction -.-> rules
     pages & extraction & rules --> shared
-    androidApp --> shared
+    androidApp --> client --> shared
+    iosApp --> iosClient --> client
 
     classDef code fill:#DCE6FF,stroke:#1D3BD1,color:#141A26
     classDef llm fill:#FFE9B8,stroke:#B26A00,color:#141A26
-    class androidApp,server,evals,pages,rules,shared code
+    class androidApp,iosApp,iosClient,client,server,evals,pages,rules,shared code
     class extraction llm
 ```
 
 `:server` and `:evals` also use `:shared` directly. The picture leaves these two arrows out.
 
-- **The app cannot compute a verdict.** It sees only `:shared`, and the rules are not there ([ADR-008](decisions.md#adr-008-the-server-decides-the-app-only-shows)).
+- **The apps cannot compute a verdict.** They see only `:client` and `:shared`, and the rules are not there ([ADR-008](decisions.md#adr-008-the-server-decides-the-app-only-shows)).
+- **Both apps have the same code behind their screens.** `:client` has no code of one system, and its tests run on both ([ADR-037](decisions.md#adr-037-the-data-code-of-the-apps-lives-in-client),
+  [ADR-038](decisions.md#adr-038-the-viewmodels-are-common-and-the-platform-gives-its-parts-to-one-container)). Swift sees it through `:iosClient`
+  ([ADR-040](decisions.md#adr-040-swift-sees-the-common-code-through-iosclient)).
 - **Only `:extraction` knows Claude.** Another model means another `LlmClient` ([ADR-006](decisions.md#adr-006-fact-extraction-lives-in-its-own-module)).
 - **`:evals` measures the code of the server,** not a copy of it. The tests of the server take its recorded answers ([ADR-030](decisions.md#adr-030-ci-replays-recorded-answers-of-the-model)).
 
@@ -147,7 +158,8 @@ sequenceDiagram
     end
 ```
 
-- **Nothing is lost.** Without a network the vacancy waits on the phone, and WorkManager sends it later. The key makes one record out of repeated
+- **Nothing is lost.** Without a network the vacancy waits on the phone. WorkManager sends it later, and on iOS a task in the background or the
+  next start of the app. The key makes one record out of repeated
   requests ([ADR-021](decisions.md#adr-021-a-vacancy-is-saved-on-the-phone-first-then-two-senders-bring-it-to-the-server)).
 - **The row is the queue.** After a restart the server takes every row that is still "processing"
   ([ADR-011](decisions.md#adr-011-analyses-run-in-the-background-inside-the-server)).
@@ -203,3 +215,6 @@ The phone has a small database of its own ([ADR-026](decisions.md#adr-026-the-ph
 | `analyses` | The analyses that the user has opened, without quotes from the CV |
 | `changes` | What the user changed and the server does not know yet |
 | `list_refresh` | When the list came the last time |
+
+On iOS the app and the window "Share" are two processes. The database lies in the App Group, where both can open it, and the session lies in
+the Keychain that they share ([spec 004](specs/004-profile-and-criteria.md), section 9).

@@ -21,7 +21,7 @@ class ReminderWorker(
     parameters: WorkerParameters,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        (applicationContext as JobHunterApp).reminders.remind()
+        (applicationContext as JobHunterApp).client.reminders.remind()
         return Result.success()
     }
 
@@ -45,11 +45,11 @@ class ReminderWorker(
 class ClockReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
-        val app = context.applicationContext as JobHunterApp
+        val client = (context.applicationContext as JobHunterApp).client
         val work = goAsync()
-        app.scope.launch {
+        client.scope.launch {
             try {
-                app.reminders.plan()
+                client.reminders.plan()
             } finally {
                 work.finish()
             }

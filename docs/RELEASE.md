@@ -1,4 +1,6 @@
-# The release of the app
+# The release of the Android app
+
+The iOS app has no release: it runs only in the simulator (ADR-041). [DEVELOPMENT.md](DEVELOPMENT.md#the-ios-app) tells how to put it there.
 
 One phone, no store (B-011). The release is signed with a key of its own, made small by R8, and tells Firebase Crashlytics about crashes
 (ADR-033). None of its settings is in git: without them the same commands build an app that is not signed, has no server and reports nothing.

@@ -9,7 +9,8 @@ What the project is and how it works: [README.md](../README.md).
   local database.
 - The Android SDK with platform 37.0 and accepted licences, for example from Android Studio. Set `ANDROID_HOME`, or `sdk.dir` in
   `local.properties`.
-- `curl` and `jq` for the requests by hand, `adb` from the Android SDK for the app.
+- For the iOS app a Mac with Xcode 27 and an iOS simulator. The common code runs its tests there too. Linux only compiles it.
+- `curl` and `jq` for the requests by hand, `adb` from the Android SDK for the Android app.
 
 ## Build
 
@@ -19,7 +20,61 @@ This builds everything and runs all tests that need no phone. It needs no API ke
 ./gradlew build
 ```
 
-GitHub runs the same build after every push: [.github/workflows/ci.yml](../.github/workflows/ci.yml) (ADR-017).
+GitHub runs the same build after every push: [.github/workflows/ci.yml](../.github/workflows/ci.yml) (ADR-017). When the common code of the apps
+changes, a Mac of GitHub also runs its tests on the iOS simulator: [ios.yml](../.github/workflows/ios.yml) (ADR-038). The same on your Mac:
+
+```bash
+./gradlew :shared:iosSimulatorArm64Test :client:iosSimulatorArm64Test :iosClient:iosSimulatorArm64Test
+```
+
+## The iOS app
+
+Open `iosApp/JobHunter2.xcodeproj` in Xcode and run the scheme `JobHunter2` on a simulator. Xcode calls Gradle for the Kotlin code and the texts, so
+the first build takes minutes. The debug build works with a server on this Mac, `http://127.0.0.1:8080`.
+
+For daily use there is one more simulator, "JobHunter", with the release build that works with the deployed server. This command makes the
+simulator, builds the app and starts it. Run it again after a change of the code, the data stay:
+
+```bash
+deploy/ios-simulator.sh
+```
+
+Do not run tests on "JobHunter": they erase the app's data on their simulator. Reminders come only while the simulator runs.
+
+The sign-in with Google and the address of the release server need a file that is not in git, `iosApp/Config/Local.xcconfig`:
+
+```
+GOOGLE_IOS_CLIENT_ID = ...
+GOOGLE_WEB_CLIENT_ID = ...
+GOOGLE_IOS_URL_SCHEME = com.googleusercontent.apps....
+RELEASE_SERVER_URL = https:/$()/...
+```
+
+Without the window of Google a debug build takes a session from the variables of the launch, in Xcode under Product, Scheme, Edit Scheme:
+`SESSION` is what `./gradlew -q :server:run --args=session` prints, and `OWNER` is any name. `CLEAN_START=1` makes a new phone.
+`GOOGLE_ACCOUNT` answers instead of the window of Google, and `NOTIFY` with the ids of vacancies shows a reminder when the app goes to the background.
+`OFFLINE=1` makes a phone without a network. A simulator always has the network of the Mac, so without it you only see a server that does not answer.
+
+There are two kinds of tests, both with a small server of their own, so nothing else has to run. `Tests` is quick, and CI runs it. `UITests` drives
+the whole app and Safari and takes minutes. `ShareUITests` needs the port 8080, so stop your server first. `LooksUITests` puts pictures of every screen into its report: both
+languages, the dark theme and a large font. If it says that the simulator is not dark, start the simulator again:
+
+```bash
+xcodebuild test -project iosApp/JobHunter2.xcodeproj -scheme JobHunter2 -destination "platform=iOS Simulator,name=iPhone 17" -only-testing:Tests
+```
+
+```bash
+xcodebuild test -project iosApp/JobHunter2.xcodeproj -scheme JobHunter2 -destination "platform=iOS Simulator,name=iPhone 17" -only-testing:UITests
+```
+
+## Texts
+
+Both apps take their words from `androidApp/src/main/res/values*/strings.xml`. What only the iPhone says is in `iosApp/Strings/values*/strings.xml`.
+Gradle makes the String Catalog of Xcode out of them, and `./gradlew build` fails when a text has no translation (ADR-039):
+
+```bash
+./gradlew :client:iosStrings   # client/build/generated/strings/Localizable.xcstrings
+```
 
 ## Run the server
 
@@ -109,7 +164,7 @@ The server loads a page once and respects `robots.txt` of the site. It opens onl
 The server does not start without the `DATABASE_…`, `GOOGLE_CLIENT_ID` and `INVITED_EMAILS` variables. Only `./gradlew :server:run` fills them
 in: the database from [compose.yaml](../compose.yaml), and a client id and an address with which nobody can sign in.
 
-## Run the app
+## Run the Android app
 
 The app shows nothing without a sign-in with Google, and that needs your own project in Google Cloud:
 [deploy/README.md](../deploy/README.md#the-sign-in-with-google). Without it you can see the app only in [the demo](demo/demo.mp4) and in the emulator tests.
@@ -133,7 +188,7 @@ after you connect the phone again:
 adb reverse tcp:8080 tcp:8080
 ```
 
-The release for a phone has its own key and address: [docs/RELEASE.md](RELEASE.md).
+The release for an Android phone has its own key and address: [docs/RELEASE.md](RELEASE.md).
 
 The emulator tests delete the app and its session from the device at the end:
 

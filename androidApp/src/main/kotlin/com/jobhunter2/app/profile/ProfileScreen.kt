@@ -150,7 +150,7 @@ private fun DeletionDialog(state: ProfileState, onIntent: (ProfileIntent) -> Uni
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 val vacancies =
                     if (state.vacancies == 0) {
-                        stringResource(R.string.deletion_vacancies)
+                        stringResource(R.string.deletion_all_vacancies)
                     } else {
                         pluralStringResource(R.plurals.deletion_vacancies, state.vacancies, state.vacancies)
                     }

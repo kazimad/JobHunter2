@@ -61,6 +61,7 @@ import com.jobhunter2.analysis.LanguageSkill
 import com.jobhunter2.analysis.Period
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.R
+import com.jobhunter2.app.analysis.id
 import com.jobhunter2.app.analysis.label
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.BottomBar
@@ -115,11 +116,12 @@ internal fun CriteriaContent(
             },
         )
     if (!state.isLoaded) {
+        val failure = state.failure
         Scaffold(topBar = { BackBar(title, onBack) }) { padding ->
-            if (state.failure == null) {
+            if (failure == null) {
                 LinearProgressIndicator(Modifier.padding(padding).padding(16.dp).fillMaxWidth())
             } else {
-                LoadFailure(state.failure, { onIntent(CriteriaIntent.Load) }, onSignIn, Modifier.padding(padding))
+                LoadFailure(failure, { onIntent(CriteriaIntent.Load) }, onSignIn, Modifier.padding(padding))
             }
         }
         return
@@ -168,22 +170,22 @@ internal fun CriteriaContent(
 
 @Composable
 private fun Fields(form: CriteriaForm, enabled: Boolean, onChange: (CriteriaForm) -> Unit) {
-    ManyOf(R.string.field_work_mode, workModes, form.workModes, { it.label }, enabled) {
+    ManyOf(R.string.field_work_mode, workModes, form.workModes, { it.label.id }, enabled) {
         onChange(form.copy(workModes = it))
     }
     ManyOf(
         R.string.field_contract,
         ContractType.entries - ContractType.NOT_STATED,
         form.contracts,
-        { it.label },
+        { it.label.id },
         enabled,
     ) {
         onChange(form.copy(contracts = it))
     }
-    OneOf(R.string.criteria_polish, LanguageSkill.entries, form.polish, { it.label }, enabled) {
+    OneOf(R.string.criteria_polish, LanguageSkill.entries, form.polish, { it.label.id }, enabled) {
         onChange(form.copy(polish = it))
     }
-    OneOf(R.string.criteria_english, LanguageSkill.entries, form.english, { it.label }, enabled) {
+    OneOf(R.string.criteria_english, LanguageSkill.entries, form.english, { it.label.id }, enabled) {
         onChange(form.copy(english = it))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -214,7 +216,14 @@ private fun Fields(form: CriteriaForm, enabled: Boolean, onChange: (CriteriaForm
             ) {
                 onChange(form.copy(currency = it))
             }
-            Menu(R.string.criteria_period, Period.entries, form.period, { stringResource(it.label) }, enabled, half) {
+            Menu(
+                R.string.criteria_period,
+                Period.entries,
+                form.period,
+                { stringResource(it.label.id) },
+                enabled,
+                half,
+            ) {
                 onChange(form.copy(period = it))
             }
         }

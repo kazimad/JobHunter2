@@ -421,7 +421,7 @@
   - A vacancy that the person deletes while its request is on the way can still appear on the server.
   - After "Force stop" in the settings Android starts nothing in the background. The vacancy goes when the person opens the app.
   - Every app on the phone can send a text to `ShareActivity`, this is how "Share" works. The daily limit (ADR-015) caps the price.
-  - A change of the table needs a migration. The schema of each version is in `androidApp/schemas/`.
+  - A change of the table needs a migration. The schema of each version is in `client/schemas/` (moved by ADR-037).
   - A vacancy that went without the person is not visible in the app before the list of T29.
 
 ## ADR-022: The analysis screen shows what the server sent and asks again when it opens
@@ -755,3 +755,124 @@
   - The report works only on the computer that has `evals/private/`. Elsewhere the quality of the real vacancies says "no data".
   - A deleted vacancy leaves the product numbers, but its price stays. The two parts can count a different number of vacancies.
   - The product metric has no target yet, so the report shows it and does not judge it.
+
+## ADR-036: Swift export connects the Kotlin code with SwiftUI
+- **Status:** accepted 2026-12-28 (T46)
+- **Context:** the iOS app has to share the network, the database and the ViewModels with Android ([plan](specs/008-ios-plan.md)). Swift export is
+  Beta, and Gradle 9.9.0 with AGP 9.5.3 is newer than the versions that JetBrains has tested. A trial app with a share extension ran on the
+  simulator (iPhone 17, iOS 27.3).
+- **Decision:**
+  - Swift export is the bridge. A `StateFlow` comes as an `AsyncSequence`, a sealed state as an enum with `sealedType()`, `suspend` as `async`.
+  - Every ViewModel for iOS has a `state` with its own type. From the generic `MviViewModel<State, Intent>` Swift gets a state without a type, and
+    every screen would need a cast.
+  - Swift does not read `ChoiceFact<T>.value`: the cast to `WorkMode` always fails. Kotlin prepares the words, as planned.
+  - The app asks the database again when it comes to the front. Room does not see the rows of another process, and
+    `InvalidationTracker.refreshAsync()` does not help: the row was in the file, but not on the screen.
+  - The name of the Keychain group comes from `Info.plist` with `$(AppIdentifierPrefix)`. Without the prefix iOS answers -34018.
+  - The address of the server stays an IP (ADR-019). iOS trusts its certificate, with no exception in `Info.plist`.
+  - The server does not change for the sign-in. GoogleSignIn 10.1.0 with the iOS client and the web client as `GIDServerClientID` gave a token with
+    the `aud` of the web client and the nonce of the server, and `POST /sign-in` answered 200.
+- **Rejected:** an Objective-C framework with KMP-NativeCoroutines. It was not tried, because Swift export was enough. It stays the way back.
+- **Consequences:**
+  - Swift 6 does not let a screen call a `suspend` function of a Kotlin class that it keeps, until the class is marked `@unchecked Sendable`.
+    Screens that only send intents do not need this.
+  - The app and the extension carry the Kotlin code twice: 13 of 27 MB in the release for the simulator.
+  - The extension takes 31 MB with Room, Ktor and a simple screen. The simulator has no limit, so this is only a measurement.
+  - Not checked: sharing a link from Safari, two processes that write at the same moment, a real iPhone.
+
+## ADR-037: The data code of the apps lives in :client
+- **Status:** accepted 2026-12-28 (T48)
+- **Context:** iOS needs the same network, database, queue and reminders as Android ([plan](specs/008-ios-plan.md)). This code was in `:androidApp`.
+  The phone of the author already has a database that must survive the update.
+- **Decision:**
+  - A new Kotlin Multiplatform module, `:client`, for Android, `iosArm64` and `iosSimulatorArm64`. It depends on `:shared` and must not depend on
+    `:rules` (ADR-008). It takes the data code out of the one module of ADR-016. `:shared` stays the contract with the server.
+  - The packages stay `com.jobhunter2.app…`. So the name of `AppDatabase` and its schemas are the same, and Android needs no migration.
+  - Android keeps the SQLite of the phone. iOS gets the bundled one: Room needs a driver there.
+  - Files with Keystore, WorkManager and notifications stay in `:androidApp`. The module knows only the interface or a function.
+- **Rejected:** put it into `:shared` (the server would get a database of the phone); copy the code to Swift (two sets of rules for one queue).
+- **Consequences:**
+  - A test in `commonTest` runs on the JVM and on the iOS simulator. Its name cannot have a comma.
+  - `./gradlew build` on a Mac needs Xcode. Linux compiles the code for iOS, but does not run its tests.
+  - Room brings an old `kotlinx-serialization-json-okio` to the iOS tests, so its version is set by hand.
+
+## ADR-038: The ViewModels are common, and the platform gives its parts to one container
+- **Status:** accepted 2026-12-28 (T49, T50)
+- **Context:** iOS needs the same behaviour of the screens. The ViewModels, the sign-in and the words of the facts used classes of Android:
+  `Context`, `TextFieldState`, `Resources`, `NavKey`.
+- **Decision:**
+  - All 8 ViewModels, `Account`, `FactWords`, the types of the screens and the rules of the back stack are in `:client`. `:androidApp` keeps
+    Compose and the services of Android.
+  - `ClientContainer` creates the common objects and every ViewModel. It takes the parts of the platform as parameters: the engine of the network,
+    the store of the session, the builder of the database, Google, the notification and the two schedulers. It follows ADR-018: no library.
+  - Every ViewModel has a `state` of its own type (ADR-036). The one of `MviViewModel` is `protected`.
+  - The window of Google needs an `Activity`. `:androidApp` remembers the one that the user sees, the common code does not know about it.
+  - The screen keeps the text of the CV and sends it with the command to save. The state has a number, `texts`. It grows with every text of the
+    server, and only then the field takes the text. On Android the field is in a small ViewModel, so the text still never gets into the saved
+    state (ADR-024).
+  - The common tests run on the JVM and on the iOS simulator. A second workflow, `ios.yml`, runs them on a Mac of GitHub (`xcode-27`) when the
+    common code changes. It adds to ADR-017: `ci.yml` stays the check of everything else.
+- **Rejected:** a ViewModel for each platform (two sets of rules for one screen); a common text field (Compose and SwiftUI have their own);
+  one CI job on a Mac (it has no Docker for the tests of the database).
+- **Consequences:**
+  - Compose does not trust a null check of a property from another module. A screen copies such a value first.
+  - The Mac of GitHub has no Android SDK. The tests of iOS do not need it: checked on a copy of the project without the SDK.
+  - The back stack of Android is saved with the serializer of `Screen`. A stack that an older version has saved is not read.
+
+## ADR-039: The texts of both apps are in the strings.xml of Android
+- **Status:** accepted 2026-12-28 (T51)
+- **Context:** the apps must say the same words in two languages. Android has 291 texts and 6 plural forms. iOS reads a String Catalog.
+- **Decision:**
+  - `androidApp/src/main/res/values*/strings.xml` stays the only source. The Gradle task `:client:iosStrings` makes
+    `client/build/generated/strings/Localizable.xcstrings` out of it. The file is not in git.
+  - What only the iPhone says is in `iosApp/Strings/values*/strings.xml`, in the same format. A text with the name of an Android one takes its place:
+    so the privacy policy speaks about iOS.
+  - The names are the same on both sides. `Word` lists the ones that the common code needs. Xcode makes a Swift name for every text, so a text that is
+    missing does not compile.
+  - The tests of `:client` read the catalog on every computer. They fail when a text has no translation, a number has no form, the
+    languages have different arguments, or a text of the iPhone speaks about Android or Firebase.
+- **Rejected:** a catalog that is written by hand (two sources go apart); Compose Resources (SwiftUI cannot use them); the catalog in git (nobody
+  would notice an old one).
+- **Consequences:**
+  - The task stops on what it does not know: another tag, another format of a number, or one name for a text and a plural form.
+  - iOS shows a text of only one language as its name. So a text that is not translated is written in both languages.
+  - iOS puts separators of thousands into every number.
+  - Three texts of the privacy policy are in both files. A change of one needs a change of the other.
+  - Xcode looks into the catalog when it plans a build. If the file comes later, the app has no words at all. So the scheme makes the texts before the
+    build, and a build that began without them stops with an error (T58).
+
+## ADR-040: Swift sees the common code through :iosClient
+- **Status:** accepted 2026-12-28 (T52–T58)
+- **Context:** ADR-036 chose Swift export. The app and the window "Share" are two processes over the same files. Some things of `:client` cannot
+  cross the border to Swift, and some are only about iOS.
+- **Decision:**
+  - A module of its own, `:iosClient`, is what Swift sees. `PhoneClient` is the only door: it makes the ViewModels, and it has what both processes
+    ask for. `:client` keeps no code of one system. The constructors of the ViewModels are `internal`, so nobody can make one around the container.
+  - Swift gives what only it can do as parameters: the Keychain, Google, the notifications, the network monitor and the background task.
+  - **A list or a set of Kotlin enums never crosses the border.** It compiles, and the app crashes when Swift reads the first element. One enum
+    value works, lists of classes work. `EnumSets.kt` and `FactLines.kt` have the functions for it.
+  - **Reading again.** Room does not see what the other process writes. Every `resume()` raises a counter, and `ReadAgain.kt` starts every
+    query again. The queries themselves stay the same for both systems.
+  - **The mark of a deletion.** While one process deletes everything, a file says so. The other one saves nothing and sends nothing (spec 004,
+    AC-52). A mark older than a minute is from a process that was killed, and it does not count.
+  - **One window, one person.** The window "Share" remembers whose session it had first. When another person signs in, it has no session any more
+    (spec 005, AC-35).
+  - The session and its owner are one value in the Keychain, so one is never there without the other. The Keychain outlives the app, so the first
+    start without the folder of the app wipes it (spec 004, AC-50).
+  - The tests use the real network code of iOS against `iosApp/TestSupport/FakeServer.swift`, a small HTTP server in the test itself. Google is the
+    only thing that has a stand-in: a debug build takes the answer from a launch variable. A release has no such code.
+- **Rejected:** the facade inside `:client` (Android would see it, and Swift export needs `iosMain` types in its signatures); a notification between the
+  processes (iOS does not wake a sleeping app for it, and reading again on `resume()` is enough); a stand-in for the network code.
+- **Consequences:**
+  - A new collection of enums in a state needs a function in `:iosClient`. Only a test that runs the app finds a missing one.
+  - What needs a real iPhone is in section 8 of the plan: background sending, the memory of the window, the locked screen.
+
+## ADR-041: The iOS app has no release and no crash reports
+- **Status:** accepted 2026-12-28 (the owner dropped T59)
+- **Context:** the owner has no iPhone and will use the iOS app only in the simulator on a Mac. The plan had Firebase Crashlytics and a release build
+  as T59.
+- **Decision:** no Firebase in the iOS app, no signing, no store. The app and its privacy policy say that no reports are sent. The owner builds the app from
+  the code. The configuration `Release` stays: it takes the address of the real server, accepts only `https`, and has none of the code for tests.
+- **Rejected:** Crashlytics in the simulator (iOS keeps the report of a crash on the same Mac anyway, in `~/Library/Logs/DiagnosticReports`).
+- **Consequences:** the app gets a real iPhone, or other people get it: T59 and section 8 of the plan come first. Then the policy changes in the
+  same commit (spec 004, FR-27).

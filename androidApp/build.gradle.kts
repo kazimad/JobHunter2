@@ -5,8 +5,6 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinCompose)
     alias(libs.plugins.kotlinSerialization)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
     alias(libs.plugins.googleServices)
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.ktlint)
@@ -70,6 +68,10 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    sourceSets {
+        // The migrations are tested on the SQLite of a phone.
+        named("androidTest") { assets.directories += "../client/schemas" }
+    }
     bundle {
         // The questions are copied in English, whatever the language of the phone is.
         language { enableSplit = false }
@@ -81,14 +83,9 @@ googleServices {
     missingGoogleServicesStrategy = MissingGoogleServicesStrategy.IGNORE
 }
 
-// The tables of every version are in git: a new version needs them to test its migration.
-room3 {
-    schemaDirectory("$projectDir/schemas")
-}
-
 // The app shows what the server decided. It must not depend on :rules (ADR-008).
 dependencies {
-    implementation(project(":shared"))
+    implementation(project(":client"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
@@ -104,18 +101,16 @@ dependencies {
     implementation(libs.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.crashlytics)
-    implementation(libs.room.runtime)
     implementation(libs.work.runtime)
-    ksp(libs.room.compiler)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.ktor.client.mock)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.kotlin.test.junit)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
 }

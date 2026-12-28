@@ -28,7 +28,7 @@ It reads ads in English and Polish. The app speaks English and Russian.
 
 ```mermaid
 flowchart TB
-    share["<b>Android app</b><br/>Share a link or paste a text"]
+    share["<b>App</b>: Android or iPhone<br/>Share a link or paste a text"]
     subgraph server["Server: Ktor, PostgreSQL"]
         direction LR
         load["<b>Code</b><br/>loads the page of a link,<br/>if robots.txt allows it"]
@@ -37,7 +37,7 @@ flowchart TB
         match["<b>Claude</b><br/>compares the requirements<br/>with your CV"]
         load --> facts --> rules -- "no dealbreaker" --> match
     end
-    result["<b>Android app</b><br/>Verdict, questions, CV match, applications"]
+    result["<b>App</b><br/>Verdict, questions, CV match, applications"]
     share --> server --> result
 
     classDef code fill:#DCE6FF,stroke:#1D3BD1,color:#141A26
@@ -65,10 +65,10 @@ Other decisions that shaped it:
 | A shared ad is saved on the phone first | It survives a dead network, a killed app and a restart | [ADR-021](docs/decisions.md#adr-021-a-vacancy-is-saved-on-the-phone-first-then-two-senders-bring-it-to-the-server) |
 | A daily limit in dollars, for everybody and for one person | A bug must not spend more than that | [ADR-015](docs/decisions.md#adr-015-a-personal-token-and-a-daily-limit-in-dollars), [ADR-034](docs/decisions.md#adr-034-two-daily-limits-and-the-server-says-when-they-open) |
 
-All 35 decisions, most of them with the rejected options: [docs/decisions.md](docs/decisions.md).
+All 41 decisions, most of them with the rejected options: [docs/decisions.md](docs/decisions.md).
 
 **Your data.** The server removes phones, emails, links and the street address from the CV. Then it keeps the CV and sends it to the Claude API for the
-comparison. Logs and crash reports have no texts of ads or of the CV. One button deletes your data from the server and the phone, and the
+comparison. Logs have no texts of ads or of the CV, and neither have the crash reports, which only the Android app sends. One button deletes your data from the server and the phone, and the
 backups expire in 14 days.
 
 ## Does it work?
@@ -110,10 +110,14 @@ the app.
 
 The release runs on the phone of the author since 27 December 2026, and the sign-in with the real Google works there. A report of a
 test crash came to Firebase. Not tested yet: an analysis from that phone. The tests use an emulator and stand-ins.
+
+The iOS app does the same as the Android one. It runs only in the iOS simulator on the Mac of the author: it has no release, and it was never on
+a real iPhone ([ADR-041](docs/decisions.md#adr-041-the-ios-app-has-no-release-and-no-crash-reports)).
+
 Nobody uses the app every day yet. The next steps are to use it in a real job search and fix the problems that this shows. The plan:
 [docs/ROADMAP.md](docs/ROADMAP.md) (Russian).
 
-What it does not do: iOS, applying for you, collecting ads. Some sites, LinkedIn among them, do not let programs read their pages. Then the app
+What it does not do: applying for you, collecting ads. Some sites, LinkedIn among them, do not let programs read their pages. Then the app
 asks you to paste the text.
 
 ## Find your way
@@ -122,20 +126,24 @@ In the code and the docs an ad is a "vacancy", and a dealbreaker is a "stop fact
 
 | Module | What is in it |
 |---|---|
-| [`:androidApp`](androidApp) | The app: Jetpack Compose, MVI, Room, WorkManager |
+| [`:androidApp`](androidApp) | The Android app: Jetpack Compose, WorkManager, Keystore |
+| [`iosApp`](iosApp) | The iOS app, only for the simulator: SwiftUI, the window "Share", Keychain |
+| [`:iosClient`](iosClient) | What Swift sees of the common code: Swift export |
+| [`:client`](client) | What both apps do behind their screens: ViewModels (MVI), network, Room, queue, reminders. Kotlin Multiplatform |
 | [`:server`](server) | HTTP API on Ktor, PostgreSQL, work in the background |
 | [`:extraction`](extraction) | The client of the LLM, JSON schemas and the prompts: [facts](extraction/src/main/kotlin/com/jobhunter2/extraction/Prompt.kt), [comparison with the CV](extraction/src/main/kotlin/com/jobhunter2/extraction/MatchPrompt.kt) |
 | [`:rules`](rules) | Facts and criteria in, verdict out, no LLM and no network: [Rules.kt](rules/src/main/kotlin/com/jobhunter2/rules/Rules.kt) |
 | [`:pages`](pages) | A link in, the text of the ad or a reason out |
-| [`:shared`](shared) | The data that the server and the app exchange. Kotlin Multiplatform, for now only for the JVM |
+| [`:shared`](shared) | The data that the server and the apps exchange. Kotlin Multiplatform |
 | [`:evals`](evals) | Measures the quality of the models. Invented ads and recorded answers |
 | [`deploy`](deploy) | Scripts for the server: setup, deployment, backup, report |
 
 - **Pictures of the whole system:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): where everything runs, the modules, the way of a vacancy, the tables.
-- **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key: `./gradlew build`.
+- **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key: `./gradlew build`. The iOS app
+  also needs a Mac with Xcode 27.
 - **What it must do:** [docs/specs/](docs/specs/README.md) (Russian). Every requirement and every acceptance criterion has a number, and many tests name
   their criterion.
-- **Put it on a server or a phone:** [deploy/README.md](deploy/README.md), [docs/RELEASE.md](docs/RELEASE.md).
+- **Put it on a server or an Android phone:** [deploy/README.md](deploy/README.md), [docs/RELEASE.md](docs/RELEASE.md).
 - **What may come later:** [docs/BACKLOG.md](docs/BACKLOG.md).
 
 The code, the decisions and this page are in English. The specs, the roadmap, [the brief](docs/AGENT_PROMPT.md) and the output of `:evals` are in Russian.

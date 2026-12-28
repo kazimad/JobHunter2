@@ -18,9 +18,9 @@ class OutboxWorker(
     parameters: WorkerParameters,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        val app = applicationContext as JobHunterApp
-        val failure = app.applications.push()
-        val isSent = app.outbox.sendAll()
+        val client = (applicationContext as JobHunterApp).client
+        val failure = client.applications.push()
+        val isSent = client.outbox.sendAll()
         // Without a session another try is useless.
         return if (isSent && (failure == null || failure.needsSignIn)) Result.success() else Result.retry()
     }
