@@ -28,7 +28,7 @@ It reads ads in English and Polish. The app speaks English and Russian.
 
 ```mermaid
 flowchart TB
-    share["<b>App</b>: Android or iPhone<br/>Share a link or paste a text"]
+    share["<b>App</b>: Android or iOS<br/>Share a link or paste a text"]
     subgraph server["Server: Ktor, PostgreSQL"]
         direction LR
         load["<b>Code</b><br/>loads the page of a link,<br/>if robots.txt allows it"]
@@ -67,9 +67,9 @@ Other decisions that shaped it:
 
 All 41 decisions, most of them with the rejected options: [docs/decisions.md](docs/decisions.md).
 
-**Your data.** The server removes phones, emails, links and the street address from the CV. Then it keeps the CV and sends it to the Claude API for the
-comparison. Logs have no texts of ads or of the CV, and neither have the crash reports, which only the Android app sends. One button deletes your data from the server and the phone, and the
-backups expire in 14 days.
+**Your data.** The server removes phones, emails, links and the street address from the CV. Then it keeps the CV and sends it to the
+Claude API for the comparison. Logs have no texts of ads or of the CV, and neither have the crash reports, which only the Android app
+sends. One button deletes your data from the server and the phone, and the backups expire in 14 days.
 
 ## Does it work?
 
@@ -105,17 +105,19 @@ The ads and the CV are private, so the repository has only the totals and short 
 
 ## Status
 
-The first version is written. The server runs in AWS Lightsail with HTTPS. An analysis on it was tested with requests from a computer, not from
-the app.
+The first version and the iOS app are finished: every task of the [roadmap](docs/ROADMAP.md) (Russian) is done or dropped. The server runs
+in AWS Lightsail with HTTPS.
 
-The release runs on the phone of the author since 27 December 2026, and the sign-in with the real Google works there. A report of a
-test crash came to Firebase. Not tested yet: an analysis from that phone. The tests use an emulator and stand-ins.
+- **Android:** the release runs on the phone of the author since 27 December 2026, with the real sign-in with Google. A report of a test
+  crash came to Firebase.
+- **iOS:** the app does the same as the Android one, but it runs only in the simulator on the Mac of the author. It has no release, and it
+  was never on a real iPhone ([ADR-041](docs/decisions.md#adr-041-the-ios-app-has-no-release-and-no-crash-reports)). What is tested and
+  what needs an iPhone: [the acceptance table](docs/specs/008-ios-acceptance.md) (Russian).
 
-The iOS app does the same as the Android one. It runs only in the iOS simulator on the Mac of the author: it has no release, and it was never on
-a real iPhone ([ADR-041](docs/decisions.md#adr-041-the-ios-app-has-no-release-and-no-crash-reports)).
+The author tried both apps and found no problems. The automatic tests use an emulator, a simulator and stand-ins for the server, Google and
+Claude.
 
-Nobody uses the app every day yet. The next steps are to use it in a real job search and fix the problems that this shows. The plan:
-[docs/ROADMAP.md](docs/ROADMAP.md) (Russian).
+Nobody uses the app every day yet. The next step is to use it in a real job search and fix the problems that this shows.
 
 What it does not do: applying for you, collecting ads. Some sites, LinkedIn among them, do not let programs read their pages. Then the app
 asks you to paste the text.
@@ -136,14 +138,15 @@ In the code and the docs an ad is a "vacancy", and a dealbreaker is a "stop fact
 | [`:pages`](pages) | A link in, the text of the ad or a reason out |
 | [`:shared`](shared) | The data that the server and the apps exchange. Kotlin Multiplatform |
 | [`:evals`](evals) | Measures the quality of the models. Invented ads and recorded answers |
-| [`deploy`](deploy) | Scripts for the server: setup, deployment, backup, report |
+| [`deploy`](deploy) | Scripts: setup, deployment, backup and report of the server, and the iOS app on a simulator |
 
 - **Pictures of the whole system:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): where everything runs, the modules, the way of a vacancy, the tables.
-- **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key: `./gradlew build`. The iOS app
-  also needs a Mac with Xcode 27.
+- **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key:
+  `./gradlew build`. The iOS app also needs a Mac with Xcode 27.
 - **What it must do:** [docs/specs/](docs/specs/README.md) (Russian). Every requirement and every acceptance criterion has a number, and many tests name
   their criterion.
-- **Put it on a server or an Android phone:** [deploy/README.md](deploy/README.md), [docs/RELEASE.md](docs/RELEASE.md).
+- **Put it on a server or an Android phone:** [deploy/README.md](deploy/README.md), [docs/RELEASE.md](docs/RELEASE.md). On an iOS
+  simulator: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - **What may come later:** [docs/BACKLOG.md](docs/BACKLOG.md).
 
 The code, the decisions and this page are in English. The specs, the roadmap, [the brief](docs/AGENT_PROMPT.md) and the output of `:evals` are in Russian.
