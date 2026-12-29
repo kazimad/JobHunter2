@@ -22,6 +22,7 @@ final class FakeServer: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "fake server")
     private var listener: NWListener?
+    private var gone: DispatchSemaphore?
     private var log: [Request] = []
     private var vacancies: [(id: String, json: [String: Any])] = []
     private var keys: [String: String] = [:]
@@ -35,29 +36,51 @@ final class FakeServer: @unchecked Sendable {
 
     var url: String { "http://127.0.0.1:\(port)" }
 
-    /// The same port again brings the server back after `stop`.
+    /// The same port again brings the server back after `stop`. It can be busy for a moment, so there are more tries than one.
     func start(port wanted: UInt16 = 0) throws {
+        for _ in 1 ... 10 {
+            if listen(on: wanted) { return }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        throw CocoaError(.featureUnsupported)
+    }
+
+    private func listen(on wanted: UInt16) -> Bool {
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: wanted) ?? .any)
-        let listener = try NWListener(using: parameters)
-        let ready = DispatchSemaphore(value: 0)
-        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        guard let listener = try? NWListener(using: parameters) else { return false }
+        let answered = DispatchSemaphore(value: 0)
+        let gone = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { state in
+            switch state {
+            case .ready, .waiting, .failed: answered.signal()
+            case .cancelled: gone.signal()
+            default: break
+            }
+        }
         listener.newConnectionHandler = { [weak self] connection in
             guard let self else { return }
             connection.start(queue: queue)
             receive(connection, Data())
         }
         listener.start(queue: queue)
-        guard ready.wait(timeout: .now() + 5) == .success, let port = listener.port else { throw CocoaError(.featureUnsupported) }
+        guard answered.wait(timeout: .now() + 5) == .success, case .ready = listener.state, let port = listener.port else {
+            listener.cancel()
+            return false
+        }
         self.port = port.rawValue
         self.listener = listener
+        self.gone = gone
+        return true
     }
 
-    /// The phone has no server any more, as in a tunnel.
+    /// The phone has no server any more, as in a tunnel. Afterwards the port is free.
     func stop() {
-        listener?.cancel()
-        listener = nil
+        guard let listener else { return }
+        listener.cancel()
+        _ = gone?.wait(timeout: .now() + 5)
+        self.listener = nil
     }
 
     // MARK: What a test says and asks

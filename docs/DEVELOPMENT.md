@@ -55,7 +55,8 @@ Without the window of Google a debug build takes a session from the variables of
 `GOOGLE_ACCOUNT` answers instead of the window of Google, and `NOTIFY` with the ids of vacancies shows a reminder when the app goes to the background.
 `OFFLINE=1` makes a phone without a network. A simulator always has the network of the Mac, so without it you only see a server that does not answer.
 
-There are two kinds of tests, both with a small server of their own, so nothing else has to run. `Tests` is quick, and CI runs it. `UITests` drives
+There are two kinds of tests, both with a small server of their own, so nothing else has to run. `Tests` is quick. CI runs it
+without five tests that cannot pass on its machine, `ios.yml` names them, so run it here after a change of the reminders. `UITests` drives
 the whole app and Safari and takes minutes. `ShareUITests` needs the port 8080, so stop your server first. `LooksUITests` puts pictures of every screen into its report: both
 languages, the dark theme and a large font. If it says that the simulator is not dark, start the simulator again:
 
