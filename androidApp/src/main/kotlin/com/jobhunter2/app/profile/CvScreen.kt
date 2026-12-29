@@ -38,13 +38,13 @@ import com.jobhunter2.app.ui.Revealed
 import com.jobhunter2.app.ui.SuccessCard
 
 @Composable
-fun CvScreen(viewModel: CvViewModel, onBack: () -> Unit, onSignIn: () -> Unit) {
+fun CvScreen(viewModel: CvViewModel, field: CvField, onBack: () -> Unit, onSignIn: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.onIntent(CvIntent.Load)
         onStopOrDispose { }
     }
-    CvContent(state, viewModel.field, viewModel::onIntent, onBack, onSignIn)
+    CvContent(state, field.text, viewModel::onIntent, onBack, onSignIn)
 }
 
 @Composable
@@ -55,6 +55,7 @@ internal fun CvContent(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
 ) = Scaffold(topBar = { BackBar(stringResource(R.string.cv_title), onBack) }) { padding ->
+    val failure = state.failure
     when {
         state.isLoaded ->
             Column(
@@ -68,8 +69,8 @@ internal fun CvContent(
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) { CvForm(state, field, onIntent, onSignIn) }
-        state.failure != null ->
-            LoadFailure(state.failure, { onIntent(CvIntent.Load) }, onSignIn, Modifier.padding(padding))
+        failure != null ->
+            LoadFailure(failure, { onIntent(CvIntent.Load) }, onSignIn, Modifier.padding(padding))
         else -> LinearProgressIndicator(Modifier.padding(padding).padding(16.dp).fillMaxWidth())
     }
 }
@@ -102,7 +103,7 @@ private fun CvForm(state: CvState, field: TextFieldState, onIntent: (CvIntent) -
             onClick = {
                 // Closes the keyboard: it would cover the answer.
                 focus.clearFocus()
-                onIntent(CvIntent.Save)
+                onIntent(CvIntent.Save(field.text.toString()))
             },
             enabled = isEdited,
             isBusy = state.isBusy,

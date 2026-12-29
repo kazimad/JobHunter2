@@ -123,7 +123,7 @@ class ShareActivityTest {
 
     private fun unsent() =
         runBlocking {
-            app.outbox.unsent
+            app.client.outbox.unsent
                 .first()
                 .map { it.text }
         }

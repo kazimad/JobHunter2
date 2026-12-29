@@ -21,6 +21,7 @@ local.properties
 .vscode/
 
 # Xcode / iOS
+iosApp/Config/Local.xcconfig
 **/xcuserdata/
 **/DerivedData/
 

@@ -36,7 +36,9 @@
 - `:extraction` — JVM: извлечение фактов через LLM, общее для `:server` и `evals/` (ADR-006).
 - `:pages` — JVM: загрузка страницы по ссылке, `robots.txt`, текст только нужной вакансии (ADR-013).
 - `:server` — Ktor, PostgreSQL, вызовы LLM, деплой в Docker.
-- `:androidApp` — Compose, MVI, Room, WorkManager. Показывает вердикт сервера и сам его не считает.
+- `:client` — KMP для Android и iOS: ViewModel, сеть, база, очередь, напоминания, слова фактов (ADR-037, ADR-038). Зависит только от
+  `:shared`.
+- `:androidApp` — Compose, WorkManager, Keystore. Показывает вердикт сервера и сам его не считает.
 - `evals/` — набор вакансий, разметка и скрипт проверки качества на Kotlin (ADR-004).
 
 Версии библиотек: за основу взять `~/AndroidStudioProjects/HeroSheet/gradle/libs.versions.toml` и проверить актуальность.

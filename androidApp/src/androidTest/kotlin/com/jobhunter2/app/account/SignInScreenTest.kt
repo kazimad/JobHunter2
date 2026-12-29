@@ -24,7 +24,6 @@ class SignInScreenTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var state by mutableStateOf(SignInState())
-    private var taps = 0
     private val intents = mutableListOf<SignInIntent>()
 
     @Test
@@ -44,7 +43,7 @@ class SignInScreenTest {
             rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
             button().assertIsEnabled().performClick()
         }
-        assertEquals(words.size, taps)
+        assertEquals(List<SignInIntent>(words.size) { SignInIntent.SignIn }, intents)
     }
 
     @Test
@@ -78,6 +77,6 @@ class SignInScreenTest {
 
     private fun show() =
         rule.setContent {
-            InLanguage("ru") { SignInContent(state, onSignIn = { taps++ }, onIntent = { intents += it }, onBack = {}) }
+            InLanguage("ru") { SignInContent(state, onIntent = { intents += it }, onBack = {}) }
         }
 }

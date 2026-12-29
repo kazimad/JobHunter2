@@ -48,7 +48,7 @@ class CvScreenTest {
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
-        assertEquals(listOf<CvIntent>(CvIntent.Save), intents)
+        assertEquals("Android developer", (intents.single() as CvIntent.Save).text)
     }
 
     /** AC-31. */

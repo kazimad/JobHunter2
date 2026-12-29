@@ -1,0 +1,5 @@
+// The real server, from Local.xcconfig. It must be https, Settings.swift checks it.
+SERVER_URL = $(RELEASE_SERVER_URL)
+
+#include "Google.xcconfig"
+#include? "Local.xcconfig"

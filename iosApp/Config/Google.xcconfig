@@ -1,0 +1,4 @@
+// The real numbers of the clients are in Local.xcconfig, which is not in git. Without them the app works, but nobody can sign in.
+GOOGLE_WEB_CLIENT_ID =
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_IOS_URL_SCHEME = com.jobhunter2.app.nobody

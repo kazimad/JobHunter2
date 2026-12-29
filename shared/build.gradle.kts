@@ -6,11 +6,13 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
-// :androidApp uses the JVM variant: there is no Android code here (ADR-016). Bytecode for Java 11 suits Android.
+// Android uses the JVM variant: there is no Android code here (ADR-016). Bytecode for Java 11 suits Android.
 kotlin {
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
     }
+    iosArm64()
+    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {

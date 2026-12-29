@@ -1,0 +1,75 @@
+# Runs the common code of both apps on the iOS simulator (ADR-037), and the tests of the iOS app (ADR-040). Everything else is in ci.yml.
+# There are no secrets here, as in ci.yml.
+name: iOS
+
+on:
+  push:
+    branches: ["**"]
+    # Only a Mac can do it, and such a machine is slow to get. Other changes cannot break the code for iOS.
+    paths:
+      - "client/**"
+      - "iosClient/**"
+      - "shared/**"
+      - "iosApp/**"
+      # The texts of both apps are there (ADR-039).
+      - "androidApp/src/main/res/values*/strings.xml"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # An arm64 Mac with Xcode 27 and its simulators. It is free for a public repository.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a commit: a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+
+      # The tests need the simulator only. The code for a real iPhone must compile too.
+      - name: Test the common code on the simulator
+        run: >-
+          ./gradlew :shared:iosSimulatorArm64Test :client:iosSimulatorArm64Test :iosClient:iosSimulatorArm64Test
+          :iosClient:compileKotlinIosArm64 --parallel --continue
+
+      # The tests of the screens are not here: they need Safari and many minutes. docs/DEVELOPMENT.md says how to run them.
+      # Five more are left out. iOS on this machine takes a notification for a later day and never saves it, so the tests of the plan wait in
+      # vain. And the machine is too slow for the one that gives a list of 500 rows a second.
+      - name: Test the app on the simulator
+        if: ${{ !cancelled() }}
+        run: >-
+          xcodebuild test -project iosApp/JobHunter2.xcodeproj -scheme JobHunter2 -only-testing:Tests
+          "-skip-testing:Tests/ReminderPlanTests/iosGetsTheNearestDaysOnly()"
+          "-skip-testing:Tests/ReminderPlanTests/ofTwoStepsOneIsLeft()"
+          "-skip-testing:Tests/ReminderPlanTests/aDateThatIsGoneOnTheServerIsGoneHere()"
+          "-skip-testing:Tests/ReminderPlanTests/aMovedDateLeavesNothingOnTheOldDay()"
+          "-skip-testing:Tests/NetworkTests/aLongListOpensWithoutANetworkInASecond()"
+          -destination "platform=iOS Simulator,name=iPhone 17" -resultBundlePath iosApp/build/reports/tests.xcresult -quiet
+
+      - name: Keep the reports of a failed build
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-ios
+          path: "**/build/reports/"
+          retention-days: 7

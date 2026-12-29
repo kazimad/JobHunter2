@@ -287,7 +287,7 @@
     <string name="deletion_row">Delete all data</string>
     <string name="deletion_title">Delete all data?</string>
     <string name="deletion_text">The criteria, the CV, %1$s, applications, notes and reminders will leave the server and the phone. They cannot be restored.</string>
-    <string name="deletion_vacancies">vacancies with their analyses</string>
+    <string name="deletion_all_vacancies">vacancies with their analyses</string>
     <plurals name="deletion_vacancies">
         <item quantity="one">%d vacancy with its analysis</item>
         <item quantity="other">%d vacancies with their analyses</item>

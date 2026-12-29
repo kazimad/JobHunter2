@@ -81,6 +81,9 @@ Google signs a token that says who has signed in and for which app. It needs a p
    ```
 
    To write it once, put the line `googleClientId=...` into `~/.gradle/gradle.properties`.
+7. Only for the iOS app: "Create client", type **iOS**, bundle ID `com.jobhunter2.app`. Its page shows the client ID and the "iOS URL scheme".
+   Write both, the id of the client `server` and the address of the server into `iosApp/Config/Local.xcconfig`:
+   [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md#the-ios-app).
 
 When the window of Google closes at once and nothing happens, the setup is wrong. Check the package name and the SHA-1 of the Android client,
 and that the app has the id of the web client. The reason is in `adb logcat -s SignIn`, only in the debug app.
