@@ -150,7 +150,11 @@ final class ShareUITests: AppTestCase {
         share()
         seeInTheWindow("Нужно уточнить", "Needs clarification", within: 20)
         app.activate()
-        app.tabBars.buttons["Профиль"].tap()
+        // iOS can lose a tap while one app takes the place of another.
+        waitUntil("The profile is open") {
+            self.app.tabBars.buttons["Профиль"].tap()
+            return self.app.buttons["Выйти"].waitForExistence(timeout: 2)
+        }
         tap("Выйти")
         tap("Войти через Google")
         waitUntil("Boris is here") { !self.server.requests("POST", "/sign-in").isEmpty }

@@ -51,7 +51,7 @@ struct ShareWindow: View {
 
     private func start() async {
         let client = Self.client
-        await notifications.look()
+        askAboutNotifications()
         // The last window can have been of another person.
         client.beginWindow()
         try? await client.resume()
@@ -73,10 +73,15 @@ struct ShareWindow: View {
         content = .vacancy(.sending(key: key))
     }
 
+    /// A busy iOS can leave this question without an answer, and the vacancy must be saved all the same (ADR-021).
+    private func askAboutNotifications() {
+        Task { await notifications.look() }
+    }
+
     /// The app was open meanwhile. The window works for one person only (spec 005, FR-17).
     private func look() async {
+        askAboutNotifications()
         try? await Self.client.resume()
-        await notifications.look()
         let now = await (try? Self.client.ownerNow()) ?? nil
         if Self.client.isDeletingElsewhere || now != owner { content = .closed }
     }
