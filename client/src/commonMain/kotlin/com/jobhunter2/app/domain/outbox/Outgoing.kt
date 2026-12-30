@@ -1,4 +1,4 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.domain.outbox
 
 import kotlin.time.Instant
 

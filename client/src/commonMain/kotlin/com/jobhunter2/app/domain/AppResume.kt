@@ -1,7 +1,7 @@
-package com.jobhunter2.app
+package com.jobhunter2.app.domain
 
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.outbox.Outbox
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

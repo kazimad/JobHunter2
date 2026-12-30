@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jobhunter2.app.R
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
 
 /** The words of spec 003, FR-8. TalkBack reads them when they appear. Without a session there is a way to sign in. */
 @Composable

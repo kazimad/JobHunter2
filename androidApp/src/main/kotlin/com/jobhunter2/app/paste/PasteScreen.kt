@@ -22,6 +22,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.analysis.VACANCY_TEXT_LENGTH
 import com.jobhunter2.app.R
+import com.jobhunter2.app.presentation.paste.PasteIntent
+import com.jobhunter2.app.presentation.paste.PasteProblem
+import com.jobhunter2.app.presentation.paste.PasteState
+import com.jobhunter2.app.presentation.paste.PasteViewModel
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.ErrorText

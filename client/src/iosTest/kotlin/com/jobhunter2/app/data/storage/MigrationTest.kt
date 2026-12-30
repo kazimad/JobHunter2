@@ -1,10 +1,10 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import androidx.room3.Room
 import androidx.room3.testing.MigrationTestHelper
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.jobhunter2.app.outbox.OutgoingRow
+import com.jobhunter2.app.data.outbox.OutgoingRow
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.test.runTest

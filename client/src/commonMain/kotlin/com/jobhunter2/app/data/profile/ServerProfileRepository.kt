@@ -1,12 +1,13 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.data.profile
 
 import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.api.Change
 import com.jobhunter2.api.Profile
 import com.jobhunter2.api.ProfileUpdate
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
+import com.jobhunter2.app.data.api.JobHunterApi
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.profile.ProfileRepository
 
 /** The phone has answers of the server about the old profile. */
 interface OldAnswers {

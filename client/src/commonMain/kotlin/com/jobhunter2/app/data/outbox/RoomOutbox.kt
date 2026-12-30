@@ -1,9 +1,14 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.data.outbox
 
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
-import com.jobhunter2.app.storage.RoomApplicationRepository
+import com.jobhunter2.app.data.api.JobHunterApi
+import com.jobhunter2.app.data.storage.RoomApplicationRepository
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.outbox.Network
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.domain.outbox.Outgoing
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
+import com.jobhunter2.app.domain.outbox.SendingSchedule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

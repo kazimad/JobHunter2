@@ -1,4 +1,4 @@
-package com.jobhunter2.app.api
+package com.jobhunter2.app.data.api
 
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationPatch
@@ -17,6 +17,8 @@ import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.SESSION
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
 import com.jobhunter2.app.json
 import com.jobhunter2.app.time
 import com.jobhunter2.app.viewModelTest

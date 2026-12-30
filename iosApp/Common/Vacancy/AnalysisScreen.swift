@@ -117,7 +117,7 @@ private struct DecisionBar: View {
 private struct UndoOffer: View {
     static let time = Duration.seconds(10)
 
-    let decision: App.analysis.Decision
+    let decision: App.presentation.analysis.Decision
     let onIntent: (any AnalysisIntent) -> Void
 
     var body: some View {

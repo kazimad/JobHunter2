@@ -1,4 +1,4 @@
-package com.jobhunter2.app.mvi
+package com.jobhunter2.app.presentation.mvi
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow

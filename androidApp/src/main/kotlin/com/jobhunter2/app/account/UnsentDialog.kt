@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.jobhunter2.app.R
+import com.jobhunter2.app.domain.account.Unsent
 
 /** Asks before the phone loses what the server does not have (spec 005, FR-15 and FR-17). [text] has a place for the numbers. */
 @Composable

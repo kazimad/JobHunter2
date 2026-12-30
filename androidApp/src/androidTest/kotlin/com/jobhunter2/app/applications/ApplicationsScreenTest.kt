@@ -24,8 +24,15 @@ import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.InLanguage
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
+import com.jobhunter2.app.presentation.applications.ApplicationsIntent
+import com.jobhunter2.app.presentation.applications.ApplicationsState
+import com.jobhunter2.app.presentation.applications.ListRow
+import com.jobhunter2.app.presentation.applications.Section
+import com.jobhunter2.app.presentation.applications.SectionKind
+import com.jobhunter2.app.presentation.applications.sections
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus

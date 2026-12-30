@@ -1,11 +1,11 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.domain.applications
 
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
-import com.jobhunter2.app.applications.reminderTime
+import com.jobhunter2.app.domain.applications.reminderTime
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 

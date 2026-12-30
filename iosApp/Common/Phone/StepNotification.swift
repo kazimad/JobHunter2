@@ -5,11 +5,11 @@ import Phone
 import Synchronization
 import UserNotifications
 
-typealias StepDay = App.reminders.StepDay
+typealias StepDay = App.domain.reminders.StepDay
 
 /// The real notifications (spec 003, FR-20…FR-24). iOS shows them by itself, the app does not run then. So all of them are planned ahead,
 /// one for a day, and every change of the list makes the plan again. Kotlin calls it from its own threads, and the only state has a lock.
-final class StepNotification: KotlinBase, App.reminders.StepNotice, @unchecked Sendable {
+final class StepNotification: KotlinBase, App.domain.reminders.StepNotice, @unchecked Sendable {
     /// iOS keeps no more, and it would drop the others without a word.
     static let limit = 64
     static let steps = "steps"

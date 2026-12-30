@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import com.jobhunter2.app.ACCOUNT
 import com.jobhunter2.app.CRITERIA
@@ -9,14 +9,15 @@ import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.SESSION
-import com.jobhunter2.app.account.Unsent
-import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.appScope
+import com.jobhunter2.app.data.outbox.OutgoingRow
+import com.jobhunter2.app.domain.account.DataDeletion
+import com.jobhunter2.app.domain.account.Unsent
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.profile.ProfileRepository
 import com.jobhunter2.app.json
-import com.jobhunter2.app.outbox.OutgoingRow
-import com.jobhunter2.app.profile.ProfileState.Deletion
-import com.jobhunter2.app.profile.ProfileState.Saved
-import com.jobhunter2.app.storage.DataDeletion
+import com.jobhunter2.app.presentation.profile.ProfileState.Deletion
+import com.jobhunter2.app.presentation.profile.ProfileState.Saved
 import com.jobhunter2.app.viewModelTest
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred

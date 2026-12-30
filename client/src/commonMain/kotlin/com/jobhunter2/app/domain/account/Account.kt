@@ -1,12 +1,12 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.domain.account
 
 import com.jobhunter2.api.SignedIn
-import com.jobhunter2.app.AppResume
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.profile.ProfileRepository
-import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.domain.AppResume
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.domain.profile.ProfileRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow

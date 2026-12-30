@@ -21,6 +21,7 @@ import com.jobhunter2.analysis.StopFactor
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.analysis.Workload
 import com.jobhunter2.analysis.WorkloadFact
+import com.jobhunter2.app.presentation.analysis.FactWords
 import com.jobhunter2.app.ui.dateText
 import com.jobhunter2.app.ui.dateTimeText
 import com.jobhunter2.app.ui.language

@@ -44,8 +44,10 @@ import com.jobhunter2.analysis.MAX_NOTE_LENGTH
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.app.R
-import com.jobhunter2.app.applications.isStepAfterAWeek
 import com.jobhunter2.app.applications.title
+import com.jobhunter2.app.domain.applications.isStepAfterAWeek
+import com.jobhunter2.app.presentation.analysis.AnalysisIntent
+import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.ui.BottomBar
 import com.jobhunter2.app.ui.Card
 import com.jobhunter2.app.ui.Hint

@@ -32,7 +32,9 @@ import com.jobhunter2.analysis.MinRate
 import com.jobhunter2.analysis.Period
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.InLanguage
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.presentation.profile.CriteriaIntent
+import com.jobhunter2.app.presentation.profile.CriteriaState
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals

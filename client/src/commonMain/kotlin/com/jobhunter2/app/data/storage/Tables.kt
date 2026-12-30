@@ -1,4 +1,4 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import androidx.room3.ColumnInfo
 import androidx.room3.ColumnTypeConverter
@@ -9,6 +9,9 @@ import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.applyTo
+import com.jobhunter2.app.domain.applications.OpenApplication
+import com.jobhunter2.app.domain.applications.SavedApplication
+import com.jobhunter2.app.domain.applications.withoutCvQuotes
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 

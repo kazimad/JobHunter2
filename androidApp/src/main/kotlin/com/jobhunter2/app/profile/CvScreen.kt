@@ -28,6 +28,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.analysis.MAX_CV_LENGTH
 import com.jobhunter2.api.ContactKind
 import com.jobhunter2.app.R
+import com.jobhunter2.app.presentation.profile.CvAnswer
+import com.jobhunter2.app.presentation.profile.CvIntent
+import com.jobhunter2.app.presentation.profile.CvState
+import com.jobhunter2.app.presentation.profile.CvViewModel
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.FailureMessage

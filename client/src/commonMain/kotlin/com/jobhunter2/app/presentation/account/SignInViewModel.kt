@@ -1,8 +1,12 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.presentation.account
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.api.SignedIn
-import com.jobhunter2.app.mvi.MviViewModel
+import com.jobhunter2.app.domain.account.Account
+import com.jobhunter2.app.domain.account.SignInAnswer
+import com.jobhunter2.app.domain.account.SignInFailure
+import com.jobhunter2.app.domain.account.Unsent
+import com.jobhunter2.app.presentation.mvi.MviViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 

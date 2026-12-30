@@ -59,7 +59,7 @@ struct NetworkTests {
 @MainActor
 extension TestPhone {
     /// The list, as if its screen were visible.
-    func list(_ client: PhoneClient? = nil) -> Live<App.applications.ApplicationsViewModel, App.applications.ApplicationsState> {
+    func list(_ client: PhoneClient? = nil) -> Live<App.presentation.applications.ApplicationsViewModel, App.presentation.applications.ApplicationsState> {
         let list = Live((client ?? self.client()).applications()) { $0.state }
         list.model.onIntent(intent: ApplicationsIntent.Shown.shared)
         return list

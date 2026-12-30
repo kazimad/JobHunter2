@@ -39,6 +39,9 @@ import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.title
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.presentation.applications.ListRow
+import com.jobhunter2.app.presentation.applications.SectionKind
 import com.jobhunter2.app.sending.outgoingText
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.FoldArrow

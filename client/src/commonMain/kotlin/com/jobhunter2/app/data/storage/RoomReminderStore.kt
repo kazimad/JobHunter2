@@ -1,6 +1,7 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
-import com.jobhunter2.app.reminders.ReminderStore
+import com.jobhunter2.app.domain.applications.SavedApplication
+import com.jobhunter2.app.domain.reminders.ReminderStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

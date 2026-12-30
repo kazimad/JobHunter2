@@ -12,10 +12,10 @@ import com.jobhunter2.analysis.StopFactor
 import com.jobhunter2.analysis.VACANCY_TEXT_LENGTH
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.api.Vacancy
-import com.jobhunter2.app.analysis.FactWords
-import com.jobhunter2.app.analysis.Word
-import com.jobhunter2.app.analysis.Words
-import com.jobhunter2.app.analysis.label
+import com.jobhunter2.app.presentation.analysis.FactWords
+import com.jobhunter2.app.presentation.analysis.Word
+import com.jobhunter2.app.presentation.analysis.Words
+import com.jobhunter2.app.presentation.analysis.label
 
 /** One fact in words. Swift does not see the type of `ChoiceFact<T>.value`, so the words are ready here (ADR-036). */
 data class FactLine(

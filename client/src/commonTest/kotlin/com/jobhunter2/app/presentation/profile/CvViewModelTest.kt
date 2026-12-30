@@ -1,13 +1,14 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.api.ContactKind
 import com.jobhunter2.app.FakeOldAnswers
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.PROFILE
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.data.profile.ServerProfileRepository
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.json
-import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode

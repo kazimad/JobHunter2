@@ -14,6 +14,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.jobhunter2.app.InLanguage
+import com.jobhunter2.app.domain.account.SignInAnswer
+import com.jobhunter2.app.domain.account.SignInFailure
+import com.jobhunter2.app.domain.account.Unsent
+import com.jobhunter2.app.presentation.account.SignInIntent
+import com.jobhunter2.app.presentation.account.SignInState
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals

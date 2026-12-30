@@ -25,8 +25,8 @@ struct SignInScreen: View {
 }
 
 struct SignInContent: View {
-    let state: App.account.SignInState
-    let onIntent: (any App.account.SignInIntent) -> Void
+    let state: App.presentation.account.SignInState
+    let onIntent: (any App.presentation.account.SignInIntent) -> Void
 
     var body: some View {
         ScrollView {
@@ -36,7 +36,7 @@ struct SignInContent: View {
                 Text(.signInText).foregroundStyle(Color.muted)
                 if let failure = state.failure { ErrorText(words(failure.text)) }
                 // After a success the screen closes, so the button must not react any more.
-                GoogleButton(isBusy: state.isBusy || state.entered != nil) { onIntent(App.account.SignInIntent.SignIn.shared) }
+                GoogleButton(isBusy: state.isBusy || state.entered != nil) { onIntent(App.presentation.account.SignInIntent.SignIn.shared) }
                     .padding(.top, 8)
             }
             .padding(24)
@@ -44,12 +44,12 @@ struct SignInContent: View {
         .background(Color.ground)
         .unsentQuestion(
             state.unsent, title: .signInOtherTitle, text: { .signInOtherText($0) }, confirm: .signInOtherConfirm,
-            onConfirm: { onIntent(App.account.SignInIntent.Enter.shared) }, onCancel: { onIntent(App.account.SignInIntent.Refuse.shared) }
+            onConfirm: { onIntent(App.presentation.account.SignInIntent.Enter.shared) }, onCancel: { onIntent(App.presentation.account.SignInIntent.Refuse.shared) }
         )
     }
 }
 
-private extension App.account.SignInFailure {
+private extension App.domain.account.SignInFailure {
     var text: LocalizedStringResource {
         switch self {
         case .NO_GOOGLE_ACCOUNT: .signInNoGoogleAccount

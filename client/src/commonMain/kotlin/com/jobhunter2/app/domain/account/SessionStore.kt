@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.domain.account
 
 import kotlinx.coroutines.flow.Flow
 

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.presentation.account
 
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeGoogleAccounts
@@ -7,8 +7,12 @@ import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
+import com.jobhunter2.app.data.outbox.OutgoingRow
+import com.jobhunter2.app.domain.account.GoogleAnswer
+import com.jobhunter2.app.domain.account.SignInAnswer
+import com.jobhunter2.app.domain.account.SignInFailure
+import com.jobhunter2.app.domain.account.Unsent
 import com.jobhunter2.app.json
-import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode

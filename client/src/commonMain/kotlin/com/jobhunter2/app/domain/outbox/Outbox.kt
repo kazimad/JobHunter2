@@ -1,4 +1,4 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.domain.outbox
 
 import kotlinx.coroutines.flow.Flow
 import kotlin.uuid.Uuid

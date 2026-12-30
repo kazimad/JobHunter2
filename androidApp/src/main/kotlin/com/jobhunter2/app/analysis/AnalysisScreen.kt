@@ -56,9 +56,15 @@ import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.PageProblem
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.R
-import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.applications.title
-import com.jobhunter2.app.applications.today
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.presentation.analysis.AnalysisIntent
+import com.jobhunter2.app.presentation.analysis.AnalysisState
+import com.jobhunter2.app.presentation.analysis.AnalysisViewModel
+import com.jobhunter2.app.presentation.analysis.Decision
+import com.jobhunter2.app.presentation.analysis.FactWords
+import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.reminders.isAllowedNow
 import com.jobhunter2.app.reminders.openNotificationSettings
 import com.jobhunter2.app.theme.LocalPalette

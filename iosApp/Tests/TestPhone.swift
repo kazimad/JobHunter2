@@ -65,7 +65,7 @@ final class MemoryVault: KotlinBase, Phone.SessionVault, @unchecked Sendable {
     func write(value: String?) { lock.withLock { self.value = value } }
 }
 
-final class TestGoogle: KotlinBase, App.account.GoogleAccounts {
+final class TestGoogle: KotlinBase, App.domain.account.GoogleAccounts {
     private let person: String?
 
     init(_ person: String?) {
@@ -73,14 +73,14 @@ final class TestGoogle: KotlinBase, App.account.GoogleAccounts {
         super.init()
     }
 
-    func ask(nonce _: String) async throws -> any App.account.GoogleAnswer {
-        person.map { App.account.GoogleAnswer.Token(idToken: $0) } ?? App.account.GoogleAnswer.Closed.shared
+    func ask(nonce _: String) async throws -> any App.domain.account.GoogleAnswer {
+        person.map { App.domain.account.GoogleAnswer.Token(idToken: $0) } ?? App.domain.account.GoogleAnswer.Closed.shared
     }
 
     func forget() async throws {}
 }
 
-final class NoNotice: KotlinBase, App.reminders.StepNotice {
+final class NoNotice: KotlinBase, App.domain.reminders.StepNotice {
     override init() { super.init() }
 
     func show(steps _: [ApplicationSummary]) {}

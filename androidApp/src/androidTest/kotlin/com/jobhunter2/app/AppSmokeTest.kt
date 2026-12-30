@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import com.jobhunter2.app.storage.RoomApplicationRepository
+import com.jobhunter2.app.data.storage.RoomApplicationRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule

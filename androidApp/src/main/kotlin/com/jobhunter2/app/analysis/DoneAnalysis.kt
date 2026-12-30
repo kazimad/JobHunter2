@@ -45,7 +45,10 @@ import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.app.R
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.presentation.analysis.AnalysisState
+import com.jobhunter2.app.presentation.analysis.FactWords
+import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.Card
 import com.jobhunter2.app.ui.Hint

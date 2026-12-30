@@ -50,8 +50,11 @@ import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.InLanguage
 import com.jobhunter2.app.R
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.applications.today
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.presentation.analysis.AnalysisIntent
+import com.jobhunter2.app.presentation.analysis.AnalysisState
+import com.jobhunter2.app.presentation.analysis.Decision
 import com.jobhunter2.app.ui.withLanguage
 import kotlinx.datetime.LocalDate
 import org.junit.Rule

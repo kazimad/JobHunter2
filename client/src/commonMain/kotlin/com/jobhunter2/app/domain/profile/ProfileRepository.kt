@@ -1,9 +1,9 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.domain.profile
 
 import com.jobhunter2.analysis.Criteria
 import com.jobhunter2.api.Profile
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
 
 /** The criteria and the CV. They are only on the server, the phone keeps no copy (ADR-024). */
 interface ProfileRepository {

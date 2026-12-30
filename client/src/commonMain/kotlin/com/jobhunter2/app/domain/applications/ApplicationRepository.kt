@@ -1,9 +1,9 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.domain.applications
 
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.Vacancy
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 

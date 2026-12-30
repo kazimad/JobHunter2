@@ -1,11 +1,11 @@
-package com.jobhunter2.app.sending
+package com.jobhunter2.app.presentation.sending
 
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.appScope
+import com.jobhunter2.app.data.outbox.RoomOutbox
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.json
-import com.jobhunter2.app.outbox.OutgoingStatus
-import com.jobhunter2.app.outbox.RoomOutbox
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.viewModelTest
 import io.ktor.http.HttpStatusCode

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.reminders
+package com.jobhunter2.app.domain.reminders
 
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
@@ -6,13 +6,13 @@ import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Change
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeServer
+import com.jobhunter2.app.data.storage.RoomReminderStore
+import com.jobhunter2.app.domain.applications.ApplicationRepository
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.setTimeZone
-import com.jobhunter2.app.storage.ApplicationRepository
-import com.jobhunter2.app.storage.RoomReminderStore
 import com.jobhunter2.app.time
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch

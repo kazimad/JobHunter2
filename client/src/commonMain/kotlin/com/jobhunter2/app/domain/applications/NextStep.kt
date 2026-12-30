@@ -1,4 +1,4 @@
-package com.jobhunter2.app.applications
+package com.jobhunter2.app.domain.applications
 
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationPatch

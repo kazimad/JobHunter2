@@ -21,7 +21,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.jobhunter2.api.ContactKind
 import com.jobhunter2.app.InLanguage
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.presentation.profile.CvAnswer
+import com.jobhunter2.app.presentation.profile.CvIntent
+import com.jobhunter2.app.presentation.profile.CvState
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals

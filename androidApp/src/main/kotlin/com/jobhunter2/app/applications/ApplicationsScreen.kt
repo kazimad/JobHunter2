@@ -36,7 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.app.R
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.presentation.applications.ApplicationsIntent
+import com.jobhunter2.app.presentation.applications.ApplicationsState
+import com.jobhunter2.app.presentation.applications.ApplicationsViewModel
+import com.jobhunter2.app.presentation.applications.ListRow
+import com.jobhunter2.app.presentation.applications.Section
+import com.jobhunter2.app.presentation.applications.SectionKind
+import com.jobhunter2.app.presentation.applications.sections
 import com.jobhunter2.app.ui.EmptyState
 import com.jobhunter2.app.ui.FailureMessage
 import com.jobhunter2.app.ui.Hint

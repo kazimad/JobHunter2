@@ -28,12 +28,12 @@ struct PasteForm: View {
 }
 
 private struct PasteFields: View {
-    let state: App.paste.PasteState
-    let onIntent: (any App.paste.PasteIntent) -> Void
+    let state: App.presentation.paste.PasteState
+    let onIntent: (any App.presentation.paste.PasteIntent) -> Void
     private let draft: String
     @State private var text: String
 
-    init(state: App.paste.PasteState, draft: String, onIntent: @escaping (any App.paste.PasteIntent) -> Void) {
+    init(state: App.presentation.paste.PasteState, draft: String, onIntent: @escaping (any App.presentation.paste.PasteIntent) -> Void) {
         self.state = state
         self.draft = draft
         self.onIntent = onIntent
@@ -49,18 +49,18 @@ private struct PasteFields: View {
                     isReadOnly: state.isSaving
                 )
                 if let problem = state.problem { ErrorText(words(problem.text)) }
-                WideButton(.pasteSubmit, isBusy: state.isSaving) { onIntent(App.paste.PasteIntent.Submit(text: text)) }
+                WideButton(.pasteSubmit, isBusy: state.isSaving) { onIntent(App.presentation.paste.PasteIntent.Submit(text: text)) }
                     .disabled(text.isBlank)
                 // The corrected vacancy is still in the list of the unsent ones.
                 if !draft.isEmpty {
-                    DeleteButton(warning: .deleteUnsentText) { onIntent(App.paste.PasteIntent.Delete.shared) }
+                    DeleteButton(warning: .deleteUnsentText) { onIntent(App.presentation.paste.PasteIntent.Delete.shared) }
                 }
             }
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.ground)
-        .onChange(of: text) { onIntent(App.paste.PasteIntent.Edit.shared) }
+        .onChange(of: text) { onIntent(App.presentation.paste.PasteIntent.Edit.shared) }
     }
 }
 

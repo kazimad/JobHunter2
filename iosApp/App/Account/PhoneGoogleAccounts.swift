@@ -4,18 +4,18 @@ import KotlinRuntime
 import UIKit
 
 /// The window of Google (spec 005, section 10). The keys of Google are not needed after it: the session is ours.
-final class PhoneGoogleAccounts: KotlinBase, App.account.GoogleAccounts {
+final class PhoneGoogleAccounts: KotlinBase, App.domain.account.GoogleAccounts {
     private enum Answer {
         case token(String)
         case closed
         case nothing
     }
 
-    func ask(nonce: String) async throws -> any App.account.GoogleAnswer {
+    func ask(nonce: String) async throws -> any App.domain.account.GoogleAnswer {
         switch await Self.show(nonce) {
-        case let .token(token): App.account.GoogleAnswer.Token(idToken: token)
-        case .closed: App.account.GoogleAnswer.Closed.shared
-        case .nothing: App.account.GoogleAnswer.NoAnswer.shared
+        case let .token(token): App.domain.account.GoogleAnswer.Token(idToken: token)
+        case .closed: App.domain.account.GoogleAnswer.Closed.shared
+        case .nothing: App.domain.account.GoogleAnswer.NoAnswer.shared
         }
     }
 

@@ -29,9 +29,9 @@ struct SendingView: View {
 }
 
 struct SendingContent: View {
-    let state: App.sending.SendingState
+    let state: App.presentation.sending.SendingState
     let ways: AppWays?
-    let onIntent: (any App.sending.SendingIntent) -> Void
+    let onIntent: (any App.presentation.sending.SendingIntent) -> Void
 
     var body: some View {
         Centred {
@@ -48,10 +48,10 @@ struct SendingContent: View {
                     if status.needsSignIn, let ways {
                         WideButton(.signIn, action: ways.onSignIn)
                     } else if status.canGoAgain {
-                        WideButton(.sendingAgain) { onIntent(App.sending.SendingIntent.Again.shared) }
+                        WideButton(.sendingAgain) { onIntent(App.presentation.sending.SendingIntent.Again.shared) }
                     }
                     if !status.isOnItsWay {
-                        DeleteButton(warning: .deleteUnsentText) { onIntent(App.sending.SendingIntent.Delete.shared) }
+                        DeleteButton(warning: .deleteUnsentText) { onIntent(App.presentation.sending.SendingIntent.Delete.shared) }
                     }
                 }
                 .padding(.horizontal, 16)

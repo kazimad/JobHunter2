@@ -1,13 +1,16 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
-import com.jobhunter2.app.outbox.SendingSchedule
-import com.jobhunter2.app.profile.OldAnswers
+import com.jobhunter2.app.data.api.JobHunterApi
+import com.jobhunter2.app.data.profile.OldAnswers
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.applications.OpenApplication
+import com.jobhunter2.app.domain.applications.SavedApplication
+import com.jobhunter2.app.domain.outbox.SendingSchedule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow

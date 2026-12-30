@@ -16,8 +16,11 @@ import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
-import com.jobhunter2.app.applications.reminderTime
-import com.jobhunter2.app.applications.sections
+import com.jobhunter2.app.data.storage.AppDatabase
+import com.jobhunter2.app.data.storage.OpenApplicationRow
+import com.jobhunter2.app.data.storage.clear
+import com.jobhunter2.app.domain.applications.reminderTime
+import com.jobhunter2.app.presentation.applications.sections
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

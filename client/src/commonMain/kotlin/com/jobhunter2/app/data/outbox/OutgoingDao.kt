@@ -1,4 +1,4 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.data.outbox
 
 import androidx.room3.Dao
 import androidx.room3.Insert

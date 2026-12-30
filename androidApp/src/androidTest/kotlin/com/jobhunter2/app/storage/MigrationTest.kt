@@ -7,7 +7,8 @@ import androidx.sqlite.execSQL
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
-import com.jobhunter2.app.outbox.OutgoingRow
+import com.jobhunter2.app.data.outbox.OutgoingRow
+import com.jobhunter2.app.data.storage.AppDatabase
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After

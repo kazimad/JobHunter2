@@ -1,11 +1,12 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.api.ContactKind
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.mvi.MviViewModel
-import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
+import com.jobhunter2.app.domain.profile.ProfileRepository
+import com.jobhunter2.app.presentation.mvi.MviViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

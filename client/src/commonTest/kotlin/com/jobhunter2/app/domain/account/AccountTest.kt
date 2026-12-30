@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.domain.account
 
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
@@ -13,12 +13,12 @@ import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.SESSION
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.outbox.OutgoingStatus
 import com.jobhunter2.app.row
-import com.jobhunter2.app.storage.ApplicationRepository
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond

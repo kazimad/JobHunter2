@@ -9,8 +9,9 @@ import androidx.activity.enableEdgeToEdge
 import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.MainActivity
 import com.jobhunter2.app.navigation.AppScreens
-import com.jobhunter2.app.navigation.Sending
 import com.jobhunter2.app.navigation.rememberBackStack
+import com.jobhunter2.app.presentation.navigation.Sending
+import com.jobhunter2.app.presentation.share.screenFor
 import com.jobhunter2.app.theme.JobHunterTheme
 import kotlinx.coroutines.launch
 import java.util.UUID

@@ -1,15 +1,15 @@
-package com.jobhunter2.app.applications
+package com.jobhunter2.app.presentation.applications
 
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.appScope
+import com.jobhunter2.app.data.outbox.OutgoingRow
+import com.jobhunter2.app.data.outbox.RoomOutbox
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
-import com.jobhunter2.app.outbox.OutgoingRow
-import com.jobhunter2.app.outbox.OutgoingStatus
-import com.jobhunter2.app.outbox.RoomOutbox
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.time

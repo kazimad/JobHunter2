@@ -65,7 +65,7 @@ struct SendingTests {
         let app = phone.client(person: "anna")
         #expect(phone.server.requests.isEmpty)
         let signIn = Live(app.signIn()) { $0.state }
-        signIn.model.onIntent(intent: App.account.SignInIntent.SignIn.shared)
+        signIn.model.onIntent(intent: App.presentation.account.SignInIntent.SignIn.shared)
         #expect(await wait { phone.server.ids.count == 1 })
         #expect(phone.server.requests("POST", "/vacancies").first?.headers["authorization"] == "Bearer session-of-anna")
     }

@@ -1,7 +1,7 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
-import com.jobhunter2.app.outbox.OutgoingDao
-import com.jobhunter2.app.outbox.OutgoingRow
+import com.jobhunter2.app.data.outbox.OutgoingDao
+import com.jobhunter2.app.data.outbox.OutgoingRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest

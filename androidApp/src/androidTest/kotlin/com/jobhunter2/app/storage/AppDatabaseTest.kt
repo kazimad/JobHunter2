@@ -2,7 +2,9 @@ package com.jobhunter2.app.storage
 
 import androidx.room3.Room
 import androidx.test.platform.app.InstrumentationRegistry
-import com.jobhunter2.app.outbox.OutgoingRow
+import com.jobhunter2.app.data.outbox.OutgoingRow
+import com.jobhunter2.app.data.storage.AppDatabase
+import com.jobhunter2.app.data.storage.clear
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel

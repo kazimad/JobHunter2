@@ -1,11 +1,12 @@
-package com.jobhunter2.app.applications
+package com.jobhunter2.app.presentation.applications
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.api.VacancyStatus
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.mvi.MviViewModel
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -26,7 +26,7 @@ struct ProfileScreen: View {
 }
 
 struct ProfileContent: View {
-    let state: App.profile.ProfileState
+    let state: App.presentation.profile.ProfileState
     let onIntent: (any ProfileIntent) -> Void
     let onOpen: (Navigator.Place) -> Void
 
@@ -87,14 +87,14 @@ struct ProfileContent: View {
         }
     }
 
-    private func criteria(_ saved: App.profile.ProfileState.Saved) -> String {
+    private func criteria(_ saved: App.presentation.profile.ProfileState.Saved) -> String {
         saved.criteria.map { PhoneWords.own.criteria(criteria: $0) } ?? words(.criteriaNone)
     }
 }
 
 /// Spec 004, FR-22 and FR-23. While the server works, the question stays: another tap must not get in the way.
 private struct DeletionQuestion: View {
-    let state: App.profile.ProfileState
+    let state: App.presentation.profile.ProfileState
     let onIntent: (any ProfileIntent) -> Void
     let onSignIn: () -> Void
 

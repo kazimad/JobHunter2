@@ -1,9 +1,9 @@
-package com.jobhunter2.app.sending
+package com.jobhunter2.app.presentation.sending
 
 import androidx.lifecycle.viewModelScope
-import com.jobhunter2.app.mvi.MviViewModel
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
+import com.jobhunter2.app.presentation.mvi.MviViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest

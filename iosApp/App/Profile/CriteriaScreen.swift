@@ -25,7 +25,7 @@ struct CriteriaScreen: View {
 }
 
 struct CriteriaContent: View {
-    let state: App.profile.CriteriaState
+    let state: App.presentation.profile.CriteriaState
     let onIntent: (any CriteriaIntent) -> Void
     let onSignIn: () -> Void
     let onList: () -> Void
@@ -82,14 +82,14 @@ private struct CriteriaFields: View {
     /// The longest one is the last: so they take fewer lines.
     private static let workModes: [WorkMode] = [.REMOTE, .HYBRID, .OFFICE, .REMOTE_WITH_VISITS]
 
-    let state: App.profile.CriteriaState
+    let state: App.presentation.profile.CriteriaState
     let onIntent: (any CriteriaIntent) -> Void
     let onSignIn: () -> Void
     let onList: () -> Void
     @State private var draft: CriteriaDraft
 
     init(
-        state: App.profile.CriteriaState, onIntent: @escaping (any CriteriaIntent) -> Void, onSignIn: @escaping () -> Void,
+        state: App.presentation.profile.CriteriaState, onIntent: @escaping (any CriteriaIntent) -> Void, onSignIn: @escaping () -> Void,
         onList: @escaping () -> Void
     ) {
         self.state = state

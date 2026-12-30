@@ -11,10 +11,11 @@ import com.jobhunter2.app.account.KeystoreCipher
 import com.jobhunter2.app.account.PhoneGoogleAccounts
 import com.jobhunter2.app.account.ShownActivity
 import com.jobhunter2.app.crashes.reportCrashes
+import com.jobhunter2.app.data.storage.AppDatabase
+import com.jobhunter2.app.di.ClientContainer
 import com.jobhunter2.app.outbox.OutboxWorker
 import com.jobhunter2.app.reminders.ReminderWorker
 import com.jobhunter2.app.reminders.StepNotification
-import com.jobhunter2.app.storage.AppDatabase
 import io.ktor.client.engine.okhttp.OkHttp
 
 private val Application.connectionStore by preferencesDataStore(

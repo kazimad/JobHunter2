@@ -39,9 +39,9 @@
         }
 
         /// Answers instead of the window of Google. An empty name means that the user has closed it.
-        static var google: (any App.account.GoogleAccounts)? { environment["GOOGLE_ACCOUNT"].map(Google.init) }
+        static var google: (any App.domain.account.GoogleAccounts)? { environment["GOOGLE_ACCOUNT"].map(Google.init) }
 
-        private final class Google: KotlinBase, App.account.GoogleAccounts {
+        private final class Google: KotlinBase, App.domain.account.GoogleAccounts {
             private let person: String
 
             init(_ person: String) {
@@ -49,8 +49,8 @@
                 super.init()
             }
 
-            func ask(nonce _: String) async throws -> any App.account.GoogleAnswer {
-                person.isEmpty ? App.account.GoogleAnswer.Closed.shared : App.account.GoogleAnswer.Token(idToken: person)
+            func ask(nonce _: String) async throws -> any App.domain.account.GoogleAnswer {
+                person.isEmpty ? App.domain.account.GoogleAnswer.Closed.shared : App.domain.account.GoogleAnswer.Token(idToken: person)
             }
 
             func forget() async throws {}

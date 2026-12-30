@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.api.Application
@@ -10,16 +10,16 @@ import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.applications.moveTo
-import com.jobhunter2.app.applications.today
-import com.jobhunter2.app.mvi.MviViewModel
-import com.jobhunter2.app.outbox.Network
-import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
-import com.jobhunter2.app.storage.ApplicationRepository
-import com.jobhunter2.app.storage.OpenApplication
-import com.jobhunter2.app.storage.withoutCvQuotes
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.applications.OpenApplication
+import com.jobhunter2.app.domain.applications.moveTo
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.domain.applications.withoutCvQuotes
+import com.jobhunter2.app.domain.outbox.Network
+import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
+import com.jobhunter2.app.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow

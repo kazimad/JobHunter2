@@ -1,6 +1,7 @@
 package com.jobhunter2.app.analysis
 
 import com.jobhunter2.app.R
+import com.jobhunter2.app.presentation.analysis.Word
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -27,14 +27,14 @@ struct ApplicationsScreen: View {
     }
 
     /// The circle of iOS turns until the server has answered.
-    private func refresh(_ live: Live<App.applications.ApplicationsViewModel, App.applications.ApplicationsState>) async {
+    private func refresh(_ live: Live<App.presentation.applications.ApplicationsViewModel, App.presentation.applications.ApplicationsState>) async {
         live.model.onIntent(intent: ApplicationsIntent.Refresh.shared)
         repeat { try? await Task.sleep(for: .milliseconds(200)) } while live.state.isRefreshing && !Task.isCancelled
     }
 }
 
 struct ApplicationsContent: View {
-    let state: App.applications.ApplicationsState
+    let state: App.presentation.applications.ApplicationsState
     let onIntent: (any ApplicationsIntent) -> Void
     let onRefresh: @MainActor () async -> Void
     let onPaste: () -> Void
@@ -76,8 +76,8 @@ struct ApplicationsContent: View {
 }
 
 private struct ApplicationList: View {
-    let state: App.applications.ApplicationsState
-    let sections: [App.applications.Section]
+    let state: App.presentation.applications.ApplicationsState
+    let sections: [App.presentation.applications.Section]
     let onSignIn: () -> Void
     let onOpen: (any ListRow) -> Void
     @SceneStorage("isFinishedOpen") private var isFinishedOpen = false

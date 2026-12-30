@@ -1,4 +1,4 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.api.Application
@@ -11,8 +11,8 @@ import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.SESSION
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
 import com.jobhunter2.app.repository

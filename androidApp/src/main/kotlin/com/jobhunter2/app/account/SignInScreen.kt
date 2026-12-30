@@ -35,6 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.app.R
+import com.jobhunter2.app.domain.account.SignInAnswer
+import com.jobhunter2.app.domain.account.SignInFailure
+import com.jobhunter2.app.presentation.account.SignInIntent
+import com.jobhunter2.app.presentation.account.SignInState
+import com.jobhunter2.app.presentation.account.SignInViewModel
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.ErrorText
 

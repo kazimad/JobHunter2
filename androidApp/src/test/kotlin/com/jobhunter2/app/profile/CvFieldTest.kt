@@ -1,7 +1,8 @@
 package com.jobhunter2.app.profile
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.presentation.profile.CvState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

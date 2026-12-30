@@ -1,4 +1,4 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverters
@@ -7,8 +7,8 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.useWriterConnection
-import com.jobhunter2.app.outbox.OutgoingDao
-import com.jobhunter2.app.outbox.OutgoingRow
+import com.jobhunter2.app.data.outbox.OutgoingDao
+import com.jobhunter2.app.data.outbox.OutgoingRow
 
 /** What the server does not have yet, and a copy of what it has: the app must work without a network (spec 003, FR-25). */
 @Database(

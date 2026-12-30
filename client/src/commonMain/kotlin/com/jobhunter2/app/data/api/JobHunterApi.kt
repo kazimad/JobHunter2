@@ -1,4 +1,4 @@
-package com.jobhunter2.app.api
+package com.jobhunter2.app.data.api
 
 import com.jobhunter2.api.ApiError
 import com.jobhunter2.api.Application
@@ -13,8 +13,10 @@ import com.jobhunter2.api.SignedIn
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyId
 import com.jobhunter2.api.VacancyText
-import com.jobhunter2.app.account.SessionStore
-import com.jobhunter2.app.account.SignInServer
+import com.jobhunter2.app.domain.account.SessionStore
+import com.jobhunter2.app.domain.account.SignInServer
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout

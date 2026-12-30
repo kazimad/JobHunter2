@@ -3,7 +3,7 @@ package com.jobhunter2.app.sending
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.jobhunter2.app.R
-import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.ui.limitText
 import kotlin.time.Instant
 

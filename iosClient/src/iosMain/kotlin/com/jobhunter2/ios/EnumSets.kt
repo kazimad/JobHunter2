@@ -7,8 +7,8 @@ import com.jobhunter2.analysis.LanguageSkill
 import com.jobhunter2.analysis.Period
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.api.ContactKind
-import com.jobhunter2.app.profile.CriteriaForm
-import com.jobhunter2.app.profile.CvAnswer
+import com.jobhunter2.app.presentation.profile.CriteriaForm
+import com.jobhunter2.app.presentation.profile.CvAnswer
 
 // Swift gets one enum value correctly, but a list or a set of them stops the app: Swift export of Kotlin 2.5 cannot cast its elements
 // (ADR-040). So such a set never goes to Swift. Swift asks about every value, and gives names back.

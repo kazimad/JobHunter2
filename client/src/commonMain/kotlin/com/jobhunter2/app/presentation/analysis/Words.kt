@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 /** The words of the phone in the language of the app. Every system keeps them in its own way. */
 interface Words {

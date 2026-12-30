@@ -34,8 +34,10 @@ import com.jobhunter2.api.NoMatchReason
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.InLanguage
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.storage.withoutCvQuotes
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.withoutCvQuotes
+import com.jobhunter2.app.presentation.analysis.AnalysisIntent
+import com.jobhunter2.app.presentation.analysis.AnalysisState
 import org.junit.Rule
 import org.junit.Test
 import kotlin.math.abs

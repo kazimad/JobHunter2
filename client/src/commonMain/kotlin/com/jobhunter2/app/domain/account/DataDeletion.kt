@@ -1,10 +1,11 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.domain.account
 
-import com.jobhunter2.app.account.Account
-import com.jobhunter2.app.account.SessionStore
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.profile.ProfileRepository
+import com.jobhunter2.app.domain.account.Account
+import com.jobhunter2.app.domain.account.SessionStore
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.domain.profile.ProfileRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex

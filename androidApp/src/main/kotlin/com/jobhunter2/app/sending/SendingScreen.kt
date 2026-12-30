@@ -19,7 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.app.R
-import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
+import com.jobhunter2.app.presentation.sending.SendingIntent
+import com.jobhunter2.app.presentation.sending.SendingState
+import com.jobhunter2.app.presentation.sending.SendingViewModel
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.DeleteButton
 import com.jobhunter2.app.ui.PrimaryButton

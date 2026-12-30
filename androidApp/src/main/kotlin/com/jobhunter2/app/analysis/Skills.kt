@@ -36,7 +36,11 @@ import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.NoMatchReason
 import com.jobhunter2.app.R
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.presentation.analysis.AnalysisIntent
+import com.jobhunter2.app.presentation.analysis.AnalysisState
+import com.jobhunter2.app.presentation.analysis.Words
+import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.theme.LocalPalette
 import com.jobhunter2.app.ui.FailureMessage
 import com.jobhunter2.app.ui.FoldArrow

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import com.jobhunter2.analysis.Currency
 import com.jobhunter2.analysis.MinRate

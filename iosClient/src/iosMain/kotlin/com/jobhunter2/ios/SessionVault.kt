@@ -1,6 +1,6 @@
 package com.jobhunter2.ios
 
-import com.jobhunter2.app.account.SessionStore
+import com.jobhunter2.app.domain.account.SessionStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged

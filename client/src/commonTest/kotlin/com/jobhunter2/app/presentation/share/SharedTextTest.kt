@@ -1,8 +1,8 @@
-package com.jobhunter2.app.share
+package com.jobhunter2.app.presentation.share
 
-import com.jobhunter2.app.navigation.Paste
-import com.jobhunter2.app.navigation.Sending
-import com.jobhunter2.app.paste.PasteProblem
+import com.jobhunter2.app.presentation.navigation.Paste
+import com.jobhunter2.app.presentation.navigation.Sending
+import com.jobhunter2.app.presentation.paste.PasteProblem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

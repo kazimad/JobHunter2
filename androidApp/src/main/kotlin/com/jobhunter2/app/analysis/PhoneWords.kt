@@ -3,6 +3,9 @@ package com.jobhunter2.app.analysis
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.jobhunter2.app.R
+import com.jobhunter2.app.presentation.analysis.FactWords
+import com.jobhunter2.app.presentation.analysis.Word
+import com.jobhunter2.app.presentation.analysis.Words
 import com.jobhunter2.app.ui.language
 import java.text.NumberFormat
 

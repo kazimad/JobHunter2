@@ -1,16 +1,17 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.analysis.Criteria
-import com.jobhunter2.app.account.Account
-import com.jobhunter2.app.account.Unsent
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.mvi.MviViewModel
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.profile.ProfileState.Deletion
-import com.jobhunter2.app.storage.ApplicationRepository
-import com.jobhunter2.app.storage.DataDeletion
+import com.jobhunter2.app.domain.account.Account
+import com.jobhunter2.app.domain.account.DataDeletion
+import com.jobhunter2.app.domain.account.Unsent
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.api.ApiResult
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.outbox.Outbox
+import com.jobhunter2.app.domain.profile.ProfileRepository
+import com.jobhunter2.app.presentation.mvi.MviViewModel
+import com.jobhunter2.app.presentation.profile.ProfileState.Deletion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine

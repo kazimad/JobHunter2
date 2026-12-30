@@ -1,11 +1,12 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.CRITERIA
 import com.jobhunter2.app.FakeOldAnswers
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.PROFILE
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.data.profile.ServerProfileRepository
+import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.json
 import com.jobhunter2.app.viewModelTest
 import io.ktor.http.HttpMethod

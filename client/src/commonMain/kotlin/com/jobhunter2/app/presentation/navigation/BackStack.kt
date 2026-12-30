@@ -1,4 +1,4 @@
-package com.jobhunter2.app.navigation
+package com.jobhunter2.app.presentation.navigation
 
 /** The first screen stays at the bottom, so "Back" from another tab returns to it and only then leaves the app. */
 fun MutableList<Screen>.openTab(tab: Screen) {

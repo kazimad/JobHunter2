@@ -1,15 +1,19 @@
-package com.jobhunter2.app
+package com.jobhunter2.app.di
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.jobhunter2.api.ApplicationSummary
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.navigation.Analysis
-import com.jobhunter2.app.navigation.Paste
-import com.jobhunter2.app.navigation.Sending
-import com.jobhunter2.app.paste.PasteIntent
-import com.jobhunter2.app.reminders.StepNotice
-import com.jobhunter2.app.storage.AppDatabase
+import com.jobhunter2.app.ACCOUNT
+import com.jobhunter2.app.FakeGoogleAccounts
+import com.jobhunter2.app.FakeSessionStore
+import com.jobhunter2.app.data.storage.AppDatabase
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.reminders.StepNotice
+import com.jobhunter2.app.presentation.navigation.Analysis
+import com.jobhunter2.app.presentation.navigation.Paste
+import com.jobhunter2.app.presentation.navigation.Sending
+import com.jobhunter2.app.presentation.paste.PasteIntent
+import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.flow.first
 import kotlinx.io.IOException

@@ -1,8 +1,10 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.data.outbox
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import com.jobhunter2.app.domain.outbox.Outgoing
+import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import kotlin.time.Instant
 
 /** [Outgoing] in the database. */

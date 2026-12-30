@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.domain.account
 
 /** The window where the user chooses a Google account (spec 005, FR-1). Every system has its own, and so have the tests. */
 interface GoogleAccounts {

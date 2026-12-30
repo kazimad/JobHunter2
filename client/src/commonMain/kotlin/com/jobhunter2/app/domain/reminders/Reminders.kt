@@ -1,8 +1,8 @@
-package com.jobhunter2.app.reminders
+package com.jobhunter2.app.domain.reminders
 
 import com.jobhunter2.api.ApplicationSummary
-import com.jobhunter2.app.applications.today
-import com.jobhunter2.app.storage.SavedApplication
+import com.jobhunter2.app.domain.applications.SavedApplication
+import com.jobhunter2.app.domain.applications.today
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged

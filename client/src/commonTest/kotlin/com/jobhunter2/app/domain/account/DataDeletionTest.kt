@@ -1,4 +1,4 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.domain.account
 
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationStatus
@@ -8,7 +8,8 @@ import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
-import com.jobhunter2.app.api.ApiFailure
+import com.jobhunter2.app.data.storage.clear
+import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
 import com.jobhunter2.app.row

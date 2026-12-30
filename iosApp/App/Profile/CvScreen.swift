@@ -25,7 +25,7 @@ struct CvScreen: View {
 }
 
 struct CvContent: View {
-    let state: App.profile.CvState
+    let state: App.presentation.profile.CvState
     let onIntent: (any CvIntent) -> Void
     let onSignIn: () -> Void
     /// Only here, in the memory. A saved state of the screen would be a CV with contacts in a file of the system.
@@ -77,7 +77,7 @@ struct CvContent: View {
 
 /// The server cannot find every address, and it never looks for a name, so the user has to check (FR-15).
 private struct CvAnswerCard: View {
-    let answer: any App.profile.CvAnswer
+    let answer: any App.presentation.profile.CvAnswer
 
     var body: some View {
         switch answer.sealedType() {

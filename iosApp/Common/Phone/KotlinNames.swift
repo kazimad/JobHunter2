@@ -35,25 +35,25 @@ typealias ContractType = ExportedKotlinPackages.com.jobhunter2.analysis.Contract
 typealias LanguageSkill = ExportedKotlinPackages.com.jobhunter2.analysis.LanguageSkill
 typealias Period = ExportedKotlinPackages.com.jobhunter2.analysis.Period
 
-typealias ApiFailure = App.api.ApiFailure
-typealias PasteProblem = App.paste.PasteProblem
-typealias OutgoingStatus = App.outbox.OutgoingStatus
-typealias Unsent = App.account.Unsent
+typealias ApiFailure = App.domain.api.ApiFailure
+typealias PasteProblem = App.presentation.paste.PasteProblem
+typealias OutgoingStatus = App.domain.outbox.OutgoingStatus
+typealias Unsent = App.domain.account.Unsent
 
 typealias PhoneClient = Phone.PhoneClient
 typealias PhoneWords = Phone.PhoneWords
 typealias FactLine = Phone.FactLine
 typealias StopLine = Phone.StopLine
 
-typealias AnalysisState = App.analysis.AnalysisState
-typealias AnalysisIntent = App.analysis.AnalysisIntent
-typealias ApplicationsIntent = App.applications.ApplicationsIntent
-typealias ListRow = App.applications.ListRow
-typealias SectionKind = App.applications.SectionKind
-typealias CriteriaIntent = App.profile.CriteriaIntent
-typealias CriteriaForm = App.profile.CriteriaForm
-typealias CvIntent = App.profile.CvIntent
-typealias ProfileIntent = App.profile.ProfileIntent
+typealias AnalysisState = App.presentation.analysis.AnalysisState
+typealias AnalysisIntent = App.presentation.analysis.AnalysisIntent
+typealias ApplicationsIntent = App.presentation.applications.ApplicationsIntent
+typealias ListRow = App.presentation.applications.ListRow
+typealias SectionKind = App.presentation.applications.SectionKind
+typealias CriteriaIntent = App.presentation.profile.CriteriaIntent
+typealias CriteriaForm = App.presentation.profile.CriteriaForm
+typealias CvIntent = App.presentation.profile.CvIntent
+typealias ProfileIntent = App.presentation.profile.ProfileIntent
 
 // Kotlin objects can go to any thread, and the states never change. Swift cannot know it.
 extension PhoneClient: @unchecked @retroactive Sendable {}

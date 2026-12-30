@@ -62,7 +62,11 @@ import com.jobhunter2.analysis.Period
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.R
 import com.jobhunter2.app.analysis.id
-import com.jobhunter2.app.analysis.label
+import com.jobhunter2.app.presentation.analysis.label
+import com.jobhunter2.app.presentation.profile.CriteriaForm
+import com.jobhunter2.app.presentation.profile.CriteriaIntent
+import com.jobhunter2.app.presentation.profile.CriteriaState
+import com.jobhunter2.app.presentation.profile.CriteriaViewModel
 import com.jobhunter2.app.ui.BackBar
 import com.jobhunter2.app.ui.BottomBar
 import com.jobhunter2.app.ui.FailureMessage

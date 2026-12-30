@@ -1,19 +1,19 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import com.jobhunter2.analysis.Verdict
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeServer
-import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.applications.today
+import com.jobhunter2.app.data.storage.ApplicationDao
+import com.jobhunter2.app.data.storage.RoomApplicationRepository
+import com.jobhunter2.app.domain.api.ApiFailure
+import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
-import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
-import com.jobhunter2.app.storage.ApplicationDao
-import com.jobhunter2.app.storage.RoomApplicationRepository
 import com.jobhunter2.app.time
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.respond

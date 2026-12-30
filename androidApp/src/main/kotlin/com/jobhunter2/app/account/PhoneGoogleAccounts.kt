@@ -15,6 +15,8 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.jobhunter2.app.BuildConfig
+import com.jobhunter2.app.domain.account.GoogleAccounts
+import com.jobhunter2.app.domain.account.GoogleAnswer
 
 /** [clientId] is the number of our server in Google Cloud. It is not a secret. */
 class PhoneGoogleAccounts(

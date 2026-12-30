@@ -11,6 +11,7 @@ import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.app.MainActivity
 import com.jobhunter2.app.R
 import com.jobhunter2.app.applications.title
+import com.jobhunter2.app.domain.reminders.StepNotice
 
 /**
  * The real notification (spec 003, FR-20 and FR-24).

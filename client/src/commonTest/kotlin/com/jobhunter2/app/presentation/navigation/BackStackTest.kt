@@ -1,5 +1,8 @@
-package com.jobhunter2.app.navigation
+package com.jobhunter2.app.presentation.navigation
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,6 +10,37 @@ import kotlin.test.assertTrue
 
 class BackStackTest {
     private val stack = mutableListOf<Screen>(Applications)
+
+    /** Android keeps the open screens over an update of the app. The new version must know their old names. */
+    @Test
+    fun `a saved screen has the name that it always had`() {
+        val screens =
+            listOf(Applications, Profile, Paste(), Sending("k"), SignIn, EditCriteria, EditCv, Privacy, Analysis("v"))
+        val names =
+            screens.map {
+                Json
+                    .encodeToJsonElement(
+                        Screen.serializer(),
+                        it,
+                    ).jsonObject["type"]
+                    ?.jsonPrimitive
+                    ?.content
+            }
+        assertEquals(
+            listOf(
+                "Applications",
+                "Profile",
+                "Paste",
+                "Sending",
+                "SignIn",
+                "EditCriteria",
+                "EditCv",
+                "Privacy",
+                "Analysis",
+            ).map { "com.jobhunter2.app.navigation.$it" },
+            names,
+        )
+    }
 
     @Test
     fun `another tab opens above the first screen`() {

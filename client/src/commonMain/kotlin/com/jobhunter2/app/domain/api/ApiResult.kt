@@ -1,4 +1,4 @@
-package com.jobhunter2.app.api
+package com.jobhunter2.app.domain.api
 
 import kotlin.time.Instant
 

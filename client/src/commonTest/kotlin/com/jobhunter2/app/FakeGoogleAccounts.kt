@@ -1,7 +1,7 @@
 package com.jobhunter2.app
 
-import com.jobhunter2.app.account.GoogleAccounts
-import com.jobhunter2.app.account.GoogleAnswer
+import com.jobhunter2.app.domain.account.GoogleAccounts
+import com.jobhunter2.app.domain.account.GoogleAnswer
 
 /** The window of Google. The user chooses the account behind [answer]. */
 class FakeGoogleAccounts(

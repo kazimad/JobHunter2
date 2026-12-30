@@ -1,4 +1,4 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import androidx.room3.Dao
 import androidx.room3.Insert
@@ -14,7 +14,8 @@ import com.jobhunter2.api.MatchStatus
 import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
-import com.jobhunter2.app.applications.reminderTime
+import com.jobhunter2.app.domain.applications.reminderTime
+import com.jobhunter2.app.domain.applications.withoutCvQuotes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
