@@ -5,25 +5,29 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.jobhunter2.api.Application
-import com.jobhunter2.app.ClientContainer
-import com.jobhunter2.app.account.GoogleAccounts
-import com.jobhunter2.app.account.SignInViewModel
-import com.jobhunter2.app.analysis.AnalysisViewModel
-import com.jobhunter2.app.applications.ApplicationsViewModel
-import com.jobhunter2.app.applications.isStepAfterAWeek
-import com.jobhunter2.app.navigation.Analysis
-import com.jobhunter2.app.navigation.Paste
-import com.jobhunter2.app.navigation.Sending
-import com.jobhunter2.app.paste.PasteProblem
-import com.jobhunter2.app.paste.PasteViewModel
-import com.jobhunter2.app.profile.CriteriaViewModel
-import com.jobhunter2.app.profile.CvViewModel
-import com.jobhunter2.app.profile.ProfileViewModel
-import com.jobhunter2.app.reminders.StepDay
-import com.jobhunter2.app.reminders.StepNotice
-import com.jobhunter2.app.sending.SendingViewModel
-import com.jobhunter2.app.share.screenFor
-import com.jobhunter2.app.storage.AppDatabase
+import com.jobhunter2.app.data.storage.AppDatabase
+import com.jobhunter2.app.di.ClientGraph
+import com.jobhunter2.app.di.clientGraphFactory
+import com.jobhunter2.app.domain.account.GoogleAccounts
+import com.jobhunter2.app.domain.applications.isStepAfterAWeek
+import com.jobhunter2.app.domain.reminders.StepDay
+import com.jobhunter2.app.domain.reminders.StepNotice
+import com.jobhunter2.app.presentation.account.SignInViewModel
+import com.jobhunter2.app.presentation.analysis.AnalysisViewModel
+import com.jobhunter2.app.presentation.applications.ApplicationsViewModel
+import com.jobhunter2.app.presentation.navigation.Analysis
+import com.jobhunter2.app.presentation.navigation.Paste
+import com.jobhunter2.app.presentation.navigation.Sending
+import com.jobhunter2.app.presentation.paste.PasteProblem
+import com.jobhunter2.app.presentation.paste.PasteViewModel
+import com.jobhunter2.app.presentation.profile.CriteriaViewModel
+import com.jobhunter2.app.presentation.profile.CvViewModel
+import com.jobhunter2.app.presentation.profile.ProfileViewModel
+import com.jobhunter2.app.presentation.sending.SendingViewModel
+import com.jobhunter2.app.presentation.share.screenFor
+import com.jobhunter2.ios.data.DeletionMark
+import com.jobhunter2.ios.data.SessionVault
+import com.jobhunter2.ios.data.VaultSessionStore
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.Flow
@@ -52,7 +56,7 @@ class PhoneClient(
     private val folder = "$groupFolder/Data"
     private val deletion = DeletionMark("$folder/deletion")
     private val sessions = VaultSessionStore(vault, deletion, isWindow)
-    private val client: ClientContainer
+    private val client: ClientGraph
 
     init {
         // The Keychain outlives the app. Without the folder this is the first start, and an old session is not of this app (AC-50).
@@ -61,7 +65,7 @@ class PhoneClient(
             createFolder(folder)
         }
         client =
-            ClientContainer(
+            clientGraphFactory().create(
                 serverUrl = serverUrl,
                 engine = quietEngine(),
                 sessions = sessions,
@@ -69,9 +73,9 @@ class PhoneClient(
                     Room.databaseBuilder<AppDatabase>("$folder/app.db").setDriver(BundledSQLiteDriver()),
                 google = google,
                 stepNotice = stepNotice,
-                isOnline = isOnline,
-                scheduleSending = scheduleSending,
-                scheduleReminders = scheduleReminders,
+                network = isOnline,
+                sendingSchedule = scheduleSending,
+                reminderSchedule = scheduleReminders,
             )
     }
 
@@ -90,7 +94,7 @@ class PhoneClient(
     /** The app or the window is open again: the other process can have changed everything. */
     suspend fun resume() {
         sessions.lookAgain()
-        client.resume()
+        client.appResume.resume()
         // iOS has shown the reminders by itself. Here they only get their mark, and the plan is made again.
         client.reminders.remind()
     }

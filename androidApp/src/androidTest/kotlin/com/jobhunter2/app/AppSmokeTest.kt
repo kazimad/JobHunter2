@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.jobhunter2.app.data.storage.RoomApplicationRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -121,13 +122,22 @@ class AppSmokeTest {
     @Test
     fun theScreensOfTheOldPersonCloseWhenAnotherOneComes() {
         val app = rule.activity.application as JobHunterApp
-        runBlocking { app.client.sessions.save("session-1", "person-1") }
+        runBlocking {
+            app.graph.client.sessions
+                .save("session-1", "person-1")
+        }
         rule.onNodeWithText(text(R.string.profile_title)).performClick()
         rule.onNodeWithText(text(R.string.cv_title)).performClick()
         waitFor(R.string.failure_server_silent)
-        runBlocking { app.client.sessions.save("session-2", "person-1") }
+        runBlocking {
+            app.graph.client.sessions
+                .save("session-2", "person-1")
+        }
         rule.onNodeWithText(text(R.string.failure_server_silent)).assertIsDisplayed()
-        runBlocking { app.client.sessions.save("session-3", "person-2") }
+        runBlocking {
+            app.graph.client.sessions
+                .save("session-3", "person-2")
+        }
         waitFor(R.string.sign_out)
     }
 
@@ -138,7 +148,8 @@ class AppSmokeTest {
         val open = { id: String? -> rule.activity.startActivity(MainActivity.openSteps(rule.activity, id)) }
         rule.onNodeWithText(text(R.string.profile_title)).performClick()
         // Without a session the server cannot say that there is no such vacancy.
-        runBlocking { app.client.applications.accepted(ID) }
+        val applications = app.graph.client.applications as RoomApplicationRepository
+        runBlocking { applications.accepted(ID) }
         open(ID)
         waitFor(R.string.analysis_title)
         rule.onNodeWithContentDescription(text(R.string.back)).performClick()
@@ -149,7 +160,7 @@ class AppSmokeTest {
         open("../profile")
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.applications_add)).assertIsDisplayed()
-        runBlocking { app.client.applications.gone(ID) }
+        runBlocking { applications.gone(ID) }
     }
 
     private fun waitFor(

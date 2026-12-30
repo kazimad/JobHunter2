@@ -1,6 +1,6 @@
 package com.jobhunter2.app
 
-import com.jobhunter2.app.analysis.Word
+import com.jobhunter2.app.presentation.analysis.Word
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject

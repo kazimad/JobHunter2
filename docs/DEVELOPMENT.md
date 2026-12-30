@@ -27,6 +27,17 @@ changes, a Mac of GitHub also runs its tests on the iOS simulator: [ios.yml](../
 ./gradlew :shared:iosSimulatorArm64Test :client:iosSimulatorArm64Test :iosClient:iosSimulatorArm64Test
 ```
 
+## Add code to the apps
+
+- **A new file** goes into `domain`, `data` or `presentation`, and there into the folder of its function. The rules are in ADR-044. `LayersTest` fails when a
+  layer sees too much.
+- **A new class with parts** gets `@Inject`, and Metro gives it what its constructor asks for (ADR-045). When there must be only one, add
+  `@SingleIn(AppScope::class)`.
+- **A new interface** also needs a line with `@Binds` in `ClientBindings`. A part of the platform is a new parameter of the factory of `ClientGraph`. `AndroidGraph`
+  and `PhoneClient` give it.
+- **A new ViewModel** gets a function in `ClientGraph`, one in `PhoneClient` for Swift, and a line in `ClientGraphTest`.
+- **A worker of WorkManager** has to be in `AppWorkers`. Its full name is in the databases of phones, so after a rename the old name stays there too.
+
 ## The iOS app
 
 Open `iosApp/JobHunter2.xcodeproj` in Xcode and run the scheme `JobHunter2` on a simulator. Xcode calls Gradle for the Kotlin code and the texts, so

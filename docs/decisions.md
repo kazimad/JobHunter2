@@ -337,7 +337,7 @@
   - A text keeps its `Idempotency-Key` until it changes. Sending it again after a lost answer does not pay twice.
   - The address of the server is a part of the build. HTTP without encryption is allowed only in the debug build and only to `127.0.0.1`.
     The release build has an address in `.invalid` until T21.
-  - Objects are created by hand in `JobHunterApp`. There are two of them.
+  - Objects are created by hand in `JobHunterApp`. There are two of them. (Until ADR-045: now Metro creates them.)
 - **Rejected:** Retrofit (a second way to describe JSON next to `:shared`); `EncryptedSharedPreferences` (deprecated); Koin or Hilt (two
   objects); a field for the address of the server (one more thing to type and a way to send the token to a stranger); a new endpoint
   to check the token (`GET /profile` comes with T23 anyway).
@@ -806,6 +806,7 @@
     Compose and the services of Android.
   - `ClientContainer` creates the common objects and every ViewModel. It takes the parts of the platform as parameters: the engine of the network,
     the store of the session, the builder of the database, Google, the notification and the two schedulers. It follows ADR-018: no library.
+    (Until ADR-045: `ClientGraph` took its place.)
   - Every ViewModel has a `state` of its own type (ADR-036). The one of `MviViewModel` is `protected`.
   - The window of Google needs an `Activity`. `:androidApp` remembers the one that the user sees, the common code does not know about it.
   - The screen keeps the text of the CV and sends it with the command to save. The state has a number, `texts`. It grows with every text of the
@@ -894,3 +895,56 @@
     does not delete it after 14 days. The owner deletes it by hand.
   - To come back: a new server with the steps of `deploy/README.md`, a new key of the Claude API, the last copy put back, and a build of the app with
     the new address. The value of the old key was only on the server.
+
+## ADR-043: AGP goes back to 9.3.0 for Android Studio
+
+- **Status:** accepted by the owner, 2026-12-30
+- **Context:** the Android Studio of the owner supports AGP up to 9.3.0 and warned about AGP 9.5.3.
+- **Decision:** `agp = "9.3.0"` in `gradle/libs.versions.toml`.
+- **Consequences:** `:androidApp:assembleDebug` passes. The iOS app builds for the simulator (`xcodebuild build`, scheme `JobHunter2`, Xcode 27.3). The iOS tests were not run.
+
+## ADR-044: The code of the apps has three layers, and a test keeps them apart
+- **Status:** accepted by the owner, 2026-12-30 (T63–T66)
+- **Context:** the owner wants the code of the apps in Domain, Data and Presentation. The folders followed the functions of the app. The ViewModels asked
+  `JobHunterApi` directly, and the classes with the rules were tables of Room at the same time.
+- **Decision:**
+  - The first folder is the layer, the second one is the function: `domain/outbox`, `data/outbox`. `:client` has all three, and `di`. `:androidApp`,
+    `:iosClient` and `iosApp` have only `data` and `presentation`: the rules are common (ADR-038).
+  - `domain` knows neither Room nor Ktor nor the screens. It says in interfaces what it needs: `ApplicationRepository`, `Outbox`, `ProfileRepository`,
+    `SignInServer`, `ReminderStore`, `Network`, `SendingSchedule`, `ReminderSchedule`. `data` implements them, or the platform does.
+  - `presentation` does not know `data`. A row of a table and the model of the domain are two classes.
+  - The models of `:shared` are allowed in every layer. They are the contract with the server, and a copy of them would say nothing new.
+  - `LayersTest` in `:client` and in `:androidApp` reads the imports and fails when a layer sees too much. Swift has no such test.
+- **Names that had to survive the move,** because phones keep them:
+  - WorkManager has the full name of a worker in its database. `AppWorkers` knows the old names and the new ones.
+  - The saved back stack has the names of the screens. `@SerialName` keeps the old ones.
+  - The launcher knows `MainActivity`, so it did not move.
+  - The folder with the schemas of Room has the name of the class and moved with it. The database itself did not change.
+- **Rejected:** a Gradle module for each layer (more work for Swift export, and there is one developer, ADR-016); folders by function first (the owner
+  asked for the layers); copies of the models of `:shared`; a library that checks the architecture (a short test does it).
+- **Consequences:**
+  - A new file needs a layer, or `LayersTest` fails.
+  - The old names in `AppWorkers` stay as long as a phone can have an old version. A reminder can wait for months.
+  - Swift export makes a method out of an extension function only in the root package of a module. In a deeper package Swift calls it by the full name:
+    `Ios.presentation.has(form, mode: …)`.
+
+## ADR-045: Metro makes the objects
+- **Status:** accepted by the owner, 2026-12-30 (T62, T67, T68). It replaces "no library" in ADR-018 and ADR-038
+- **Context:** the owner wants Metro. With the layers there are more classes, and `ClientContainer` had to know the constructor of each of them.
+- **Decision:**
+  - Metro 1.6.1, a plugin of the Kotlin compiler. A missing object is an error of the build, not of the running app.
+  - `ClientGraph` in `:client` makes the common objects and every ViewModel. The parts of the platform come through its factory, as they came to
+    `ClientContainer`. The graph has to be in `:client`: the constructors of the ViewModels are `internal`.
+  - `ClientBindings` has what a constructor cannot say: which class implements an interface, and how to make the objects of Room and Ktor.
+  - `AndroidGraph` in `:androidApp` makes the parts of Android and `ClientGraph`. `JobHunterApp` only keeps it. The workers get their parts through the
+    constructor. iOS needs no second graph: Swift gives its parts to `PhoneClient`.
+  - The two graphs have different scopes. With one scope `AndroidGraph` could make a second `Reminders` without a word. Now the build fails.
+  - A ViewModel with a parameter of its screen has `@AssistedInject` and a factory. The graph hides the factory behind a function with the screen.
+  - The links are in one place, so there is no `@Contributes…`.
+- **What the trial showed (T62):** Swift export gives the same Swift, byte for byte. Room with KSP, R8 and many threads on iOS work.
+- **Rejected:** `metrox-viewmodel` (the graph gives 8 ViewModels itself, and Swift takes them from `PhoneClient`); `metrox-android` (it needs Android 9, the
+  app starts from Android 8); Koin (without extra tools it finds a missing object only when the app runs); Hilt (it is only for Android).
+- **Consequences:**
+  - Metro is made for exact versions of Kotlin. A new Kotlin waits for a new Metro.
+  - `reminders.follow()` starts together with the repository, in `ClientBindings`. Nobody has to ask for the reminders. The trial lost this
+    start, and only the tests in Swift saw it. Now `ClientGraphTest` checks it.

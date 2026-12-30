@@ -1,7 +1,7 @@
 # Architecture
 
-Four pictures: [where everything runs](#where-everything-runs), [the modules](#the-modules), [the way of a vacancy](#the-way-of-a-vacancy) and
-[the tables](#the-tables). The short version is in the [README](../README.md#how-it-works), the reasons are in [decisions.md](decisions.md).
+Five pictures: [where everything runs](#where-everything-runs), [the modules](#the-modules), [the layers of the apps](#the-layers-of-the-apps),
+[the way of a vacancy](#the-way-of-a-vacancy) and [the tables](#the-tables). The short version is in the [README](../README.md#how-it-works), the reasons are in [decisions.md](decisions.md).
 
 Whoever adds a module, a table, a container or an outside service changes the picture in the same commit.
 
@@ -112,6 +112,41 @@ flowchart TB
   ([ADR-040](decisions.md#adr-040-swift-sees-the-common-code-through-iosclient)).
 - **Only `:extraction` knows Claude.** Another model means another `LlmClient` ([ADR-006](decisions.md#adr-006-fact-extraction-lives-in-its-own-module)).
 - **`:evals` measures the code of the server,** not a copy of it. The tests of the server take its recorded answers ([ADR-030](decisions.md#adr-030-ci-replays-recorded-answers-of-the-model)).
+
+## The layers of the apps
+
+An arrow means "knows". The names are examples.
+
+```mermaid
+flowchart TB
+    subgraph di["di"]
+        androidGraph["<b>AndroidGraph</b><br/>:androidApp"] --> clientGraph["<b>ClientGraph</b><br/>:client"]
+    end
+    phoneClient["<b>PhoneClient</b><br/>:iosClient, for Swift"] --> clientGraph
+
+    presentation["<b>presentation</b><br/>screens, ViewModels,<br/>words, navigation"]
+    domain["<b>domain</b><br/>Account, Reminders, models,<br/>interfaces of what it needs"]
+    data["<b>data</b><br/>Room, Ktor, Keystore, Keychain,<br/>WorkManager"]
+
+    di --> presentation & data
+    presentation --> domain
+    data --> domain
+
+    classDef code fill:#DCE6FF,stroke:#1D3BD1,color:#141A26
+    class androidGraph,clientGraph,phoneClient,presentation,domain,data code
+    style di fill:none,stroke:#5A6478
+```
+
+| Module | `domain` | `data` | `presentation` |
+|---|---|---|---|
+| `:client` | all of it | Room, the client of the server, the queue | ViewModels, words of the facts, back stack |
+| `:androidApp` | | Keystore, Google, WorkManager, crashes | Compose, the window "Share", the notification |
+| `:iosClient` | | the session in the Keychain | functions for Swift |
+| `iosApp` | | Keychain, Google, the background task | SwiftUI, the window "Share", the notification |
+
+- **The domain knows nobody.** A repository is an interface there, and `data` implements it. `LayersTest` checks the imports of Kotlin
+  ([ADR-044](decisions.md#adr-044-the-code-of-the-apps-has-three-layers-and-a-test-keeps-them-apart)).
+- **Metro makes the objects** and finds a missing one during the build ([ADR-045](decisions.md#adr-045-metro-makes-the-objects)).
 
 ## The way of a vacancy
 

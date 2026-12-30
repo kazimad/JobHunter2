@@ -134,7 +134,7 @@ In the code and the docs an ad is a "vacancy", and a dealbreaker is a "stop fact
 | [`:androidApp`](androidApp) | The Android app: Jetpack Compose, WorkManager, Keystore |
 | [`iosApp`](iosApp) | The iOS app, only for the simulator: SwiftUI, the window "Share", Keychain |
 | [`:iosClient`](iosClient) | What Swift sees of the common code: Swift export |
-| [`:client`](client) | What both apps do behind their screens: ViewModels (MVI), network, Room, queue, reminders. Kotlin Multiplatform |
+| [`:client`](client) | What both apps do behind their screens: ViewModels (MVI), network, Room, queue, reminders. Kotlin Multiplatform, [three layers](docs/ARCHITECTURE.md#the-layers-of-the-apps), Metro for the objects |
 | [`:server`](server) | HTTP API on Ktor, PostgreSQL, work in the background |
 | [`:extraction`](extraction) | The client of the LLM, JSON schemas and the prompts: [facts](extraction/src/main/kotlin/com/jobhunter2/extraction/Prompt.kt), [comparison with the CV](extraction/src/main/kotlin/com/jobhunter2/extraction/MatchPrompt.kt) |
 | [`:rules`](rules) | Facts and criteria in, verdict out, no LLM and no network: [Rules.kt](rules/src/main/kotlin/com/jobhunter2/rules/Rules.kt) |
@@ -143,7 +143,7 @@ In the code and the docs an ad is a "vacancy", and a dealbreaker is a "stop fact
 | [`:evals`](evals) | Measures the quality of the models. Invented ads and recorded answers |
 | [`deploy`](deploy) | Scripts: setup, deployment, backup and report of the server, and the iOS app on a simulator |
 
-- **Pictures of the whole system:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): where everything runs, the modules, the way of a vacancy, the tables.
+- **Pictures of the whole system:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): where everything runs, the modules, the layers of the apps, the way of a vacancy, the tables.
 - **Build, run, API:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). You need JDK 25, Docker and the Android SDK, but no API key:
   `./gradlew build`. The iOS app also needs a Mac with Xcode 27.
 - **What it must do:** [docs/specs/](docs/specs/README.md) (Russian). Every requirement and every acceptance criterion has a number, and many tests name

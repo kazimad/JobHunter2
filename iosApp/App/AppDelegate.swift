@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
-    private var google: any App.account.GoogleAccounts {
+    private var google: any App.domain.account.GoogleAccounts {
         #if DEBUG
             if let google = DebugLaunch.google { return google }
         #endif

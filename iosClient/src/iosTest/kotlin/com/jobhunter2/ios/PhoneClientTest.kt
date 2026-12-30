@@ -1,9 +1,11 @@
 package com.jobhunter2.ios
 
 import com.jobhunter2.api.ApplicationSummary
-import com.jobhunter2.app.account.GoogleAccounts
-import com.jobhunter2.app.account.GoogleAnswer
-import com.jobhunter2.app.reminders.StepNotice
+import com.jobhunter2.app.domain.account.GoogleAccounts
+import com.jobhunter2.app.domain.account.GoogleAnswer
+import com.jobhunter2.app.domain.reminders.StepNotice
+import com.jobhunter2.app.presentation.applications.ApplicationsState
+import com.jobhunter2.ios.data.FakeVault
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -104,7 +106,7 @@ class PhoneClientTest {
             assertEquals(emptyList(), state.first { it.sections != null }.keys)
         }
 
-    private val com.jobhunter2.app.applications.ApplicationsState.keys
+    private val ApplicationsState.keys
         get() = sections.orEmpty().flatMap { it.rows }.map { it.key }
 
     /** Real files and real threads, so real time. */
