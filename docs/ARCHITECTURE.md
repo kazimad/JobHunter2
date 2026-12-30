@@ -119,7 +119,7 @@ An arrow means "knows". The names are examples.
 
 ```mermaid
 flowchart TB
-    subgraph di["di: makes all objects"]
+    subgraph di["di"]
         androidGraph["<b>AndroidGraph</b><br/>:androidApp"] --> clientGraph["<b>ClientGraph</b><br/>:client"]
     end
     phoneClient["<b>PhoneClient</b><br/>:iosClient, for Swift"] --> clientGraph
