@@ -65,7 +65,7 @@ Other decisions that shaped it:
 | A shared ad is saved on the phone first | It survives a dead network, a killed app and a restart | [ADR-021](docs/decisions.md#adr-021-a-vacancy-is-saved-on-the-phone-first-then-two-senders-bring-it-to-the-server) |
 | A daily limit in dollars, for everybody and for one person | A bug must not spend more than that | [ADR-015](docs/decisions.md#adr-015-a-personal-token-and-a-daily-limit-in-dollars), [ADR-034](docs/decisions.md#adr-034-two-daily-limits-and-the-server-says-when-they-open) |
 
-All 41 decisions, most of them with the rejected options: [docs/decisions.md](docs/decisions.md).
+All 42 decisions, most of them with the rejected options: [docs/decisions.md](docs/decisions.md).
 
 **Your data.** The server removes phones, emails, links and the street address from the CV. Then it keeps the CV and sends it to the
 Claude API for the comparison. Logs have no texts of ads or of the CV, and neither have the crash reports, which only the Android app
@@ -105,11 +105,13 @@ The ads and the CV are private, so the repository has only the totals and short 
 
 ## Status
 
-The first version and the iOS app are finished: every task of the [roadmap](docs/ROADMAP.md) (Russian) is done or dropped. The server runs
-in AWS Lightsail with HTTPS.
+The first version and the iOS app are finished: every task of the [roadmap](docs/ROADMAP.md) (Russian) is done or dropped.
 
-- **Android:** the release runs on the phone of the author since 27 December 2026, with the real sign-in with Google. A report of a test
-  crash came to Firebase.
+**The server is off since 30 December 2026**, so that the project costs nothing. It ran in AWS Lightsail with HTTPS for five days
+([ADR-042](docs/decisions.md#adr-042-the-server-is-deleted-the-code-and-the-data-stay)).
+
+- **Android:** the release is on the phone of the author since 27 December 2026. It worked there with the real server and the real sign-in
+  with Google, and a report of a test crash came to Firebase. Without a server it cannot analyse an ad.
 - **iOS:** the app does the same as the Android one, but it runs only in the simulator on the Mac of the author. It has no release, and it
   was never on a real iPhone ([ADR-041](docs/decisions.md#adr-041-the-ios-app-has-no-release-and-no-crash-reports)). What is tested and
   what needs an iPhone: [the acceptance table](docs/specs/008-ios-acceptance.md) (Russian).
@@ -118,6 +120,7 @@ The author tried both apps and found no problems. The automatic tests use an emu
 Claude.
 
 Nobody uses the app every day yet. The next step is to use it in a real job search and fix the problems that this shows.
+This needs a server again: [deploy/README.md](deploy/README.md).
 
 What it does not do: applying for you, collecting ads. Some sites, LinkedIn among them, do not let programs read their pages. Then the app
 asks you to paste the text.
