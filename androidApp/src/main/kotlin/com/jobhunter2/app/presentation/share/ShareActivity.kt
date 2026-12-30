@@ -38,7 +38,11 @@ class ShareActivity : ComponentActivity() {
             first is Sending &&
             text != null
         ) {
-            app.client.scope.launch { app.client.outbox.add(text, key) }
+            app.graph.client.scope
+                .launch {
+                    app.graph.client.outbox
+                        .add(text, key)
+                }
         }
         setContent {
             JobHunterTheme { AppScreens(app, rememberBackStack(first), onExit = ::finish) }

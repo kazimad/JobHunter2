@@ -122,13 +122,22 @@ class AppSmokeTest {
     @Test
     fun theScreensOfTheOldPersonCloseWhenAnotherOneComes() {
         val app = rule.activity.application as JobHunterApp
-        runBlocking { app.client.sessions.save("session-1", "person-1") }
+        runBlocking {
+            app.graph.client.sessions
+                .save("session-1", "person-1")
+        }
         rule.onNodeWithText(text(R.string.profile_title)).performClick()
         rule.onNodeWithText(text(R.string.cv_title)).performClick()
         waitFor(R.string.failure_server_silent)
-        runBlocking { app.client.sessions.save("session-2", "person-1") }
+        runBlocking {
+            app.graph.client.sessions
+                .save("session-2", "person-1")
+        }
         rule.onNodeWithText(text(R.string.failure_server_silent)).assertIsDisplayed()
-        runBlocking { app.client.sessions.save("session-3", "person-2") }
+        runBlocking {
+            app.graph.client.sessions
+                .save("session-3", "person-2")
+        }
         waitFor(R.string.sign_out)
     }
 
@@ -139,7 +148,7 @@ class AppSmokeTest {
         val open = { id: String? -> rule.activity.startActivity(MainActivity.openSteps(rule.activity, id)) }
         rule.onNodeWithText(text(R.string.profile_title)).performClick()
         // Without a session the server cannot say that there is no such vacancy.
-        val applications = app.client.applications as RoomApplicationRepository
+        val applications = app.graph.client.applications as RoomApplicationRepository
         runBlocking { applications.accepted(ID) }
         open(ID)
         waitFor(R.string.analysis_title)

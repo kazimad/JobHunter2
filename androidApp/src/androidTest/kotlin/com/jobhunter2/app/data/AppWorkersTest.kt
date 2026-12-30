@@ -6,12 +6,16 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
+import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.data.outbox.OutboxWorker
 import com.jobhunter2.app.data.reminders.ReminderWorker
 import org.junit.Test
 
 /** The names are texts on purpose: they are in the databases of phones, so nobody may change them together with a class. */
 class AppWorkersTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val workers = (context.applicationContext as JobHunterApp).graph.workers
+
     @Test
     fun aWorkFromAnOldVersionStillRuns() {
         create<OutboxWorker>("com.jobhunter2.app.outbox.OutboxWorker")
@@ -32,9 +36,9 @@ class AppWorkersTest {
                     appContext: Context,
                     workerClassName: String,
                     workerParameters: WorkerParameters,
-                ) = checkNotNull(AppWorkers().createWorker(appContext, name, workerParameters))
+                ) = checkNotNull(workers.createWorker(appContext, name, workerParameters))
             }
-        TestListenableWorkerBuilder<W>(InstrumentationRegistry.getInstrumentation().targetContext)
+        TestListenableWorkerBuilder<W>(context)
             .setWorkerFactory(renamed)
             .build()
     }

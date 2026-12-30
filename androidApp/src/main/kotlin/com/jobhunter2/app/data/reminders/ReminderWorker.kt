@@ -9,6 +9,10 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jobhunter2.app.JobHunterApp
+import com.jobhunter2.app.domain.reminders.Reminders
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.ZERO
@@ -16,13 +20,20 @@ import kotlin.time.Instant
 import kotlin.time.toJavaDuration
 
 /** Wakes the app up for the next reminder. WorkManager keeps it after a restart of the phone. */
+@AssistedInject
 class ReminderWorker(
-    context: Context,
-    parameters: WorkerParameters,
+    @Assisted context: Context,
+    @Assisted parameters: WorkerParameters,
+    private val reminders: Reminders,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        (applicationContext as JobHunterApp).client.reminders.remind()
+        reminders.remind()
         return Result.success()
+    }
+
+    @AssistedFactory
+    fun interface Factory {
+        fun create(context: Context, parameters: WorkerParameters): ReminderWorker
     }
 
     companion object {
@@ -45,7 +56,7 @@ class ReminderWorker(
 class ClockReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
-        val client = (context.applicationContext as JobHunterApp).client
+        val client = (context.applicationContext as JobHunterApp).graph.client
         val work = goAsync()
         client.scope.launch {
             try {

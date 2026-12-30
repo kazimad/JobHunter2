@@ -102,7 +102,7 @@
 | T65 | **Сделано 2026-12-30.** Переезд `:androidApp`: манифест, `WorkerFactory` | Задача старой версии выполняется после обновления | T64 | M |
 | T66 | **Сделано 2026-12-30.** Переезд `:iosClient` и `iosApp` | Тесты `Tests` и `UITests` зелёные | T64 | M |
 | T67 | **Сделано 2026-12-30.** `ClientGraph` вместо `ClientContainer` | `ClientContainer` удалён, `ClientGraphTest` открывает все 8 экранов | T62, T64 | M |
-| T68 | `AndroidGraph`, зависимости workers через конструктор | `JobHunterApp` создаёт только граф | T65, T67 | S |
+| T68 | **Сделано 2026-12-30.** `AndroidGraph`, зависимости workers через конструктор | `JobHunterApp` создаёт только граф | T65, T67 | S |
 | T69 | ADR-044, ADR-045, ARCHITECTURE, DEVELOPMENT, ROADMAP | Документы описывают слои и граф | T68, T66 | S |
 
 **Что показала T62.** Код пробы лежит в ветке `t62-metro-spike`. В основную работу он не идёт.

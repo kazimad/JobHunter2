@@ -20,7 +20,7 @@ class LayersTest {
     @Test
     fun `every other file has a layer`() =
         assertEquals(
-            setOf("JobHunterApp.kt", "MainActivity.kt", "data", "presentation"),
+            setOf("JobHunterApp.kt", "MainActivity.kt", "data", "di", "presentation"),
             files(ROOT).map { it.relativeTo(File(ROOT)).path.substringBefore(File.separator) }.toSet(),
         )
 

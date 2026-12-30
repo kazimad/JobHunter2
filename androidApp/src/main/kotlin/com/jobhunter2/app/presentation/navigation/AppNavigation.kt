@@ -75,7 +75,7 @@ fun AppNavigation(app: JobHunterApp, notices: Flow<OpenedNotice>) {
     LaunchedEffect(Unit) {
         // Without a sign-in the app can do nothing, so it asks for it first (spec 004, the first start).
         if (!isStarted &&
-            !app.client.account.isSignedIn
+            !app.graph.client.account.isSignedIn
                 .first()
         ) {
             backStack.open(SignIn)
@@ -85,7 +85,7 @@ fun AppNavigation(app: JobHunterApp, notices: Flow<OpenedNotice>) {
             val id = notice.vacancyId
             // Any app can start this one with any id, and the application can be deleted already.
             if (id != null &&
-                app.client.applications
+                app.graph.client.applications
                     .watch(id)
                     .first() != null
             ) {
@@ -126,12 +126,12 @@ fun AppScreens(
     modifier: Modifier = Modifier,
     onList: (() -> Unit)? = null,
 ) {
-    val client = app.client
+    val client = app.graph.client
     LifecycleStartEffect(client) {
         client.appResume.resume()
         onStopOrDispose { }
     }
-    AskForNotifications(client.applications.hasSteps, app.stepNotification::isAllowed)
+    AskForNotifications(client.applications.hasSteps, app.graph.stepNotification::isAllowed)
     val back = { if (backStack.size > 1) backStack.back() else onExit() }
     val signIn = { backStack.open(SignIn) }
     var owner by rememberSaveable { mutableStateOf<String?>(null) }
@@ -215,7 +215,7 @@ fun AppScreens(
                 entry<Analysis> { screen ->
                     AnalysisScreen(
                         viewModel = viewModel { client.analysisViewModel(screen) },
-                        canRemind = app.stepNotification::isAllowed,
+                        canRemind = app.graph.stepNotification::isAllowed,
                         onBack = back,
                         onSignIn = signIn,
                         onCriteria = { backStack.open(EditCriteria) },

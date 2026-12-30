@@ -1,11 +1,13 @@
 package com.jobhunter2.app.data.account
 
+import android.content.Context
 import android.util.Base64
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import com.jobhunter2.app.domain.account.SessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +15,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+
+val Context.connectionStore by preferencesDataStore(
+    name = "connection",
+    produceMigrations = { listOf(DropPersonalToken) },
+)
 
 /** Only the encrypted session reaches the disk (FR-8). The number of the account is not a secret. */
 class EncryptedSessionStore(

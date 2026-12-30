@@ -9,20 +9,31 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.jobhunter2.app.JobHunterApp
+import com.jobhunter2.app.domain.applications.ApplicationRepository
+import com.jobhunter2.app.domain.outbox.Outbox
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import java.util.concurrent.TimeUnit
 
 /** Sends what waits when the network is back, also after the death of the process and a restart of the phone. */
+@AssistedInject
 class OutboxWorker(
-    context: Context,
-    parameters: WorkerParameters,
+    @Assisted context: Context,
+    @Assisted parameters: WorkerParameters,
+    private val applications: ApplicationRepository,
+    private val outbox: Outbox,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        val client = (applicationContext as JobHunterApp).client
-        val failure = client.applications.push()
-        val isSent = client.outbox.sendAll()
+        val failure = applications.push()
+        val isSent = outbox.sendAll()
         // Without a session another try is useless.
         return if (isSent && (failure == null || failure.needsSignIn)) Result.success() else Result.retry()
+    }
+
+    @AssistedFactory
+    fun interface Factory {
+        fun create(context: Context, parameters: WorkerParameters): OutboxWorker
     }
 
     companion object {
