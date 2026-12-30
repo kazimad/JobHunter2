@@ -894,3 +894,10 @@
     does not delete it after 14 days. The owner deletes it by hand.
   - To come back: a new server with the steps of `deploy/README.md`, a new key of the Claude API, the last copy put back, and a build of the app with
     the new address. The value of the old key was only on the server.
+
+## ADR-043: AGP goes back to 9.3.0 for Android Studio
+
+- **Status:** accepted by the owner, 2026-12-30
+- **Context:** the Android Studio of the owner supports AGP up to 9.3.0 and warned about AGP 9.5.3.
+- **Decision:** `agp = "9.3.0"` in `gradle/libs.versions.toml`.
+- **Consequences:** `:androidApp:assembleDebug` passes. The iOS app builds for the simulator (`xcodebuild build`, scheme `JobHunter2`, Xcode 27.3). The iOS tests were not run.
