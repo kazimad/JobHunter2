@@ -247,8 +247,13 @@ final class ProfileUITests: AppTestCase {
 
     private func write(_ text: String, into name: String) {
         let field = app.textFields[name]
-        // The button at the bottom is over the content.
-        for _ in 1 ... 5 where !field.isHittable || field.frame.maxY > app.frame.height * 0.8 { app.swipeUp(velocity: .slow) }
+        // The button at the bottom is over the content, and the keyboard lifts it.
+        let button = app.buttons["Сохранить"]
+        for _ in 1 ... 5 where !field.isHittable || field.frame.maxY > button.frame.minY {
+            // A swipe of the whole app would start on the keyboard and scroll nothing.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+        }
         field.tap()
         field.typeText(text)
     }
