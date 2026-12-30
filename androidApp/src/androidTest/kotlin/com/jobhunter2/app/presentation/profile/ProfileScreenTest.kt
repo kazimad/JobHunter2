@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue

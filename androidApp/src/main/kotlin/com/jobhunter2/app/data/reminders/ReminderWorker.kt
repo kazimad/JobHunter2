@@ -1,4 +1,4 @@
-package com.jobhunter2.app.reminders
+package com.jobhunter2.app.data.reminders
 
 import android.content.BroadcastReceiver
 import android.content.Context

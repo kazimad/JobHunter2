@@ -5,17 +5,19 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room3.Room
-import com.jobhunter2.app.account.DropPersonalToken
-import com.jobhunter2.app.account.EncryptedSessionStore
-import com.jobhunter2.app.account.KeystoreCipher
-import com.jobhunter2.app.account.PhoneGoogleAccounts
-import com.jobhunter2.app.account.ShownActivity
-import com.jobhunter2.app.crashes.reportCrashes
+import androidx.work.Configuration
+import com.jobhunter2.app.data.AppWorkers
+import com.jobhunter2.app.data.account.DropPersonalToken
+import com.jobhunter2.app.data.account.EncryptedSessionStore
+import com.jobhunter2.app.data.account.KeystoreCipher
+import com.jobhunter2.app.data.account.PhoneGoogleAccounts
+import com.jobhunter2.app.data.account.ShownActivity
+import com.jobhunter2.app.data.crashes.reportCrashes
+import com.jobhunter2.app.data.outbox.OutboxWorker
+import com.jobhunter2.app.data.reminders.ReminderWorker
 import com.jobhunter2.app.data.storage.AppDatabase
 import com.jobhunter2.app.di.ClientContainer
-import com.jobhunter2.app.outbox.OutboxWorker
-import com.jobhunter2.app.reminders.ReminderWorker
-import com.jobhunter2.app.reminders.StepNotification
+import com.jobhunter2.app.presentation.reminders.StepNotification
 import io.ktor.client.engine.okhttp.OkHttp
 
 private val Application.connectionStore by preferencesDataStore(
@@ -24,7 +26,10 @@ private val Application.connectionStore by preferencesDataStore(
 )
 
 /** The parts of Android. Everything else is in [client], which the iPhone has too (ADR-037). */
-class JobHunterApp : Application() {
+class JobHunterApp :
+    Application(),
+    Configuration.Provider {
+    override val workManagerConfiguration get() = Configuration.Builder().setWorkerFactory(AppWorkers()).build()
     private val shownActivity = ShownActivity()
     val stepNotification by lazy { StepNotification(this) }
     val client by lazy {

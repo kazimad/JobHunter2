@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -41,14 +41,14 @@ import com.jobhunter2.app.presentation.analysis.AnalysisIntent
 import com.jobhunter2.app.presentation.analysis.AnalysisState
 import com.jobhunter2.app.presentation.analysis.Words
 import com.jobhunter2.app.presentation.analysis.label
-import com.jobhunter2.app.theme.LocalPalette
-import com.jobhunter2.app.ui.FailureMessage
-import com.jobhunter2.app.ui.FoldArrow
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.Revealed
-import com.jobhunter2.app.ui.foldable
-import com.jobhunter2.app.ui.limitText
+import com.jobhunter2.app.presentation.theme.LocalPalette
+import com.jobhunter2.app.presentation.ui.FailureMessage
+import com.jobhunter2.app.presentation.ui.FoldArrow
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.Revealed
+import com.jobhunter2.app.presentation.ui.foldable
+import com.jobhunter2.app.presentation.ui.limitText
 
 /** The comparison with the CV (spec 006, FR-28). The app counts the answers, but it never changes or sorts them. */
 @Composable

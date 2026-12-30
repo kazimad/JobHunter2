@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,10 +22,10 @@ import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.analysis.Workload
 import com.jobhunter2.analysis.WorkloadFact
 import com.jobhunter2.app.presentation.analysis.FactWords
-import com.jobhunter2.app.ui.dateText
-import com.jobhunter2.app.ui.dateTimeText
-import com.jobhunter2.app.ui.language
-import com.jobhunter2.app.ui.withLanguage
+import com.jobhunter2.app.presentation.ui.dateText
+import com.jobhunter2.app.presentation.ui.dateTimeText
+import com.jobhunter2.app.presentation.ui.language
+import com.jobhunter2.app.presentation.ui.withLanguage
 import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId

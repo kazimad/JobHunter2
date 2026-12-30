@@ -1,4 +1,4 @@
-package com.jobhunter2.app.paste
+package com.jobhunter2.app.presentation.paste
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,12 +26,12 @@ import com.jobhunter2.app.presentation.paste.PasteIntent
 import com.jobhunter2.app.presentation.paste.PasteProblem
 import com.jobhunter2.app.presentation.paste.PasteState
 import com.jobhunter2.app.presentation.paste.PasteViewModel
-import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.DeleteButton
-import com.jobhunter2.app.ui.ErrorText
-import com.jobhunter2.app.ui.LongTextField
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.VacancyTextSaver
+import com.jobhunter2.app.presentation.ui.BackBar
+import com.jobhunter2.app.presentation.ui.DeleteButton
+import com.jobhunter2.app.presentation.ui.ErrorText
+import com.jobhunter2.app.presentation.ui.LongTextField
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.VacancyTextSaver
 import kotlinx.coroutines.flow.drop
 
 @Composable

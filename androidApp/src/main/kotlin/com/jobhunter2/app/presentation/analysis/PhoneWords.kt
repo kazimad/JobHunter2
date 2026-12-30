@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import android.content.res.Resources
 import androidx.annotation.StringRes
@@ -6,7 +6,7 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.presentation.analysis.FactWords
 import com.jobhunter2.app.presentation.analysis.Word
 import com.jobhunter2.app.presentation.analysis.Words
-import com.jobhunter2.app.ui.language
+import com.jobhunter2.app.presentation.ui.language
 import java.text.NumberFormat
 
 fun FactWords(resources: Resources): FactWords = FactWords(PhoneWords(resources))

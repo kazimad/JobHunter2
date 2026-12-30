@@ -1,4 +1,4 @@
-package com.jobhunter2.app.crashes
+package com.jobhunter2.app.data.crashes
 
 import android.content.Context
 import com.google.firebase.FirebaseApp

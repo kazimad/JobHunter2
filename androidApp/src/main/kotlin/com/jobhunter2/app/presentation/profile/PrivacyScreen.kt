@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -15,9 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jobhunter2.app.R
-import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.SectionTitle
+import com.jobhunter2.app.presentation.ui.BackBar
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.SectionTitle
 
 /**
  * The privacy policy (spec 004, FR-26 and FR-27). The texts are its only source. They change together with the code: a new kind of

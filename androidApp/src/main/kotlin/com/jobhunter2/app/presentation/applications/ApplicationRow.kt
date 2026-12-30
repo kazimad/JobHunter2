@@ -1,4 +1,4 @@
-package com.jobhunter2.app.applications
+package com.jobhunter2.app.presentation.applications
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -38,19 +38,19 @@ import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
 import com.jobhunter2.app.R
-import com.jobhunter2.app.analysis.title
 import com.jobhunter2.app.domain.applications.today
+import com.jobhunter2.app.presentation.analysis.title
 import com.jobhunter2.app.presentation.applications.ListRow
 import com.jobhunter2.app.presentation.applications.SectionKind
-import com.jobhunter2.app.sending.outgoingText
-import com.jobhunter2.app.theme.LocalPalette
-import com.jobhunter2.app.ui.FoldArrow
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.SectionTitle
-import com.jobhunter2.app.ui.dateText
-import com.jobhunter2.app.ui.foldable
-import com.jobhunter2.app.ui.language
-import com.jobhunter2.app.ui.webLink
+import com.jobhunter2.app.presentation.sending.outgoingText
+import com.jobhunter2.app.presentation.theme.LocalPalette
+import com.jobhunter2.app.presentation.ui.FoldArrow
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.SectionTitle
+import com.jobhunter2.app.presentation.ui.dateText
+import com.jobhunter2.app.presentation.ui.foldable
+import com.jobhunter2.app.presentation.ui.language
+import com.jobhunter2.app.presentation.ui.webLink
 import kotlinx.datetime.LocalDate
 
 /** [onToggle] is null for a section that is always open. */

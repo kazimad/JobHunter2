@@ -112,5 +112,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.kotlin.test.junit)
     androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.work.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
 }

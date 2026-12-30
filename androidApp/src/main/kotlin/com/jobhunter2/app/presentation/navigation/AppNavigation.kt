@@ -1,4 +1,4 @@
-package com.jobhunter2.app.navigation
+package com.jobhunter2.app.presentation.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -29,10 +29,9 @@ import androidx.navigation3.ui.NavDisplay
 import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.OpenedNotice
 import com.jobhunter2.app.R
-import com.jobhunter2.app.account.SignInScreen
-import com.jobhunter2.app.analysis.AnalysisScreen
-import com.jobhunter2.app.applications.ApplicationsScreen
-import com.jobhunter2.app.paste.PasteScreen
+import com.jobhunter2.app.presentation.account.SignInScreen
+import com.jobhunter2.app.presentation.analysis.AnalysisScreen
+import com.jobhunter2.app.presentation.applications.ApplicationsScreen
 import com.jobhunter2.app.presentation.applications.ListRow
 import com.jobhunter2.app.presentation.navigation.Analysis
 import com.jobhunter2.app.presentation.navigation.Applications
@@ -49,13 +48,14 @@ import com.jobhunter2.app.presentation.navigation.closePersonal
 import com.jobhunter2.app.presentation.navigation.open
 import com.jobhunter2.app.presentation.navigation.openTab
 import com.jobhunter2.app.presentation.navigation.replaceWith
-import com.jobhunter2.app.profile.CriteriaScreen
-import com.jobhunter2.app.profile.CvField
-import com.jobhunter2.app.profile.CvScreen
-import com.jobhunter2.app.profile.PrivacyScreen
-import com.jobhunter2.app.profile.ProfileScreen
-import com.jobhunter2.app.reminders.AskForNotifications
-import com.jobhunter2.app.sending.SendingScreen
+import com.jobhunter2.app.presentation.paste.PasteScreen
+import com.jobhunter2.app.presentation.profile.CriteriaScreen
+import com.jobhunter2.app.presentation.profile.CvField
+import com.jobhunter2.app.presentation.profile.CvScreen
+import com.jobhunter2.app.presentation.profile.PrivacyScreen
+import com.jobhunter2.app.presentation.profile.ProfileScreen
+import com.jobhunter2.app.presentation.reminders.AskForNotifications
+import com.jobhunter2.app.presentation.sending.SendingScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 

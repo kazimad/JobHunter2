@@ -1,4 +1,4 @@
-package com.jobhunter2.app.ui
+package com.jobhunter2.app.presentation.ui
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.presentation.account
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog

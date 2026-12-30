@@ -33,7 +33,7 @@
              It leaves the recent apps together with the screen, so nobody opens an old "Share" again.
              Always a new window: Android can show the open one again and lose the new text (AC-42). -->
         <activity
-            android:name=".share.ShareActivity"
+            android:name=".presentation.share.ShareActivity"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:exported="true"
@@ -50,13 +50,24 @@
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"
             tools:node="remove" />
+        <!-- WorkManager starts with our `AppWorkers`, so `JobHunterApp` tells it how, and nothing may start it before. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
         <!-- No events about the use of the app, only crashes (spec 004, FR-30). -->
         <meta-data
             android:name="firebase_sessions_enabled"
             android:value="false" />
         <!-- The reminder comes at 9:00 of the phone, so a new time or time zone moves it (spec 003, FR-21). -->
         <receiver
-            android:name=".reminders.ClockReceiver"
+            android:name=".data.reminders.ClockReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.storage
+package com.jobhunter2.app.data.storage
 
 import androidx.room3.Room
 import androidx.test.platform.app.InstrumentationRegistry

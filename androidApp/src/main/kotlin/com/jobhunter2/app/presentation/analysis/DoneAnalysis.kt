@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
@@ -49,18 +49,18 @@ import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.presentation.analysis.AnalysisState
 import com.jobhunter2.app.presentation.analysis.FactWords
 import com.jobhunter2.app.presentation.analysis.label
-import com.jobhunter2.app.theme.LocalPalette
-import com.jobhunter2.app.ui.Card
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.SecondaryButton
-import com.jobhunter2.app.ui.SectionTitle
-import com.jobhunter2.app.ui.StatusText
-import com.jobhunter2.app.ui.WebLink
-import com.jobhunter2.app.ui.dateText
-import com.jobhunter2.app.ui.dateTimeText
-import com.jobhunter2.app.ui.isFontLarge
-import com.jobhunter2.app.ui.language
+import com.jobhunter2.app.presentation.theme.LocalPalette
+import com.jobhunter2.app.presentation.ui.Card
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.SecondaryButton
+import com.jobhunter2.app.presentation.ui.SectionTitle
+import com.jobhunter2.app.presentation.ui.StatusText
+import com.jobhunter2.app.presentation.ui.WebLink
+import com.jobhunter2.app.presentation.ui.dateText
+import com.jobhunter2.app.presentation.ui.dateTimeText
+import com.jobhunter2.app.presentation.ui.isFontLarge
+import com.jobhunter2.app.presentation.ui.language
 import kotlin.time.Instant
 
 /** The parts of a finished analysis under its [Heading], in the order of spec 003, FR-4. All words of the vacancy are plain text (FR-9). */

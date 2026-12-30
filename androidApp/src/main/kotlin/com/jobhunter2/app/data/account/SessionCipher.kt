@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.data.account
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

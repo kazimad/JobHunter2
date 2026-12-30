@@ -98,7 +98,7 @@
 | T62 | Проба Metro в отдельной ветке: граф в `:client`, одна ViewModel с параметром, вызов из Swift | Есть ответы: собирается ли Swift export, Room с KSP, release с R8 | – | S |
 | T63 | **Сделано 2026-12-30.** Интерфейсы и модели Domain, без переезда файлов | ViewModel не импортируют `JobHunterApi` и Room. Тесты зелёные | – | L |
 | T64 | **Сделано 2026-12-30.** Переезд `:client` по слоям, папка схем, `@SerialName`, `LayersTest`, имена в Swift | `identityHash` тот же, миграции 1→4 проходят, `LayersTest` ловит чужой импорт | T63 | M |
-| T65 | Переезд `:androidApp`: манифест, `WorkerFactory` | Задача старой версии выполняется после обновления | T64 | M |
+| T65 | **Сделано 2026-12-30.** Переезд `:androidApp`: манифест, `WorkerFactory` | Задача старой версии выполняется после обновления | T64 | M |
 | T66 | Переезд `:iosClient` и `iosApp` | Тесты `Tests` и `UITests` зелёные | T64 | M |
 | T67 | `ClientGraph` вместо `ClientContainer` | `ClientContainer` удалён, `ClientGraphTest` открывает все 8 экранов | T62, T64 | M |
 | T68 | `AndroidGraph`, зависимости workers через конструктор | `JobHunterApp` создаёт только граф | T65, T67 | S |

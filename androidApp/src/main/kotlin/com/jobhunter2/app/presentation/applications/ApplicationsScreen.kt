@@ -1,4 +1,4 @@
-package com.jobhunter2.app.applications
+package com.jobhunter2.app.presentation.applications
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
@@ -45,14 +45,14 @@ import com.jobhunter2.app.presentation.applications.ListRow
 import com.jobhunter2.app.presentation.applications.Section
 import com.jobhunter2.app.presentation.applications.SectionKind
 import com.jobhunter2.app.presentation.applications.sections
-import com.jobhunter2.app.ui.EmptyState
-import com.jobhunter2.app.ui.FailureMessage
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.LoadFailure
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.dateTimeText
-import com.jobhunter2.app.ui.isFontLarge
-import com.jobhunter2.app.ui.language
+import com.jobhunter2.app.presentation.ui.EmptyState
+import com.jobhunter2.app.presentation.ui.FailureMessage
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.LoadFailure
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.dateTimeText
+import com.jobhunter2.app.presentation.ui.isFontLarge
+import com.jobhunter2.app.presentation.ui.language
 import kotlin.time.Instant
 
 @Composable

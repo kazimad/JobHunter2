@@ -1,4 +1,4 @@
-package com.jobhunter2.app.navigation
+package com.jobhunter2.app.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.share
+package com.jobhunter2.app.presentation.share
 
 import android.app.ActivityManager
 import android.content.Intent

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import com.jobhunter2.app.R
 import com.jobhunter2.app.presentation.analysis.Word

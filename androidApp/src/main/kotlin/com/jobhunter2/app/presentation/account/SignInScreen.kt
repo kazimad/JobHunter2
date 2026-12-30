@@ -1,4 +1,4 @@
-package com.jobhunter2.app.account
+package com.jobhunter2.app.presentation.account
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -40,8 +40,8 @@ import com.jobhunter2.app.domain.account.SignInFailure
 import com.jobhunter2.app.presentation.account.SignInIntent
 import com.jobhunter2.app.presentation.account.SignInState
 import com.jobhunter2.app.presentation.account.SignInViewModel
-import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.ErrorText
+import com.jobhunter2.app.presentation.ui.BackBar
+import com.jobhunter2.app.presentation.ui.ErrorText
 
 @Composable
 fun SignInScreen(viewModel: SignInViewModel, onBack: () -> Unit, onEntered: suspend (SignInAnswer.Entered) -> Unit) {

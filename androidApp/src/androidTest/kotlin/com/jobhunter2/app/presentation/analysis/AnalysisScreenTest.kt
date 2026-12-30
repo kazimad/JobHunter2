@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import android.content.ClipboardManager
 import android.os.Build
@@ -55,7 +55,7 @@ import com.jobhunter2.app.domain.applications.today
 import com.jobhunter2.app.presentation.analysis.AnalysisIntent
 import com.jobhunter2.app.presentation.analysis.AnalysisState
 import com.jobhunter2.app.presentation.analysis.Decision
-import com.jobhunter2.app.ui.withLanguage
+import com.jobhunter2.app.presentation.ui.withLanguage
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test

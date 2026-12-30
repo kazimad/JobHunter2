@@ -1,4 +1,4 @@
-package com.jobhunter2.app.ui
+package com.jobhunter2.app.presentation.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.share
+package com.jobhunter2.app.presentation.share
 
 import android.app.ActivityManager
 import android.content.Intent
@@ -8,11 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.jobhunter2.app.JobHunterApp
 import com.jobhunter2.app.MainActivity
-import com.jobhunter2.app.navigation.AppScreens
-import com.jobhunter2.app.navigation.rememberBackStack
+import com.jobhunter2.app.presentation.navigation.AppScreens
 import com.jobhunter2.app.presentation.navigation.Sending
+import com.jobhunter2.app.presentation.navigation.rememberBackStack
 import com.jobhunter2.app.presentation.share.screenFor
-import com.jobhunter2.app.theme.JobHunterTheme
+import com.jobhunter2.app.presentation.theme.JobHunterTheme
 import kotlinx.coroutines.launch
 import java.util.UUID
 

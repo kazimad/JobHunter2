@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jobhunter2.app.R
-import com.jobhunter2.app.account.UnsentDialog
-import com.jobhunter2.app.analysis.FactWords
+import com.jobhunter2.app.presentation.account.UnsentDialog
+import com.jobhunter2.app.presentation.analysis.FactWords
 import com.jobhunter2.app.presentation.navigation.EditCriteria
 import com.jobhunter2.app.presentation.navigation.EditCv
 import com.jobhunter2.app.presentation.navigation.Privacy
@@ -46,11 +46,11 @@ import com.jobhunter2.app.presentation.profile.ProfileIntent
 import com.jobhunter2.app.presentation.profile.ProfileState
 import com.jobhunter2.app.presentation.profile.ProfileState.Deletion
 import com.jobhunter2.app.presentation.profile.ProfileViewModel
-import com.jobhunter2.app.ui.FailureMessage
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.Revealed
-import com.jobhunter2.app.ui.SecondaryButton
-import com.jobhunter2.app.ui.SuccessCard
+import com.jobhunter2.app.presentation.ui.FailureMessage
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.Revealed
+import com.jobhunter2.app.presentation.ui.SecondaryButton
+import com.jobhunter2.app.presentation.ui.SuccessCard
 
 @Composable
 fun ProfileScreen(viewModel: ProfileViewModel, onOpen: (Screen) -> Unit, onSignedOut: () -> Unit) {

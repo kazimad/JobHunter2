@@ -1,4 +1,4 @@
-package com.jobhunter2.app.ui
+package com.jobhunter2.app.presentation.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

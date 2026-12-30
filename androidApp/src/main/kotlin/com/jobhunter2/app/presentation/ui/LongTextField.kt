@@ -1,4 +1,4 @@
-package com.jobhunter2.app.ui
+package com.jobhunter2.app.presentation.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldLineLimits

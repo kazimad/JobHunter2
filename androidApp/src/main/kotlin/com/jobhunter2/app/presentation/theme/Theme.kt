@@ -1,4 +1,4 @@
-package com.jobhunter2.app.theme
+package com.jobhunter2.app.presentation.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape

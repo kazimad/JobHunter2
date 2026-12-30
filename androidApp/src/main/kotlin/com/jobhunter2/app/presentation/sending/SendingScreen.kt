@@ -1,4 +1,4 @@
-package com.jobhunter2.app.sending
+package com.jobhunter2.app.presentation.sending
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,10 +23,10 @@ import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.presentation.sending.SendingIntent
 import com.jobhunter2.app.presentation.sending.SendingState
 import com.jobhunter2.app.presentation.sending.SendingViewModel
-import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.DeleteButton
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.StatusText
+import com.jobhunter2.app.presentation.ui.BackBar
+import com.jobhunter2.app.presentation.ui.DeleteButton
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.StatusText
 
 /** For the user this is the same screen as the analysis: it has the same title, and the analysis takes its place. */
 @Composable

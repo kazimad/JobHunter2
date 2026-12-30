@@ -1,4 +1,4 @@
-package com.jobhunter2.app.outbox
+package com.jobhunter2.app.data.outbox
 
 import android.content.Context
 import androidx.work.BackoffPolicy

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.sending
+package com.jobhunter2.app.presentation.sending
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column

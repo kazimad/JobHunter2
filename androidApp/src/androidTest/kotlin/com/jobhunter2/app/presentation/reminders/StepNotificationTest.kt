@@ -1,4 +1,4 @@
-package com.jobhunter2.app.reminders
+package com.jobhunter2.app.presentation.reminders
 
 import android.Manifest
 import android.app.Notification
@@ -10,7 +10,7 @@ import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
-import com.jobhunter2.app.ui.withLanguage
+import com.jobhunter2.app.presentation.ui.withLanguage
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

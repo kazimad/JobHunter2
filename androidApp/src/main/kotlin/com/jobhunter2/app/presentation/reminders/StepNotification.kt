@@ -1,4 +1,4 @@
-package com.jobhunter2.app.reminders
+package com.jobhunter2.app.presentation.reminders
 
 import android.app.KeyguardManager
 import android.app.Notification
@@ -10,8 +10,8 @@ import android.os.Bundle
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.app.MainActivity
 import com.jobhunter2.app.R
-import com.jobhunter2.app.applications.title
 import com.jobhunter2.app.domain.reminders.StepNotice
+import com.jobhunter2.app.presentation.applications.title
 
 /**
  * The real notification (spec 003, FR-20 and FR-24).

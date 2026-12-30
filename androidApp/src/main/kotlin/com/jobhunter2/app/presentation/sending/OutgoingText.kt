@@ -1,10 +1,10 @@
-package com.jobhunter2.app.sending
+package com.jobhunter2.app.presentation.sending
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.jobhunter2.app.R
 import com.jobhunter2.app.domain.outbox.OutgoingStatus
-import com.jobhunter2.app.ui.limitText
+import com.jobhunter2.app.presentation.ui.limitText
 import kotlin.time.Instant
 
 /** What happened, in the words of spec 003, FR-3 and FR-8. [opensAt] is only for a reached limit. */

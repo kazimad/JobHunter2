@@ -6,8 +6,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.jobhunter2.app.navigation.AppNavigation
-import com.jobhunter2.app.theme.JobHunterTheme
+import com.jobhunter2.app.presentation.navigation.AppNavigation
+import com.jobhunter2.app.presentation.theme.JobHunterTheme
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 

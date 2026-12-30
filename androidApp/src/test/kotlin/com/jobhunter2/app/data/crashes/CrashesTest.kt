@@ -1,4 +1,4 @@
-package com.jobhunter2.app.crashes
+package com.jobhunter2.app.data.crashes
 
 import com.jobhunter2.api.Vacancy
 import kotlinx.serialization.json.Json

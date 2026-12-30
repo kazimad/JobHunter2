@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue

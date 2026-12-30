@@ -1,4 +1,4 @@
-package com.jobhunter2.app.ui
+package com.jobhunter2.app.presentation.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Spacer

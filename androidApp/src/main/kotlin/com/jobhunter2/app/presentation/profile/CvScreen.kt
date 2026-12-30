@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -32,14 +32,14 @@ import com.jobhunter2.app.presentation.profile.CvAnswer
 import com.jobhunter2.app.presentation.profile.CvIntent
 import com.jobhunter2.app.presentation.profile.CvState
 import com.jobhunter2.app.presentation.profile.CvViewModel
-import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.DeleteButton
-import com.jobhunter2.app.ui.FailureMessage
-import com.jobhunter2.app.ui.LoadFailure
-import com.jobhunter2.app.ui.LongTextField
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.Revealed
-import com.jobhunter2.app.ui.SuccessCard
+import com.jobhunter2.app.presentation.ui.BackBar
+import com.jobhunter2.app.presentation.ui.DeleteButton
+import com.jobhunter2.app.presentation.ui.FailureMessage
+import com.jobhunter2.app.presentation.ui.LoadFailure
+import com.jobhunter2.app.presentation.ui.LongTextField
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.Revealed
+import com.jobhunter2.app.presentation.ui.SuccessCard
 
 @Composable
 fun CvScreen(viewModel: CvViewModel, field: CvField, onBack: () -> Unit, onSignIn: () -> Unit) {

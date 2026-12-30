@@ -1,4 +1,4 @@
-package com.jobhunter2.app.profile
+package com.jobhunter2.app.presentation.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -61,20 +61,20 @@ import com.jobhunter2.analysis.LanguageSkill
 import com.jobhunter2.analysis.Period
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.R
-import com.jobhunter2.app.analysis.id
+import com.jobhunter2.app.presentation.analysis.id
 import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.presentation.profile.CriteriaForm
 import com.jobhunter2.app.presentation.profile.CriteriaIntent
 import com.jobhunter2.app.presentation.profile.CriteriaState
 import com.jobhunter2.app.presentation.profile.CriteriaViewModel
-import com.jobhunter2.app.ui.BackBar
-import com.jobhunter2.app.ui.BottomBar
-import com.jobhunter2.app.ui.FailureMessage
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.LoadFailure
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.SectionTitle
-import com.jobhunter2.app.ui.isFontLarge
+import com.jobhunter2.app.presentation.ui.BackBar
+import com.jobhunter2.app.presentation.ui.BottomBar
+import com.jobhunter2.app.presentation.ui.FailureMessage
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.LoadFailure
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.SectionTitle
+import com.jobhunter2.app.presentation.ui.isFontLarge
 import kotlinx.serialization.json.Json
 
 @Composable

@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement

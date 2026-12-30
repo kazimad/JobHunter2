@@ -1,4 +1,4 @@
-package com.jobhunter2.app.reminders
+package com.jobhunter2.app.presentation.reminders
 
 import android.Manifest
 import android.content.Context

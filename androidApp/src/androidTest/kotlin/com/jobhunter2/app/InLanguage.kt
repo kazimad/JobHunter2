@@ -8,8 +8,8 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import com.jobhunter2.app.theme.JobHunterTheme
-import com.jobhunter2.app.ui.withLanguage
+import com.jobhunter2.app.presentation.theme.JobHunterTheme
+import com.jobhunter2.app.presentation.ui.withLanguage
 import kotlinx.coroutines.awaitCancellation
 import java.util.Locale
 

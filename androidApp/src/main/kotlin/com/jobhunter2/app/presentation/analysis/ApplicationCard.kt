@@ -1,4 +1,4 @@
-package com.jobhunter2.app.analysis
+package com.jobhunter2.app.presentation.analysis
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,21 +44,21 @@ import com.jobhunter2.analysis.MAX_NOTE_LENGTH
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.app.R
-import com.jobhunter2.app.applications.title
 import com.jobhunter2.app.domain.applications.isStepAfterAWeek
 import com.jobhunter2.app.presentation.analysis.AnalysisIntent
 import com.jobhunter2.app.presentation.analysis.label
-import com.jobhunter2.app.ui.BottomBar
-import com.jobhunter2.app.ui.Card
-import com.jobhunter2.app.ui.Hint
-import com.jobhunter2.app.ui.InAppLanguage
-import com.jobhunter2.app.ui.LongTextField
-import com.jobhunter2.app.ui.PrimaryButton
-import com.jobhunter2.app.ui.SecondaryButton
-import com.jobhunter2.app.ui.VacancyTextSaver
-import com.jobhunter2.app.ui.dateText
-import com.jobhunter2.app.ui.isFontLarge
-import com.jobhunter2.app.ui.language
+import com.jobhunter2.app.presentation.applications.title
+import com.jobhunter2.app.presentation.ui.BottomBar
+import com.jobhunter2.app.presentation.ui.Card
+import com.jobhunter2.app.presentation.ui.Hint
+import com.jobhunter2.app.presentation.ui.InAppLanguage
+import com.jobhunter2.app.presentation.ui.LongTextField
+import com.jobhunter2.app.presentation.ui.PrimaryButton
+import com.jobhunter2.app.presentation.ui.SecondaryButton
+import com.jobhunter2.app.presentation.ui.VacancyTextSaver
+import com.jobhunter2.app.presentation.ui.dateText
+import com.jobhunter2.app.presentation.ui.isFontLarge
+import com.jobhunter2.app.presentation.ui.language
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration.Companion.days
 

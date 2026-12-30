@@ -1,4 +1,4 @@
-package com.jobhunter2.app.ui
+package com.jobhunter2.app.presentation.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
