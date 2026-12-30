@@ -24,6 +24,9 @@ import com.jobhunter2.app.presentation.profile.CvViewModel
 import com.jobhunter2.app.presentation.profile.ProfileViewModel
 import com.jobhunter2.app.presentation.sending.SendingViewModel
 import com.jobhunter2.app.presentation.share.screenFor
+import com.jobhunter2.ios.data.DeletionMark
+import com.jobhunter2.ios.data.SessionVault
+import com.jobhunter2.ios.data.VaultSessionStore
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.Flow

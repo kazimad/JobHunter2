@@ -3,7 +3,6 @@ package com.jobhunter2.app.presentation.applications
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.app.domain.applications.SavedApplication
-import com.jobhunter2.app.domain.applications.today
 import com.jobhunter2.app.domain.outbox.Outgoing
 import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import kotlinx.datetime.LocalDate

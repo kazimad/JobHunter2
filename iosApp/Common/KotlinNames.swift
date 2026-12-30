@@ -9,6 +9,7 @@ import Phone
 // Swift export keeps the packages of Kotlin. Two modules have a package with the name `analysis`, so the short names are here.
 
 typealias App = ExportedKotlinPackages.com.jobhunter2.app
+typealias Ios = ExportedKotlinPackages.com.jobhunter2.ios
 
 typealias Instant = ExportedKotlinPackages.kotlin.time.Instant
 typealias LocalDate = ExportedKotlinPackages.kotlinx.datetime.LocalDate
@@ -41,9 +42,9 @@ typealias OutgoingStatus = App.domain.outbox.OutgoingStatus
 typealias Unsent = App.domain.account.Unsent
 
 typealias PhoneClient = Phone.PhoneClient
-typealias PhoneWords = Phone.PhoneWords
-typealias FactLine = Phone.FactLine
-typealias StopLine = Phone.StopLine
+typealias PhoneWords = Ios.presentation.PhoneWords
+typealias FactLine = Ios.presentation.FactLine
+typealias StopLine = Ios.presentation.StopLine
 
 typealias AnalysisState = App.presentation.analysis.AnalysisState
 typealias AnalysisIntent = App.presentation.analysis.AnalysisIntent

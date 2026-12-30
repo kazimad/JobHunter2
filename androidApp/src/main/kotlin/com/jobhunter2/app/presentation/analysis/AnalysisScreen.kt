@@ -63,7 +63,6 @@ import com.jobhunter2.app.presentation.analysis.AnalysisState
 import com.jobhunter2.app.presentation.analysis.AnalysisViewModel
 import com.jobhunter2.app.presentation.analysis.Decision
 import com.jobhunter2.app.presentation.analysis.FactWords
-import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.presentation.applications.title
 import com.jobhunter2.app.presentation.reminders.isAllowedNow
 import com.jobhunter2.app.presentation.reminders.openNotificationSettings

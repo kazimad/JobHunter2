@@ -54,7 +54,7 @@ final class TestPhone: @unchecked Sendable {
     }
 }
 
-final class MemoryVault: KotlinBase, Phone.SessionVault, @unchecked Sendable {
+final class MemoryVault: KotlinBase, Ios.data.SessionVault, @unchecked Sendable {
     private let lock = NSLock()
     private var value: String?
 

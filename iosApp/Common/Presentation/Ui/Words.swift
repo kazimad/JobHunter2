@@ -122,7 +122,7 @@ struct WebLink {
 
 /// How long a text may be.
 enum TextLimits {
-    static let vacancy = Int(Phone.Limits.shared.shortestVacancy) ... Int(Phone.Limits.shared.longestVacancy)
-    static let cv = Int(Phone.Limits.shared.cv)
-    static let note = Int(Phone.Limits.shared.note)
+    static let vacancy = Int(Ios.presentation.Limits.shared.shortestVacancy) ... Int(Ios.presentation.Limits.shared.longestVacancy)
+    static let cv = Int(Ios.presentation.Limits.shared.cv)
+    static let note = Int(Ios.presentation.Limits.shared.note)
 }

@@ -59,8 +59,8 @@ struct CriteriaDraft: Equatable {
     var needsParallelWork: Bool
 
     init(_ form: CriteriaForm) {
-        workModes = Set(WorkMode.allCases.filter { form.has(mode: $0) })
-        contracts = Set(ContractType.allCases.filter { form.has(contract: $0) })
+        workModes = Set(WorkMode.allCases.filter { Ios.presentation.has(form, mode: $0) })
+        contracts = Set(ContractType.allCases.filter { Ios.presentation.has(form, contract: $0) })
         polish = form.polish
         english = form.english
         hours = form.hours
@@ -71,7 +71,7 @@ struct CriteriaDraft: Equatable {
     }
 
     var form: CriteriaForm {
-        Phone.criteriaForm(
+        Ios.presentation.criteriaForm(
             workModes: workModes.map(\.description), contracts: contracts.map(\.description), polish: polish, english: english, hours: hours, rate: rate,
             currency: currency, period: period, needsParallelWork: needsParallelWork
         )
@@ -96,7 +96,7 @@ private struct CriteriaFields: View {
         self.onIntent = onIntent
         self.onSignIn = onSignIn
         self.onList = onList
-        _draft = State(initialValue: CriteriaDraft(Phone.criteriaForm(saved: state.saved)))
+        _draft = State(initialValue: CriteriaDraft(Ios.presentation.criteriaForm(saved: state.saved)))
     }
 
     var body: some View {

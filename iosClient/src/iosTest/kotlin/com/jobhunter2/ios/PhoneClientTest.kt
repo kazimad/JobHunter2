@@ -5,6 +5,7 @@ import com.jobhunter2.app.domain.account.GoogleAccounts
 import com.jobhunter2.app.domain.account.GoogleAnswer
 import com.jobhunter2.app.domain.reminders.StepNotice
 import com.jobhunter2.app.presentation.applications.ApplicationsState
+import com.jobhunter2.ios.data.FakeVault
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

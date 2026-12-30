@@ -6,6 +6,8 @@ import UserNotifications
 struct RootView: View {
     let client: PhoneClient
     @Bindable var navigator: Navigator
+    /// The app leaves the screen, so something else has to send what waits.
+    let onSleep: () -> Void
     @Environment(\.scenePhase) private var phase
     @State private var notifications = NotificationAccess()
     @State private var isStarted = false
@@ -49,7 +51,7 @@ struct RootView: View {
                 await notifications.look()
                 await askForNotifications()
             case .background:
-                SendingTask.schedule()
+                onSleep()
                 await finishWork()
             default: break
             }

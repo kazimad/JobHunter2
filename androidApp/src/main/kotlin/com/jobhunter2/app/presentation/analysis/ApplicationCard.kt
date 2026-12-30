@@ -46,7 +46,6 @@ import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.app.R
 import com.jobhunter2.app.domain.applications.isStepAfterAWeek
 import com.jobhunter2.app.presentation.analysis.AnalysisIntent
-import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.presentation.applications.title
 import com.jobhunter2.app.presentation.ui.BottomBar
 import com.jobhunter2.app.presentation.ui.Card

@@ -48,7 +48,6 @@ import com.jobhunter2.app.R
 import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.presentation.analysis.AnalysisState
 import com.jobhunter2.app.presentation.analysis.FactWords
-import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.presentation.theme.LocalPalette
 import com.jobhunter2.app.presentation.ui.Card
 import com.jobhunter2.app.presentation.ui.Hint

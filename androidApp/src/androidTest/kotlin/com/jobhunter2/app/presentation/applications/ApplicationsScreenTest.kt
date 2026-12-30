@@ -32,7 +32,6 @@ import com.jobhunter2.app.presentation.applications.ApplicationsState
 import com.jobhunter2.app.presentation.applications.ListRow
 import com.jobhunter2.app.presentation.applications.Section
 import com.jobhunter2.app.presentation.applications.SectionKind
-import com.jobhunter2.app.presentation.applications.sections
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus

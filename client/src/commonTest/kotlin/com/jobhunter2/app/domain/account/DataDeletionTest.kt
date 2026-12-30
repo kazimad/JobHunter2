@@ -8,7 +8,6 @@ import com.jobhunter2.app.FakeOutgoingDao
 import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
-import com.jobhunter2.app.data.storage.clear
 import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list

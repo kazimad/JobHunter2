@@ -1,4 +1,4 @@
-package com.jobhunter2.ios
+package com.jobhunter2.ios.data
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSDate

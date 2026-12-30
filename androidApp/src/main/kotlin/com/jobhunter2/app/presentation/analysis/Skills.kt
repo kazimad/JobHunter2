@@ -40,7 +40,6 @@ import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.presentation.analysis.AnalysisIntent
 import com.jobhunter2.app.presentation.analysis.AnalysisState
 import com.jobhunter2.app.presentation.analysis.Words
-import com.jobhunter2.app.presentation.analysis.label
 import com.jobhunter2.app.presentation.theme.LocalPalette
 import com.jobhunter2.app.presentation.ui.FailureMessage
 import com.jobhunter2.app.presentation.ui.FoldArrow

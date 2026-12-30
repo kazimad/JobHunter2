@@ -1,4 +1,4 @@
-package com.jobhunter2.ios
+package com.jobhunter2.ios.presentation
 
 import com.jobhunter2.analysis.ContractType
 import com.jobhunter2.analysis.Criteria

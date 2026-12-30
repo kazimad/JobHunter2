@@ -4,7 +4,7 @@ import Phone
 import Security
 
 /// The session is only on this phone: not in iCloud and not in a copy. The sending in the background reads it on a locked phone.
-final class SessionKeychain: KotlinBase, Phone.SessionVault {
+final class SessionKeychain: KotlinBase, Ios.data.SessionVault {
     private let service: String
 
     init(service: String = "session") {

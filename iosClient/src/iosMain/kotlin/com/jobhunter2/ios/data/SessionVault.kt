@@ -1,4 +1,4 @@
-package com.jobhunter2.ios
+package com.jobhunter2.ios.data
 
 import com.jobhunter2.app.domain.account.SessionStore
 import kotlinx.coroutines.flow.Flow

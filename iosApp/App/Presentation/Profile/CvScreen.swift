@@ -83,7 +83,10 @@ private struct CvAnswerCard: View {
         switch answer.sealedType() {
         case .deleted: SuccessCard(title: words(.cvDeleted), text: nil)
         case let .saved(it):
-            let removed = ContactKind.allCases.filter { it.value.hasRemoved(kind: $0) }.map { words(name($0)) }.joined(separator: ", ")
+            let removed = ContactKind.allCases
+                .filter { Ios.presentation.hasRemoved(it.value, kind: $0) }
+                .map { words(name($0)) }
+                .joined(separator: ", ")
             SuccessCard(title: words(removed.isEmpty ? .cvNothingRemoved : .cvRemoved(removed)), text: .cvCheck)
         }
     }
