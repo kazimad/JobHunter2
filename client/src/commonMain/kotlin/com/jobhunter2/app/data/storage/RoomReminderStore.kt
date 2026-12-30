@@ -2,9 +2,11 @@ package com.jobhunter2.app.data.storage
 
 import com.jobhunter2.app.domain.applications.SavedApplication
 import com.jobhunter2.app.domain.reminders.ReminderStore
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+@Inject
 class RoomReminderStore(
     private val dao: ApplicationDao,
 ) : ReminderStore {

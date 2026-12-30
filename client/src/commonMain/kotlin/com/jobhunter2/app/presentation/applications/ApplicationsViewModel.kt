@@ -7,6 +7,7 @@ import com.jobhunter2.app.domain.applications.ApplicationRepository
 import com.jobhunter2.app.domain.applications.today
 import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +40,7 @@ sealed interface ApplicationsIntent {
 }
 
 /** The list is in the database of the phone, the server only refreshes it (spec 003, FR-25 and FR-27). */
+@Inject
 class ApplicationsViewModel internal constructor(
     private val applications: ApplicationRepository,
     private val outbox: Outbox,

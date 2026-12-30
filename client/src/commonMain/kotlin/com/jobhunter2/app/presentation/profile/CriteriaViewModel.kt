@@ -6,6 +6,7 @@ import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.domain.api.ApiResult
 import com.jobhunter2.app.domain.profile.ProfileRepository
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -37,6 +38,7 @@ sealed interface CriteriaIntent {
 }
 
 /** The criteria are only on the server (spec 004, FR-11): next to a verdict of the server there can be no other criteria. */
+@Inject
 class CriteriaViewModel internal constructor(
     private val profiles: ProfileRepository,
 ) : MviViewModel<CriteriaState, CriteriaIntent>(CriteriaState()) {

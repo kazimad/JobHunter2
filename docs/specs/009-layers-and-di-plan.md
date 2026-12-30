@@ -101,7 +101,7 @@
 | T64 | **Сделано 2026-12-30.** Переезд `:client` по слоям, папка схем, `@SerialName`, `LayersTest`, имена в Swift | `identityHash` тот же, миграции 1→4 проходят, `LayersTest` ловит чужой импорт | T63 | M |
 | T65 | **Сделано 2026-12-30.** Переезд `:androidApp`: манифест, `WorkerFactory` | Задача старой версии выполняется после обновления | T64 | M |
 | T66 | **Сделано 2026-12-30.** Переезд `:iosClient` и `iosApp` | Тесты `Tests` и `UITests` зелёные | T64 | M |
-| T67 | `ClientGraph` вместо `ClientContainer` | `ClientContainer` удалён, `ClientGraphTest` открывает все 8 экранов | T62, T64 | M |
+| T67 | **Сделано 2026-12-30.** `ClientGraph` вместо `ClientContainer` | `ClientContainer` удалён, `ClientGraphTest` открывает все 8 экранов | T62, T64 | M |
 | T68 | `AndroidGraph`, зависимости workers через конструктор | `JobHunterApp` создаёт только граф | T65, T67 | S |
 | T69 | ADR-044, ADR-045, ARCHITECTURE, DEVELOPMENT, ROADMAP | Документы описывают слои и граф | T68, T66 | S |
 

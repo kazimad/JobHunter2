@@ -3,6 +3,9 @@ package com.jobhunter2.app.domain.reminders
 import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.app.domain.applications.SavedApplication
 import com.jobhunter2.app.domain.applications.today
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,6 +52,8 @@ interface ReminderStore {
  * Reminds of the next steps (spec 003, FR-20…FR-22). The database knows which reminders have not come yet, so nothing is lost after a
  * restart of the phone, and nothing comes twice.
  */
+@Inject
+@SingleIn(AppScope::class)
 class Reminders(
     private val store: ReminderStore,
     private val notice: StepNotice,

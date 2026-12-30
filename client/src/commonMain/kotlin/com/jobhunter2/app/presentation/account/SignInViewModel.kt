@@ -7,6 +7,7 @@ import com.jobhunter2.app.domain.account.SignInAnswer
 import com.jobhunter2.app.domain.account.SignInFailure
 import com.jobhunter2.app.domain.account.Unsent
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -28,6 +29,7 @@ sealed interface SignInIntent {
     data object Refuse : SignInIntent
 }
 
+@Inject
 class SignInViewModel internal constructor(
     private val account: Account,
 ) : MviViewModel<SignInState, SignInIntent>(SignInState()) {

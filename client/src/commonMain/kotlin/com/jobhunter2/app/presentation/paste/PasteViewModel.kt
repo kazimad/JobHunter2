@@ -5,6 +5,9 @@ import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -43,9 +46,10 @@ sealed interface PasteIntent {
 }
 
 /** [editedKey] is a saved vacancy whose text the server did not accept. The user corrects it here. */
+@AssistedInject
 class PasteViewModel internal constructor(
-    private val editedKey: String?,
-    problem: PasteProblem?,
+    @Assisted private val editedKey: String?,
+    @Assisted problem: PasteProblem?,
     private val outbox: Outbox,
 ) : MviViewModel<PasteState, PasteIntent>(PasteState(draft = "".takeIf { editedKey == null }, problem = problem)) {
     val state: StateFlow<PasteState> = states
@@ -91,5 +95,10 @@ class PasteViewModel internal constructor(
             outbox.delete(key)
             setState { copy(isDeleted = true) }
         }
+    }
+
+    @AssistedFactory
+    internal fun interface Factory {
+        fun create(editedKey: String?, problem: PasteProblem?): PasteViewModel
     }
 }

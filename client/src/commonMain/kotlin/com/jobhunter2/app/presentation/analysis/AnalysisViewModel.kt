@@ -20,6 +20,9 @@ import com.jobhunter2.app.domain.applications.withoutCvQuotes
 import com.jobhunter2.app.domain.outbox.Network
 import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -125,8 +128,9 @@ sealed interface AnalysisIntent {
  * Shows what the server decided and what the user decided. Everything comes from the database of the phone, except the quotes from
  * the CV. The server is asked while the analysis or the comparison runs and the screen is visible (spec 003, FR-7).
  */
+@AssistedInject
 class AnalysisViewModel internal constructor(
-    private val id: String,
+    @Assisted private val id: String,
     private val applications: ApplicationRepository,
     private val network: Network,
     private val time: TimeSource = TimeSource.Monotonic,
@@ -320,4 +324,9 @@ class AnalysisViewModel internal constructor(
     private val OpenApplication.hasOldVerdict get() = isOutdated == true && vacancy?.status == VacancyStatus.DONE
 
     private fun isLate() = started.elapsedNow() >= 2.minutes
+
+    @AssistedFactory
+    internal fun interface Factory {
+        fun create(id: String): AnalysisViewModel
+    }
 }

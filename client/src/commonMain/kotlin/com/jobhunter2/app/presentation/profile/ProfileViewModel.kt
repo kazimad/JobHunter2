@@ -12,6 +12,7 @@ import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.domain.profile.ProfileRepository
 import com.jobhunter2.app.presentation.mvi.MviViewModel
 import com.jobhunter2.app.presentation.profile.ProfileState.Deletion
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -70,6 +71,7 @@ sealed interface ProfileIntent {
     data object DeleteEverything : ProfileIntent
 }
 
+@Inject
 class ProfileViewModel internal constructor(
     private val profiles: ProfileRepository,
     private val account: Account,

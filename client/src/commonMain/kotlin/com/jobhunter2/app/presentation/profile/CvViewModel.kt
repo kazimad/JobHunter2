@@ -7,6 +7,7 @@ import com.jobhunter2.app.domain.api.ApiResult
 import com.jobhunter2.app.domain.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.domain.profile.ProfileRepository
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -45,6 +46,7 @@ sealed interface CvIntent {
     data object Delete : CvIntent
 }
 
+@Inject
 class CvViewModel internal constructor(
     private val profiles: ProfileRepository,
 ) : MviViewModel<CvState, CvIntent>(CvState()) {

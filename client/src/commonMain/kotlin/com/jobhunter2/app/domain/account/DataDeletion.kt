@@ -6,12 +6,17 @@ import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.domain.applications.ApplicationRepository
 import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.domain.profile.ProfileRepository
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Deletes everything about the user, first on the server and then on the phone (spec 004, FR-22 and FR-23). */
+@Inject
+@SingleIn(AppScope::class)
 class DataDeletion(
     private val profiles: ProfileRepository,
     private val applications: ApplicationRepository,

@@ -128,7 +128,7 @@ fun AppScreens(
 ) {
     val client = app.client
     LifecycleStartEffect(client) {
-        client.resume()
+        client.appResume.resume()
         onStopOrDispose { }
     }
     AskForNotifications(client.applications.hasSteps, app.stepNotification::isAllowed)

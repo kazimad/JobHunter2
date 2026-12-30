@@ -4,6 +4,9 @@ import androidx.lifecycle.viewModelScope
 import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.presentation.mvi.MviViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -31,8 +34,9 @@ sealed interface SendingIntent {
 }
 
 /** Only shows the vacancy, the [outbox] sends it. */
+@AssistedInject
 class SendingViewModel internal constructor(
-    private val key: String,
+    @Assisted private val key: String,
     private val outbox: Outbox,
 ) : MviViewModel<SendingState, SendingIntent>(SendingState()) {
     val state: StateFlow<SendingState> = states
@@ -68,5 +72,10 @@ class SendingViewModel internal constructor(
                 }
             }
         }
+    }
+
+    @AssistedFactory
+    internal fun interface Factory {
+        fun create(key: String): SendingViewModel
     }
 }

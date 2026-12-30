@@ -9,6 +9,9 @@ import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.domain.outbox.Outgoing
 import com.jobhunter2.app.domain.outbox.OutgoingStatus
 import com.jobhunter2.app.domain.outbox.SendingSchedule
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,6 +28,8 @@ import kotlin.uuid.Uuid
  * There are two ways to send. [scope] does it at once, while the user is looking. [schedule] asks the system to call [sendAll]
  * when there is a network, even if the app is closed. When both take the same vacancy, the second one waits and finds it sent.
  */
+@Inject
+@SingleIn(AppScope::class)
 class RoomOutbox(
     private val dao: OutgoingDao,
     private val api: JobHunterApi,

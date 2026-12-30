@@ -16,7 +16,7 @@ import com.jobhunter2.app.data.crashes.reportCrashes
 import com.jobhunter2.app.data.outbox.OutboxWorker
 import com.jobhunter2.app.data.reminders.ReminderWorker
 import com.jobhunter2.app.data.storage.AppDatabase
-import com.jobhunter2.app.di.ClientContainer
+import com.jobhunter2.app.di.clientGraphFactory
 import com.jobhunter2.app.presentation.reminders.StepNotification
 import io.ktor.client.engine.okhttp.OkHttp
 
@@ -33,7 +33,7 @@ class JobHunterApp :
     private val shownActivity = ShownActivity()
     val stepNotification by lazy { StepNotification(this) }
     val client by lazy {
-        ClientContainer(
+        clientGraphFactory().create(
             serverUrl = BuildConfig.SERVER_URL,
             engine = OkHttp.create(),
             sessions = EncryptedSessionStore(connectionStore, KeystoreCipher()),

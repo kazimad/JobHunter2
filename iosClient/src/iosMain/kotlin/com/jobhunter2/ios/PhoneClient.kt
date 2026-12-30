@@ -6,7 +6,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.jobhunter2.api.Application
 import com.jobhunter2.app.data.storage.AppDatabase
-import com.jobhunter2.app.di.ClientContainer
+import com.jobhunter2.app.di.ClientGraph
+import com.jobhunter2.app.di.clientGraphFactory
 import com.jobhunter2.app.domain.account.GoogleAccounts
 import com.jobhunter2.app.domain.applications.isStepAfterAWeek
 import com.jobhunter2.app.domain.reminders.StepDay
@@ -55,7 +56,7 @@ class PhoneClient(
     private val folder = "$groupFolder/Data"
     private val deletion = DeletionMark("$folder/deletion")
     private val sessions = VaultSessionStore(vault, deletion, isWindow)
-    private val client: ClientContainer
+    private val client: ClientGraph
 
     init {
         // The Keychain outlives the app. Without the folder this is the first start, and an old session is not of this app (AC-50).
@@ -64,7 +65,7 @@ class PhoneClient(
             createFolder(folder)
         }
         client =
-            ClientContainer(
+            clientGraphFactory().create(
                 serverUrl = serverUrl,
                 engine = quietEngine(),
                 sessions = sessions,
@@ -93,7 +94,7 @@ class PhoneClient(
     /** The app or the window is open again: the other process can have changed everything. */
     suspend fun resume() {
         sessions.lookAgain()
-        client.resume()
+        client.appResume.resume()
         // iOS has shown the reminders by itself. Here they only get their mark, and the plan is made again.
         client.reminders.remind()
     }

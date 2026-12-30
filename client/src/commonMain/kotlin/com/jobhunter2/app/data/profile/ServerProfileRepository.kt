@@ -8,6 +8,7 @@ import com.jobhunter2.app.data.api.JobHunterApi
 import com.jobhunter2.app.domain.api.ApiFailure
 import com.jobhunter2.app.domain.api.ApiResult
 import com.jobhunter2.app.domain.profile.ProfileRepository
+import dev.zacsweers.metro.Inject
 
 /** The phone has answers of the server about the old profile. */
 interface OldAnswers {
@@ -18,6 +19,7 @@ interface OldAnswers {
     suspend fun cvSaved()
 }
 
+@Inject
 class ServerProfileRepository(
     private val api: JobHunterApi,
     private val answers: OldAnswers,

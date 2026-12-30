@@ -7,6 +7,9 @@ import com.jobhunter2.app.domain.api.ApiResult
 import com.jobhunter2.app.domain.applications.ApplicationRepository
 import com.jobhunter2.app.domain.outbox.Outbox
 import com.jobhunter2.app.domain.profile.ProfileRepository
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +50,8 @@ sealed interface SignInAnswer {
 }
 
 /** Who uses the app on this phone (spec 005). The server decides who may come in, the phone only keeps the data of people apart. */
+@Inject
+@SingleIn(AppScope::class)
 class Account(
     private val sessions: SessionStore,
     private val server: SignInServer,
