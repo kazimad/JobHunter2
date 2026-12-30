@@ -1,6 +1,6 @@
 # 009. План: слои Domain, Data, Presentation и Metro DI
 
-- **Статус:** принят автором 2026-12-30, в работе
+- **Статус:** принят автором 2026-12-30, выполнен 2026-12-30
 - **Поведение приложений не меняется.** Поэтому новой спеки нет, есть только этот план
 
 ## 1. Цель и границы
@@ -29,7 +29,7 @@
 | `metrox-viewmodel` | Не берём | 8 ViewModel граф отдаёт сам, iOS вызывает их через `PhoneClient` |
 | `metrox-android` | Не берём | Нужен API 28, у нас `minSdk` 26 |
 
-Решения станут ADR-044 (слои) и ADR-045 (Metro). ADR-045 заменит слова «no library» в ADR-018 и ADR-038.
+Решения записаны в ADR-044 (слои) и ADR-045 (Metro). ADR-045 заменяет слова «no library» в ADR-018 и ADR-038.
 
 ## 3. Слои
 
@@ -49,7 +49,7 @@
 | `domain` | `Account`, `DataDeletion`, `Reminders`, `NextStep`, `ApiResult`, `ApiFailure`, `OutgoingStatus`, `SessionStore`, `GoogleAccounts`, `StepNotice`, модели `SavedApplication`, `OpenApplication`, `Outgoing`, новые интерфейсы |
 | `data` | `JobHunterApi`, `AppDatabase`, оба DAO, строки таблиц, `ReadAgain`, реализации репозиториев и очереди |
 | `presentation` | 8 ViewModel, `MviViewModel`, `Sections`, `CriteriaForm`, `FactWords`, `Words`, `navigation`, `SharedText` |
-| `di` | `ClientGraph` |
+| `di` | `ClientGraph`, `ClientBindings` |
 
 **Новые интерфейсы в `domain`:**
 
@@ -96,14 +96,14 @@
 
 | ID | Задача | Готово, когда | Зависит от | Размер |
 |---|---|---|---|---|
-| T62 | Проба Metro в отдельной ветке: граф в `:client`, одна ViewModel с параметром, вызов из Swift | Есть ответы: собирается ли Swift export, Room с KSP, release с R8 | – | S |
+| T62 | **Сделано 2026-12-30.** Проба Metro в отдельной ветке: граф в `:client`, одна ViewModel с параметром, вызов из Swift | Есть ответы: собирается ли Swift export, Room с KSP, release с R8 | – | S |
 | T63 | **Сделано 2026-12-30.** Интерфейсы и модели Domain, без переезда файлов | ViewModel не импортируют `JobHunterApi` и Room. Тесты зелёные | – | L |
 | T64 | **Сделано 2026-12-30.** Переезд `:client` по слоям, папка схем, `@SerialName`, `LayersTest`, имена в Swift | `identityHash` тот же, миграции 1→4 проходят, `LayersTest` ловит чужой импорт | T63 | M |
 | T65 | **Сделано 2026-12-30.** Переезд `:androidApp`: манифест, `WorkerFactory` | Задача старой версии выполняется после обновления | T64 | M |
 | T66 | **Сделано 2026-12-30.** Переезд `:iosClient` и `iosApp` | Тесты `Tests` и `UITests` зелёные | T64 | M |
 | T67 | **Сделано 2026-12-30.** `ClientGraph` вместо `ClientContainer` | `ClientContainer` удалён, `ClientGraphTest` открывает все 8 экранов | T62, T64 | M |
 | T68 | **Сделано 2026-12-30.** `AndroidGraph`, зависимости workers через конструктор | `JobHunterApp` создаёт только граф | T65, T67 | S |
-| T69 | ADR-044, ADR-045, ARCHITECTURE, DEVELOPMENT, ROADMAP | Документы описывают слои и граф | T68, T66 | S |
+| T69 | **Сделано 2026-12-30.** ADR-044, ADR-045, ARCHITECTURE, DEVELOPMENT, ROADMAP | Документы описывают слои и граф | T68, T66 | S |
 
 **Что показала T62.** Код пробы лежит в ветке `t62-metro-spike`. В основную работу он не идёт.
 
