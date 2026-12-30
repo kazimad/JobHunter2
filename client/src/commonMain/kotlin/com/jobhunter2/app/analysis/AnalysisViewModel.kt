@@ -15,11 +15,15 @@ import com.jobhunter2.app.api.ApiResult
 import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.applications.moveTo
 import com.jobhunter2.app.applications.today
+import com.jobhunter2.app.di.Network
 import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.storage.ApplicationRepository
 import com.jobhunter2.app.storage.OpenApplication
 import com.jobhunter2.app.storage.withoutCvQuotes
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -126,15 +130,22 @@ sealed interface AnalysisIntent {
  * Shows what the server decided and what the user decided. Everything comes from the database of the phone, except the quotes from
  * the CV. The server is asked while the analysis or the comparison runs and the screen is visible (spec 003, FR-7).
  */
+@AssistedInject
 class AnalysisViewModel internal constructor(
-    private val id: String,
+    @Assisted private val id: String,
     private val api: JobHunterApi,
     private val applications: ApplicationRepository,
-    private val isOnline: () -> Boolean,
+    private val network: Network,
     private val time: TimeSource = TimeSource.Monotonic,
     private val clock: Clock = Clock.System,
 ) : MviViewModel<AnalysisState, AnalysisIntent>(AnalysisState()) {
     val state: StateFlow<AnalysisState> = states
+
+    @AssistedFactory
+    internal fun interface Factory {
+        fun create(id: String): AnalysisViewModel
+    }
+
     private var started = time.markNow()
     private var isShown = false
     private var polling: Job? = null
@@ -312,7 +323,7 @@ class AnalysisViewModel internal constructor(
                     else ->
                         copy(
                             failure = result.failure,
-                            isOffline = !isOnline(),
+                            isOffline = !network.isOnline(),
                             isLate = isLate(),
                             matchFailure = if (old?.isBeingCompared == true) result.failure else matchFailure,
                         )
