@@ -34,9 +34,9 @@ class JobHunterApp : Application() {
             databaseBuilder = Room.databaseBuilder<AppDatabase>(this, "app.db"),
             google = PhoneGoogleAccounts(this, BuildConfig.GOOGLE_CLIENT_ID, shownActivity::activity),
             stepNotice = stepNotification,
-            isOnline = ::isOnline,
-            scheduleSending = { OutboxWorker.schedule(this) },
-            scheduleReminders = { days -> ReminderWorker.schedule(this, days.firstOrNull()?.time) },
+            network = ::isOnline,
+            sendingSchedule = { OutboxWorker.schedule(this) },
+            reminderSchedule = { days -> ReminderWorker.schedule(this, days.firstOrNull()?.time) },
         )
     }
 

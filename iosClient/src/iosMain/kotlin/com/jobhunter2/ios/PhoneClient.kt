@@ -69,9 +69,9 @@ class PhoneClient(
                     Room.databaseBuilder<AppDatabase>("$folder/app.db").setDriver(BundledSQLiteDriver()),
                 google = google,
                 stepNotice = stepNotice,
-                isOnline = isOnline,
-                scheduleSending = scheduleSending,
-                scheduleReminders = scheduleReminders,
+                network = isOnline,
+                sendingSchedule = scheduleSending,
+                reminderSchedule = scheduleReminders,
             )
     }
 

@@ -12,10 +12,10 @@ import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.applications.moveTo
 import com.jobhunter2.app.applications.today
 import com.jobhunter2.app.mvi.MviViewModel
+import com.jobhunter2.app.outbox.Network
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.storage.ApplicationRepository
 import com.jobhunter2.app.storage.OpenApplication
@@ -30,7 +30,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
-import kotlin.uuid.Uuid
 
 data class AnalysisState(
     /** The last analysis, also from the last visit. It stays on the screen when the next request fails. */
@@ -128,9 +127,8 @@ sealed interface AnalysisIntent {
  */
 class AnalysisViewModel internal constructor(
     private val id: String,
-    private val api: JobHunterApi,
     private val applications: ApplicationRepository,
-    private val isOnline: () -> Boolean,
+    private val network: Network,
     private val time: TimeSource = TimeSource.Monotonic,
     private val clock: Clock = Clock.System,
 ) : MviViewModel<AnalysisState, AnalysisIntent>(AnalysisState()) {
@@ -221,9 +219,8 @@ class AnalysisViewModel internal constructor(
         polling?.cancel()
         setState { copy(isBusy = true, matchFailure = null) }
         viewModelScope.launch {
-            val failure = api.compareWithCv(id)
+            val failure = applications.compareWithCv(id)
             started = time.markNow()
-            if (failure == null) applications.comparisonStarted(id)
             setState { copy(isBusy = false, matchFailure = failure) }
             // After a failure too: the CV can be gone, or only the answer is lost.
             poll()
@@ -233,7 +230,7 @@ class AnalysisViewModel internal constructor(
     private suspend fun replaceText(text: String): ApiFailure? {
         // The server would refuse it without reading, and the answer could be lost (spec 002, FR-1).
         if (text.length > OUTGOING_TEXT_LENGTH) return ApiFailure.TextTooLong
-        return startedAgain(api.replaceText(id, text))
+        return startedAgain { applications.replaceText(id, text) }
     }
 
     private suspend fun repeat(): ApiFailure? {
@@ -242,22 +239,18 @@ class AnalysisViewModel internal constructor(
         val link = vacancy.sourceUrl
         return when {
             vacancy.status == VacancyStatus.FAILED && text != null -> replaceText(text)
-            // The server finds the same vacancy by its link and loads the page again (spec 002, FR-17).
-            link != null -> startedAgain(api.createVacancy(link, Uuid.random(), api.session()))
+            link != null -> startedAgain { applications.loadPageAgain(id, link) }
             else -> null
         }
     }
 
-    /** The old result is out of date from now on. */
-    private suspend fun startedAgain(result: ApiResult<*>): ApiFailure? {
-        if (result is ApiResult.Failed) {
-            if (result.failure == ApiFailure.NotFound) applications.gone(id)
-            return result.failure
+    private suspend fun startedAgain(action: suspend () -> ApiFailure?): ApiFailure? {
+        val failure = action()
+        if (failure == null) {
+            started = time.markNow()
+            setState { copy(isLate = false) }
         }
-        started = time.markNow()
-        applications.startedAgain(id)
-        setState { copy(isLate = false) }
-        return null
+        return failure
     }
 
     private fun poll() {
@@ -312,7 +305,7 @@ class AnalysisViewModel internal constructor(
                     else ->
                         copy(
                             failure = result.failure,
-                            isOffline = !isOnline(),
+                            isOffline = !network.isOnline(),
                             isLate = isLate(),
                             matchFailure = if (old?.isBeingCompared == true) result.failure else matchFailure,
                         )

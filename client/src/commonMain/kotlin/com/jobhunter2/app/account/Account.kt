@@ -1,10 +1,11 @@
 package com.jobhunter2.app.account
 
 import com.jobhunter2.api.SignedIn
+import com.jobhunter2.app.AppResume
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.outbox.Outbox
+import com.jobhunter2.app.profile.ProfileRepository
 import com.jobhunter2.app.storage.ApplicationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -48,15 +49,14 @@ sealed interface SignInAnswer {
 /** Who uses the app on this phone (spec 005). The server decides who may come in, the phone only keeps the data of people apart. */
 class Account(
     private val sessions: SessionStore,
-    private val api: JobHunterApi,
+    private val server: SignInServer,
+    private val profiles: ProfileRepository,
     private val google: GoogleAccounts,
     private val outbox: Outbox,
     private val applications: ApplicationRepository,
     private val scope: CoroutineScope,
-    /** Empties the database and its files. */
-    private val clearTables: suspend () -> Unit,
     /** What waits for a session can go now. */
-    private val onEntered: () -> Unit,
+    private val resume: AppResume,
 ) {
     /** The server can have closed the session already, only its answer says that. */
     val isSignedIn: Flow<Boolean> = sessions.session.map { it != null }.distinctUntilChanged()
@@ -68,7 +68,7 @@ class Account(
 
     suspend fun signIn(): SignInAnswer {
         val nonce =
-            when (val result = api.signInNonce()) {
+            when (val result = server.signInNonce()) {
                 is ApiResult.Ok -> result.value.nonce
                 is ApiResult.Failed -> return failed(result.failure)
             }
@@ -80,7 +80,7 @@ class Account(
                 GoogleAnswer.NoAnswer -> return SignInAnswer.Failed(SignInFailure.NO_ANSWER)
             }
         val signedIn =
-            when (val result = api.signIn(idToken)) {
+            when (val result = server.signIn(idToken)) {
                 is ApiResult.Ok -> result.value
                 is ApiResult.Failed -> {
                     if (result.failure == ApiFailure.NotInvited) google.forget()
@@ -96,9 +96,9 @@ class Account(
         withContext(NonCancellable) {
             if (isOther(signedIn)) deleteData()
             sessions.save(signedIn.session, signedIn.accountId)
-            onEntered()
+            resume.resume()
         }
-        val profile = api.profile()
+        val profile = profiles.profile()
         // Any failure means that nobody knows. A form over criteria that are there would be wrong.
         return SignInAnswer.Entered(profile is ApiResult.Ok && profile.value?.criteria == null)
     }
@@ -106,14 +106,14 @@ class Account(
     /** The user keeps the data on the phone, so nobody comes in. */
     suspend fun refuse(signedIn: SignedIn) {
         google.forget()
-        scope.launch { api.signOut(signedIn.session) }
+        scope.launch { server.signOut(signedIn.session) }
     }
 
     /** Works without a network: then the session on the server ends on its own (FR-16). */
     suspend fun signOut() {
         val session = sessions.session.first()
         withContext(NonCancellable) { clearPhone() }
-        if (session != null) scope.launch { api.signOut(session) }
+        if (session != null) scope.launch { server.signOut(session) }
     }
 
     /** After it the app is as new. The next sign-in offers all accounts of Google. */
@@ -128,7 +128,7 @@ class Account(
      */
     private suspend fun deleteData() {
         sessions.deleteSession()
-        applications.forgetEverything(clearTables)
+        applications.forgetEverything()
         sessions.clear()
     }
 

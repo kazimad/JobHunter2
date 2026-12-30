@@ -7,14 +7,14 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.useWriterConnection
-import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingDao
+import com.jobhunter2.app.outbox.OutgoingRow
 
 /** What the server does not have yet, and a copy of what it has: the app must work without a network (spec 003, FR-25). */
 @Database(
     entities = [
-        Outgoing::class,
-        SavedApplication::class,
+        OutgoingRow::class,
+        SavedApplicationRow::class,
         SavedAnalysis::class,
         PendingChange::class,
         ListRefresh::class,

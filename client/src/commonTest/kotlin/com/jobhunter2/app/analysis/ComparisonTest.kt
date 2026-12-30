@@ -7,7 +7,7 @@ import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.json
 import com.jobhunter2.app.repository
-import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.RoomApplicationRepository
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
@@ -327,8 +327,8 @@ class ComparisonTest {
 
     private fun TestScope.viewModel(
         server: FakeServer,
-        applications: ApplicationRepository = repository(server, UnconfinedTestDispatcher(testScheduler)),
-    ) = AnalysisViewModel("v1", server.api(), applications, { true }, testTimeSource)
+        applications: RoomApplicationRepository = repository(server, UnconfinedTestDispatcher(testScheduler)),
+    ) = AnalysisViewModel("v1", applications, { true }, testTimeSource)
 
     private fun TestScope.pass(time: Duration) {
         advanceTimeBy(time)

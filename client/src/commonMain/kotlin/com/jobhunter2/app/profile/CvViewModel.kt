@@ -1,12 +1,9 @@
 package com.jobhunter2.app.profile
 
 import androidx.lifecycle.viewModelScope
-import com.jobhunter2.api.Change
 import com.jobhunter2.api.ContactKind
-import com.jobhunter2.api.ProfileUpdate
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.mvi.MviViewModel
 import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import kotlinx.coroutines.NonCancellable
@@ -48,9 +45,7 @@ sealed interface CvIntent {
 }
 
 class CvViewModel internal constructor(
-    private val api: JobHunterApi,
-    /** The server has another CV now, or none. Also when its answer is lost and nobody knows. */
-    private val onSaved: suspend () -> Unit,
+    private val profiles: ProfileRepository,
 ) : MviViewModel<CvState, CvIntent>(CvState()) {
     val state: StateFlow<CvState> = states
 
@@ -72,7 +67,7 @@ class CvViewModel internal constructor(
     private fun load() {
         setState { copy(isBusy = true, failure = null) }
         viewModelScope.launch {
-            when (val result = api.profile()) {
+            when (val result = profiles.profile()) {
                 is ApiResult.Ok ->
                     setState { copy(isLoaded = true, isBusy = false, saved = result.value?.cv, texts = texts + 1) }
                 is ApiResult.Failed -> setState { copy(isBusy = false, failure = result.failure) }
@@ -89,11 +84,7 @@ class CvViewModel internal constructor(
                     ApiResult.Failed(ApiFailure.TextTooLong)
                 } else {
                     // The user can leave the screen, and the server still gets the CV.
-                    withContext(NonCancellable) {
-                        api.saveProfile(ProfileUpdate(cv = Change.To(text))).also {
-                            if (it is ApiResult.Ok || it == ApiResult.Failed(ApiFailure.ServerSilent)) onSaved()
-                        }
-                    }
+                    withContext(NonCancellable) { profiles.saveCv(text) }
                 }
             when (result) {
                 is ApiResult.Ok -> {

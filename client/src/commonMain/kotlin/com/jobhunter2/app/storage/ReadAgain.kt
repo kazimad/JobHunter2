@@ -1,7 +1,7 @@
 package com.jobhunter2.app.storage
 
-import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingDao
+import com.jobhunter2.app.outbox.OutgoingRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -17,20 +17,20 @@ private class ApplicationsReadAgain(
     private val dao: ApplicationDao,
     private val looks: Flow<Int>,
 ) : ApplicationDao by dao {
-    override fun watchAll(): Flow<List<SavedApplication>> = looks.andThen { dao.watchAll() }
+    override fun watchAll(): Flow<List<SavedApplicationRow>> = looks.andThen { dao.watchAll() }
 
     override fun watchRefresh(): Flow<Long?> = looks.andThen { dao.watchRefresh() }
 
-    override fun watch(id: String): Flow<OpenApplication?> = looks.andThen { dao.watch(id) }
+    override fun watch(id: String): Flow<OpenApplicationRow?> = looks.andThen { dao.watch(id) }
 }
 
 private class OutgoingReadAgain(
     private val dao: OutgoingDao,
     private val looks: Flow<Int>,
 ) : OutgoingDao by dao {
-    override fun watch(key: String): Flow<Outgoing?> = looks.andThen { dao.watch(key) }
+    override fun watch(key: String): Flow<OutgoingRow?> = looks.andThen { dao.watch(key) }
 
-    override fun watchUnsent(): Flow<List<Outgoing>> = looks.andThen { dao.watchUnsent() }
+    override fun watchUnsent(): Flow<List<OutgoingRow>> = looks.andThen { dao.watchUnsent() }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

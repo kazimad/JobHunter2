@@ -2,6 +2,7 @@ package com.jobhunter2.app.profile
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.api.ContactKind
+import com.jobhunter2.app.FakeOldAnswers
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.api.ApiFailure
@@ -27,14 +28,14 @@ class CvViewModelTest {
         """{"cv":"Android developer, Kraków","updated_at":"2026-12-25T10:00:00Z","removed_from_cv":["phone","email"]}"""
 
     /** The comparisons on the phone are about the old CV then (spec 006, FR-35). */
-    private var savedTimes = 0
+    private val answers = FakeOldAnswers()
 
     /** AC-31. */
     @Test
     fun `after a save the field has what the server keeps`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(PROFILE) }
-            val viewModel = CvViewModel(server.api()) { savedTimes++ }
+            val viewModel = CvViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CvIntent.Load)
             assertEquals(CvState(isLoaded = true, texts = 1), viewModel.state.value)
 
@@ -46,7 +47,7 @@ class CvViewModelTest {
                 viewModel.state.value,
             )
             assertEquals("""{"cv":"Android developer, Kraków, +48 600 100 200"}""", server.lastBody())
-            assertEquals(1, savedTimes)
+            assertEquals(1, answers.newCvs)
         }
 
     /** AC-19. */
@@ -54,7 +55,7 @@ class CvViewModelTest {
     fun `deleting sends null and empties the field`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(saved) }
-            val viewModel = CvViewModel(server.api()) { savedTimes++ }
+            val viewModel = CvViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CvIntent.Load)
             assertEquals("Android developer, Kraków" to 1, viewModel.state.value.shown)
 
@@ -62,7 +63,7 @@ class CvViewModelTest {
             viewModel.onIntent(CvIntent.Delete)
             assertEquals("""{"cv":null}""", server.lastBody())
             assertEquals(CvState(isLoaded = true, texts = 2, answer = CvAnswer.Deleted), viewModel.state.value)
-            assertEquals(1, savedTimes)
+            assertEquals(1, answers.newCvs)
         }
 
     /** AC-17 and FR-11. */
@@ -70,7 +71,7 @@ class CvViewModelTest {
     fun `a failure keeps the text in the field and the old CV`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(saved) }
-            val viewModel = CvViewModel(server.api()) { savedTimes++ }
+            val viewModel = CvViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CvIntent.Load)
             server.answer = { throw IOException("no network") }
             viewModel.onIntent(CvIntent.Save("A new text"))
@@ -84,7 +85,7 @@ class CvViewModelTest {
             assertEquals(ApiFailure.TextTooLong, viewModel.state.value.failure)
             assertEquals(3, server.requests.size)
             // Only the lost answer counts: the server can have the new CV.
-            assertEquals(1, savedTimes)
+            assertEquals(1, answers.newCvs)
         }
 
     /** AC-46. */
@@ -92,7 +93,7 @@ class CvViewModelTest {
     fun `leaving the screen does not stop the saving`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(saved) }
-            val viewModel = CvViewModel(server.api()) { savedTimes++ }
+            val viewModel = CvViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CvIntent.Load)
             server.answer = {
                 delay(1.seconds)
@@ -100,9 +101,9 @@ class CvViewModelTest {
             }
             viewModel.onIntent(CvIntent.Delete)
             viewModel.viewModelScope.cancel()
-            assertEquals(0, savedTimes)
+            assertEquals(0, answers.newCvs)
             advanceTimeBy(2.seconds)
-            assertEquals(1, savedTimes)
+            assertEquals(1, answers.newCvs)
         }
 
     /** The user comes back from the sign-in. */
@@ -110,7 +111,7 @@ class CvViewModelTest {
     fun `coming back does not replace the text`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(saved) }
-            val viewModel = CvViewModel(server.api()) { savedTimes++ }
+            val viewModel = CvViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CvIntent.Load)
             server.answer = { json("""{"code":"unauthorized"}""", HttpStatusCode.Unauthorized) }
             viewModel.onIntent(CvIntent.Save("A new text"))

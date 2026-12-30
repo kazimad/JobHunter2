@@ -8,17 +8,15 @@ import com.jobhunter2.app.ACCOUNT
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeGoogleAccounts
 import com.jobhunter2.app.FakeOutgoingDao
+import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.SESSION
-import com.jobhunter2.app.appScope
-import com.jobhunter2.app.clearTables
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
 import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.OutgoingStatus
-import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.storage.ApplicationRepository
 import com.jobhunter2.app.viewModelTest
@@ -285,23 +283,8 @@ class AccountTest {
                     if (!isOnline) throw IOException("no network")
                     special(request) ?: answer(request)
                 }
-            val applications = repository(server, dispatcher, saved, sessions)
-            val scope = appScope(dispatcher)
-            val outbox = Outbox(outgoing, server.api(sessions), applications, scope, { isOnline }, schedule = {})
-            val account =
-                Account(
-                    sessions,
-                    server.api(sessions),
-                    google,
-                    outbox,
-                    applications,
-                    scope,
-                    { clearTables(outgoing, saved) },
-                ) {
-                    applications.resume()
-                    outbox.resume()
-                }
-            Phone(this, sessions, server, applications, outbox, account).body()
+            val phone = FakePhone(this, server, dispatcher, outgoing, saved, sessions, google) { isOnline }
+            Phone(this, sessions, server, phone.applications, phone.outbox, phone.account).body()
         }
 
     private fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {

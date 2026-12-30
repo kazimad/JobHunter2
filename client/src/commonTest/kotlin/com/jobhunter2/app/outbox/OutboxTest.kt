@@ -263,7 +263,10 @@ class OutboxTest {
         }
 
     @Test
-    fun `a log cannot show the text`() = assertFalse("secret" in Outgoing("k", "secret", 0).toString())
+    fun `a log cannot show the text`() =
+        assertFalse(
+            "secret" in OutgoingRow("k", "secret", 0).toString() + OutgoingRow("k", "secret", 0).toOutgoing(),
+        )
 
     /** Without the requests for the list: the app asks for it after every accepted vacancy. */
     private val FakeServer.sent get() = requests.filter { it.method == HttpMethod.Post }
@@ -288,7 +291,11 @@ class OutboxTest {
         val applications = repository(server, dispatcher, saved, sessions, clock)
         val schedule = { scheduled += dao.rows.value.size }
         val scope = appScope(dispatcher)
-        body(server, Outbox(dao, server.api(sessions), applications, scope, { isOnline }, schedule, clock), sessions)
+        body(
+            server,
+            RoomOutbox(dao, server.api(sessions), applications, scope, { isOnline }, schedule, clock),
+            sessions,
+        )
     }
 }
 

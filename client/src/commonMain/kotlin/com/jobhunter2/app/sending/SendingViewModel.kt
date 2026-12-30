@@ -46,7 +46,7 @@ class SendingViewModel internal constructor(
                             outgoing.status,
                             outgoing.requestId.orEmpty(),
                             outgoing.vacancyId,
-                            opensAt = outgoing.opensAt?.let(Instant::fromEpochMilliseconds),
+                            opensAt = outgoing.opensAt,
                         )
                     }
                 } else {

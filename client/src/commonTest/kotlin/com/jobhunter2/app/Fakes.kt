@@ -11,18 +11,27 @@ import com.jobhunter2.api.ApplicationSummary
 import com.jobhunter2.api.Applications
 import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.VacancySummary
+import com.jobhunter2.app.account.Account
+import com.jobhunter2.app.account.GoogleAccounts
 import com.jobhunter2.app.account.SessionStore
 import com.jobhunter2.app.api.JobHunterApi
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.outbox.OutgoingDao
+import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.outbox.RoomOutbox
+import com.jobhunter2.app.outbox.SendingSchedule
+import com.jobhunter2.app.profile.OldAnswers
+import com.jobhunter2.app.profile.ProfileRepository
+import com.jobhunter2.app.profile.ServerProfileRepository
 import com.jobhunter2.app.storage.ApplicationDao
-import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.DataDeletion
 import com.jobhunter2.app.storage.ListRefresh
-import com.jobhunter2.app.storage.OpenApplication
+import com.jobhunter2.app.storage.OpenApplicationRow
 import com.jobhunter2.app.storage.PendingChange
+import com.jobhunter2.app.storage.RoomApplicationRepository
 import com.jobhunter2.app.storage.SavedAnalysis
-import com.jobhunter2.app.storage.SavedApplication
+import com.jobhunter2.app.storage.SavedApplicationRow
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -111,14 +120,14 @@ fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatu
 
 /** The table without a database. The real one is tested on a phone. */
 class FakeOutgoingDao : OutgoingDao {
-    val rows = MutableStateFlow(emptyList<Outgoing>())
+    val rows = MutableStateFlow(emptyList<OutgoingRow>())
 
-    override suspend fun insert(outgoing: Outgoing) {
+    override suspend fun insert(outgoing: OutgoingRow) {
         check(rows.value.none { it.key == outgoing.key })
         rows.value += outgoing
     }
 
-    override suspend fun update(outgoing: Outgoing) {
+    override suspend fun update(outgoing: OutgoingRow) {
         rows.value = rows.value.map { if (it.key == outgoing.key) outgoing else it }
     }
 
@@ -165,7 +174,7 @@ fun list(vararg rows: ApplicationSummary) = Json.encodeToString(Applications(row
 
 /** The tables without a database. The logic of [ApplicationDao] is the real one, only the queries are not. */
 class FakeApplicationDao : ApplicationDao {
-    val rows = MutableStateFlow(emptyMap<String, SavedApplication>())
+    val rows = MutableStateFlow(emptyMap<String, SavedApplicationRow>())
     val analyses = MutableStateFlow(emptyMap<String, SavedAnalysis>())
     val changes = MutableStateFlow(emptyList<PendingChange>())
     val refresh = MutableStateFlow<ListRefresh?>(null)
@@ -178,7 +187,7 @@ class FakeApplicationDao : ApplicationDao {
     override fun watch(id: String) =
         combine(rows, analyses) { rows, analyses ->
             rows[id]?.let {
-                OpenApplication(
+                OpenApplicationRow(
                     it.summary,
                     analyses[id]?.vacancy,
                     analyses[id]?.isOutdated,
@@ -201,7 +210,7 @@ class FakeApplicationDao : ApplicationDao {
 
     override suspend fun analyses() = analyses.value.values.toList()
 
-    override suspend fun insertApplications(rows: List<SavedApplication>) {
+    override suspend fun insertApplications(rows: List<SavedApplicationRow>) {
         this.rows.value += rows.associateBy { it.id }
     }
 
@@ -250,6 +259,22 @@ class FakeApplicationDao : ApplicationDao {
     }
 }
 
+/** Counts how often a new profile has made the answers on the phone old. */
+class FakeOldAnswers : OldAnswers {
+    var newCriteria = 0
+        private set
+    var newCvs = 0
+        private set
+
+    override suspend fun criteriaSaved() {
+        newCriteria++
+    }
+
+    override suspend fun cvSaved() {
+        newCvs++
+    }
+}
+
 /** The work of the app that lives longer than a screen. It ends with the test. */
 fun TestScope.appScope(dispatcher: CoroutineContext) = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
 
@@ -259,8 +284,31 @@ fun TestScope.repository(
     dao: ApplicationDao = FakeApplicationDao(),
     sessions: SessionStore = FakeSessionStore(),
     clock: Clock = Clock.System,
-    schedule: () -> Unit = {},
-) = ApplicationRepository(dao, server.api(sessions), appScope(dispatcher), schedule, clock)
+    clearTables: suspend () -> Unit = { error("Nobody may empty the tables here") },
+    schedule: SendingSchedule = SendingSchedule {},
+) = RoomApplicationRepository(dao, server.api(sessions), appScope(dispatcher), schedule, clearTables, clock)
+
+/** The same objects as in the app, over the tables of the test. */
+class FakePhone(
+    test: TestScope,
+    server: FakeServer,
+    dispatcher: CoroutineContext,
+    outgoing: FakeOutgoingDao,
+    saved: FakeApplicationDao,
+    sessions: SessionStore,
+    google: GoogleAccounts = FakeGoogleAccounts(),
+    isOnline: () -> Boolean = { true },
+) {
+    private val scope = test.appScope(dispatcher)
+    private val api = server.api(sessions)
+    val applications =
+        test.repository(server, dispatcher, saved, sessions, clearTables = { clearTables(outgoing, saved) })
+    val outbox: Outbox = RoomOutbox(outgoing, api, applications, scope, isOnline, {})
+    val profiles: ProfileRepository = ServerProfileRepository(api, applications)
+    val account =
+        Account(sessions, api, profiles, google, outbox, applications, scope, AppResume(Looks(), applications, outbox))
+    val deletion = DataDeletion(profiles, applications, outbox, scope, sessions, account)
+}
 
 /** The same as `AppDatabase.clear` on a phone. */
 fun clearTables(outgoing: FakeOutgoingDao, applications: FakeApplicationDao) {

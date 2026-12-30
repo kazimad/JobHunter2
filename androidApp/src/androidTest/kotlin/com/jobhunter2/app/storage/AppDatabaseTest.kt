@@ -2,7 +2,7 @@ package com.jobhunter2.app.storage
 
 import androidx.room3.Room
 import androidx.test.platform.app.InstrumentationRegistry
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -34,7 +34,7 @@ class AppDatabaseTest {
             val dao = database.outgoing()
             // As in the app, somebody reads all the time.
             dao.watchUnsent().launchIn(screens)
-            repeat(200) { dao.insert(Outgoing("key-$it", "A secret vacancy $it ".repeat(50), it.toLong())) }
+            repeat(200) { dao.insert(OutgoingRow("key-$it", "A secret vacancy $it ".repeat(50), it.toLong())) }
             assertTrue(isInFiles("A secret vacancy"))
 
             database.clear()

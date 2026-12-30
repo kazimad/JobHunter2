@@ -2,7 +2,7 @@ package com.jobhunter2.app.storage
 
 import androidx.room3.Room
 import androidx.test.platform.app.InstrumentationRegistry
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.outbox.OutgoingStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -23,9 +23,9 @@ class OutgoingDaoTest {
     @Test
     fun rowsComeInTheOrderOfTheUser() =
         runBlocking {
-            val rows = listOf(Outgoing("b", "1", 10), Outgoing("a", "2", 10), Outgoing("c", "3", 5))
+            val rows = listOf(OutgoingRow("b", "1", 10), OutgoingRow("a", "2", 10), OutgoingRow("c", "3", 5))
             rows.forEach { dao.insert(it) }
-            dao.insert(Outgoing("sent", "", 1, OutgoingStatus.SENT, vacancyId = "v1"))
+            dao.insert(OutgoingRow("sent", "", 1, OutgoingStatus.SENT, vacancyId = "v1"))
             assertEquals(listOf("c", "b", "a"), dao.unsent().map { it.key })
             assertEquals(listOf("a", "b", "c"), dao.watchUnsent().first().map { it.key })
         }
@@ -34,7 +34,7 @@ class OutgoingDaoTest {
     fun everyStatusAndTheLongestTextComeBack() =
         runBlocking {
             for (status in OutgoingStatus.entries) {
-                val row = Outgoing(status.name, "Ż\uD83D\uDEB2\u0000\n".repeat(8_000), 1, status, "r1", "v1", 2)
+                val row = OutgoingRow(status.name, "Ż\uD83D\uDEB2\u0000\n".repeat(8_000), 1, status, "r1", "v1", 2)
                 dao.insert(row)
                 assertEquals(row, dao.find(status.name))
             }
@@ -43,7 +43,7 @@ class OutgoingDaoTest {
     @Test
     fun deletedRowDoesNotComeBackWithAnUpdate() =
         runBlocking {
-            val row = Outgoing("a", "text", 1)
+            val row = OutgoingRow("a", "text", 1)
             dao.insert(row)
             dao.delete("a")
             dao.update(row.copy(status = OutgoingStatus.SENT))
@@ -53,12 +53,12 @@ class OutgoingDaoTest {
     @Test
     fun onlyOldSentRowsAreCleaned() =
         runBlocking {
-            dao.insert(Outgoing("old", "", 1, OutgoingStatus.SENT))
-            dao.insert(Outgoing("new", "", 9, OutgoingStatus.SENT))
-            dao.insert(Outgoing("waiting", "text", 1))
+            dao.insert(OutgoingRow("old", "", 1, OutgoingStatus.SENT))
+            dao.insert(OutgoingRow("new", "", 9, OutgoingStatus.SENT))
+            dao.insert(OutgoingRow("waiting", "text", 1))
             dao.deleteSentBefore(5)
             assertEquals(listOf(null, "new", "waiting"), listOf("old", "new", "waiting").map { dao.find(it)?.key })
-            dao.replace("waiting", Outgoing("corrected", "text", 10))
+            dao.replace("waiting", OutgoingRow("corrected", "text", 10))
             assertEquals(listOf("corrected"), dao.unsent().map { it.key })
         }
 }

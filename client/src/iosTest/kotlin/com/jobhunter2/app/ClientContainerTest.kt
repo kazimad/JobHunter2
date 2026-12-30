@@ -28,9 +28,9 @@ class ClientContainerTest {
             databaseBuilder = Room.inMemoryDatabaseBuilder<AppDatabase>().setDriver(BundledSQLiteDriver()),
             google = FakeGoogleAccounts(),
             stepNotice = NoNotice,
-            isOnline = { false },
-            scheduleSending = { asked++ },
-            scheduleReminders = {},
+            network = { false },
+            sendingSchedule = { asked++ },
+            reminderSchedule = {},
         )
 
     @Test

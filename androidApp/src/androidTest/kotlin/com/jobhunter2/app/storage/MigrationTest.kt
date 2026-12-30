@@ -7,7 +7,7 @@ import androidx.sqlite.execSQL
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.api.ApplicationSummary
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -48,7 +48,7 @@ class MigrationTest {
             for (version in 2..4) helper.runMigrationsAndValidate(version, emptyList()).close()
 
             open { database ->
-                assertEquals(listOf(Outgoing("a", "Kotlin", 5)), database.outgoing().unsent())
+                assertEquals(listOf(OutgoingRow("a", "Kotlin", 5)), database.outgoing().unsent())
             }
         }
 

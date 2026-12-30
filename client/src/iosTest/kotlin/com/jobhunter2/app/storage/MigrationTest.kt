@@ -4,7 +4,7 @@ import androidx.room3.Room
 import androidx.room3.testing.MigrationTestHelper
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.test.runTest
@@ -45,7 +45,7 @@ class MigrationTest {
 
             val database = Room.databaseBuilder<AppDatabase>(file).setDriver(BundledSQLiteDriver()).build()
             try {
-                assertEquals(listOf(Outgoing("a", "Kotlin", 5)), database.outgoing().unsent())
+                assertEquals(listOf(OutgoingRow("a", "Kotlin", 5)), database.outgoing().unsent())
                 assertEquals(emptyList(), database.applications().all())
             } finally {
                 database.close()

@@ -7,9 +7,9 @@ import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.appScope
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.outbox.RoomOutbox
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.time
@@ -109,7 +109,7 @@ class ApplicationsViewModelTest {
             viewModel.onIntent(ApplicationsIntent.Shown)
 
             suspend fun wait(key: String) =
-                outgoing.insert(Outgoing(key, "text", now.toEpochMilliseconds(), OutgoingStatus.SERVER_SILENT))
+                outgoing.insert(OutgoingRow(key, "text", now.toEpochMilliseconds(), OutgoingStatus.SERVER_SILENT))
             val (first, second) = List(2) { Uuid.random().toString() }
             wait(first)
             server.answer = { json(if (it.method == HttpMethod.Post) """{"id":"v1"}""" else list(row("v1"))) }
@@ -161,7 +161,7 @@ class ApplicationsViewModelTest {
     @Test
     fun `the next day the sections are new`() =
         viewModelTest { dispatcher ->
-            outgoing.insert(Outgoing("unsent", "text", now.toEpochMilliseconds()))
+            outgoing.insert(OutgoingRow("unsent", "text", now.toEpochMilliseconds()))
             val server = FakeServer(dispatcher) { json(list(row("v1", step = "2026-12-26"))) }
             val viewModel = viewModel(server, dispatcher)
             viewModel.onIntent(ApplicationsIntent.Shown)
@@ -190,7 +190,7 @@ class ApplicationsViewModelTest {
 
     private fun TestScope.viewModel(server: FakeServer, dispatcher: CoroutineContext): ApplicationsViewModel {
         val applications = repository(server, dispatcher, clock = clock)
-        val outbox = Outbox(outgoing, server.api(), applications, appScope(dispatcher), { true }, { }, clock)
+        val outbox = RoomOutbox(outgoing, server.api(), applications, appScope(dispatcher), { true }, { }, clock)
         return ApplicationsViewModel(applications, outbox, clock)
     }
 

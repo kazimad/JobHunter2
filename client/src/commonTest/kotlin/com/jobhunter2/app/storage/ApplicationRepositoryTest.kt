@@ -326,7 +326,7 @@ class ApplicationRepositoryTest {
 
     private val HttpRequestData.patch get() = Json.decodeFromString<ApplicationPatch>((body as TextContent).text)
 
-    private fun test(body: suspend TestScope.(FakeServer, ApplicationRepository) -> Unit) =
+    private fun test(body: suspend TestScope.(FakeServer, RoomApplicationRepository) -> Unit) =
         runTest {
             val dispatcher = UnconfinedTestDispatcher(testScheduler)
             val server = FakeServer(dispatcher) { error("not used") }

@@ -2,10 +2,8 @@ package com.jobhunter2.app.profile
 
 import androidx.lifecycle.viewModelScope
 import com.jobhunter2.analysis.Criteria
-import com.jobhunter2.api.ProfileUpdate
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.mvi.MviViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
@@ -39,8 +37,7 @@ sealed interface CriteriaIntent {
 
 /** The criteria are only on the server (spec 004, FR-11): next to a verdict of the server there can be no other criteria. */
 class CriteriaViewModel internal constructor(
-    private val api: JobHunterApi,
-    private val onSaved: suspend () -> Unit,
+    private val profiles: ProfileRepository,
 ) : MviViewModel<CriteriaState, CriteriaIntent>(CriteriaState()) {
     val state: StateFlow<CriteriaState> = states
 
@@ -62,7 +59,7 @@ class CriteriaViewModel internal constructor(
     private fun load() {
         setState { copy(isBusy = true, failure = null) }
         viewModelScope.launch {
-            val result = api.profile()
+            val result = profiles.profile()
             setState {
                 when (result) {
                     is ApiResult.Ok -> copy(isLoaded = true, isBusy = false, saved = result.value?.criteria)
@@ -77,9 +74,7 @@ class CriteriaViewModel internal constructor(
         viewModelScope.launch {
             val result =
                 // The user can leave the screen, and the server still gets the criteria.
-                withContext(NonCancellable) {
-                    api.saveProfile(ProfileUpdate(criteria = criteria)).also { if (it is ApiResult.Ok) onSaved() }
-                }
+                withContext(NonCancellable) { profiles.saveCriteria(criteria) }
             setState {
                 when (result) {
                     is ApiResult.Ok ->

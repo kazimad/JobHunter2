@@ -1,8 +1,6 @@
 package com.jobhunter2.app.outbox
 
-import androidx.room3.ColumnInfo
-import androidx.room3.Entity
-import androidx.room3.PrimaryKey
+import kotlin.time.Instant
 
 /** Why a vacancy is still on the phone. The names are in the database, so two of them still speak about the old token. */
 enum class OutgoingStatus(
@@ -31,20 +29,19 @@ enum class OutgoingStatus(
 }
 
 /** A vacancy on its way to the server. */
-@Entity(tableName = "outgoing")
 data class Outgoing(
     /** Goes to the server as `Idempotency-Key`, so a repeated sending is still one vacancy. */
-    @PrimaryKey val key: String,
+    val key: String,
     /** Exactly what the user shared. Empty after the server has accepted it. */
     val text: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
+    val createdAt: Instant,
     val status: OutgoingStatus = OutgoingStatus.NEW,
     /** Finds an unknown error in the logs of the server. */
-    @ColumnInfo(name = "request_id") val requestId: String? = null,
+    val requestId: String? = null,
     /** An open screen finds its analysis by this id, even if the text was sent while the app was closed. */
-    @ColumnInfo(name = "vacancy_id") val vacancyId: String? = null,
+    val vacancyId: String? = null,
     /** Only for [OutgoingStatus.LIMIT_REACHED]: when the limit opens again (spec 005, FR-26). */
-    @ColumnInfo(name = "opens_at") val opensAt: Long? = null,
+    val opensAt: Instant? = null,
 ) {
     /** A text of a vacancy must not get into a log by accident. */
     override fun toString() = "Outgoing($key, $status)"

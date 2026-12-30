@@ -2,6 +2,7 @@ package com.jobhunter2.app.profile
 
 import com.jobhunter2.analysis.WorkMode
 import com.jobhunter2.app.CRITERIA
+import com.jobhunter2.app.FakeOldAnswers
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.api.ApiFailure
@@ -19,7 +20,7 @@ import kotlin.test.assertTrue
 
 /** Spec 004, FR-4 to FR-6 and FR-11. */
 class CriteriaViewModelTest {
-    private var saves = 0
+    private val answers = FakeOldAnswers()
 
     private fun changed(verdicts: Int) = PROFILE.dropLast(1) + ""","changed_verdicts":$verdicts}"""
 
@@ -28,21 +29,21 @@ class CriteriaViewModelTest {
     fun `the first criteria close the form`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json("""{"code":"not_found"}""", HttpStatusCode.NotFound) }
-            val viewModel = CriteriaViewModel(server.api()) { saves++ }
+            val viewModel = CriteriaViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CriteriaIntent.Load)
             assertEquals(CriteriaState(isLoaded = true), viewModel.state.value)
 
             server.answer = { json(changed(2)) }
             viewModel.onIntent(CriteriaIntent.Save(CRITERIA))
             assertTrue(viewModel.state.value.isDone)
-            assertEquals(1, saves)
+            assertEquals(1, answers.newCriteria)
         }
 
     @Test
     fun `later the form stays and tells how many verdicts changed`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(PROFILE) }
-            val viewModel = CriteriaViewModel(server.api()) { saves++ }
+            val viewModel = CriteriaViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CriteriaIntent.Load)
             assertEquals(CRITERIA, viewModel.state.value.saved)
 
@@ -63,12 +64,12 @@ class CriteriaViewModelTest {
     fun `without an answer nothing is saved and the user can try again`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { json(PROFILE) }
-            val viewModel = CriteriaViewModel(server.api()) { saves++ }
+            val viewModel = CriteriaViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CriteriaIntent.Load)
             server.answer = { throw IOException("no network") }
             viewModel.onIntent(CriteriaIntent.Save(CRITERIA))
             assertEquals(ApiFailure.ServerSilent, viewModel.state.value.failure)
-            assertEquals(0 to false, saves to viewModel.state.value.isBusy)
+            assertEquals(0 to false, answers.newCriteria to viewModel.state.value.isBusy)
             // A rotation must not hide that nothing is saved.
             viewModel.onIntent(CriteriaIntent.Load)
             assertEquals(ApiFailure.ServerSilent, viewModel.state.value.failure)
@@ -76,14 +77,14 @@ class CriteriaViewModelTest {
             server.answer = { json(changed(0)) }
             viewModel.onIntent(CriteriaIntent.Save(CRITERIA))
             assertEquals(null to 0, viewModel.state.value.let { it.failure to it.changedVerdicts })
-            assertEquals(1, saves)
+            assertEquals(1, answers.newCriteria)
         }
 
     @Test
     fun `there is no empty form before the server answers`() =
         viewModelTest { dispatcher ->
             val server = FakeServer(dispatcher) { throw IOException("no network") }
-            val viewModel = CriteriaViewModel(server.api()) { saves++ }
+            val viewModel = CriteriaViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CriteriaIntent.Load)
             assertEquals(CriteriaState(failure = ApiFailure.ServerSilent), viewModel.state.value)
             server.answer = { json(PROFILE) }
@@ -96,7 +97,7 @@ class CriteriaViewModelTest {
         viewModelTest { dispatcher ->
             val answer = CompletableDeferred<Unit>()
             val server = FakeServer(dispatcher) { json(PROFILE) }
-            val viewModel = CriteriaViewModel(server.api()) { saves++ }
+            val viewModel = CriteriaViewModel(ServerProfileRepository(server.api(), answers))
             viewModel.onIntent(CriteriaIntent.Load)
             server.answer = {
                 answer.await()
@@ -105,6 +106,6 @@ class CriteriaViewModelTest {
             repeat(2) { viewModel.onIntent(CriteriaIntent.Save(CRITERIA)) }
             answer.complete(Unit)
             assertEquals(1, server.requests.count { it.method == HttpMethod.Put })
-            assertEquals(1, saves)
+            assertEquals(1, answers.newCriteria)
         }
 }

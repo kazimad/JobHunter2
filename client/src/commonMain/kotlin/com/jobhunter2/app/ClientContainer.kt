@@ -11,27 +11,31 @@ import com.jobhunter2.app.applications.ApplicationsViewModel
 import com.jobhunter2.app.navigation.Analysis
 import com.jobhunter2.app.navigation.Paste
 import com.jobhunter2.app.navigation.Sending
+import com.jobhunter2.app.outbox.Network
 import com.jobhunter2.app.outbox.Outbox
+import com.jobhunter2.app.outbox.RoomOutbox
+import com.jobhunter2.app.outbox.SendingSchedule
 import com.jobhunter2.app.paste.PasteViewModel
 import com.jobhunter2.app.profile.CriteriaViewModel
 import com.jobhunter2.app.profile.CvViewModel
+import com.jobhunter2.app.profile.ProfileRepository
 import com.jobhunter2.app.profile.ProfileViewModel
+import com.jobhunter2.app.profile.ServerProfileRepository
+import com.jobhunter2.app.reminders.ReminderSchedule
 import com.jobhunter2.app.reminders.Reminders
-import com.jobhunter2.app.reminders.StepDay
 import com.jobhunter2.app.reminders.StepNotice
 import com.jobhunter2.app.sending.SendingViewModel
 import com.jobhunter2.app.storage.AppDatabase
 import com.jobhunter2.app.storage.ApplicationRepository
 import com.jobhunter2.app.storage.DataDeletion
+import com.jobhunter2.app.storage.RoomApplicationRepository
+import com.jobhunter2.app.storage.RoomReminderStore
 import com.jobhunter2.app.storage.clear
 import com.jobhunter2.app.storage.readAgain
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -45,46 +49,34 @@ class ClientContainer(
     databaseBuilder: RoomDatabase.Builder<AppDatabase>,
     google: GoogleAccounts,
     stepNotice: StepNotice,
-    private val isOnline: () -> Boolean,
-    /** Asks the system to send what waits when there is a network, even if the app is closed. */
-    scheduleSending: () -> Unit,
-    /** See [Reminders]. */
-    scheduleReminders: (List<StepDay>) -> Unit,
+    private val network: Network,
+    sendingSchedule: SendingSchedule,
+    reminderSchedule: ReminderSchedule,
 ) {
     /** For work that must not stop together with a screen. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val api = JobHunterApi(serverUrl, sessions, engine)
     private val database by lazy { databaseBuilder.build() }
-    private val looks = MutableStateFlow(0)
-    private val saved by lazy { database.applications().readAgain(looks) }
-    private val outgoing by lazy { database.outgoing().readAgain(looks) }
-    val applications: ApplicationRepository by lazy {
-        ApplicationRepository(saved, api, scope, scheduleSending)
+    private val looks = Looks()
+    private val saved by lazy { database.applications().readAgain(looks.number) }
+    private val outgoing by lazy { database.outgoing().readAgain(looks.number) }
+    private val roomApplications by lazy {
+        RoomApplicationRepository(saved, api, scope, sendingSchedule, clearTables = { database.clear() })
             // Nothing changes a date without this object, so the reminders follow it from the start.
             .also { scope.launch { reminders.follow() } }
     }
-    val reminders: Reminders by lazy { Reminders(saved, stepNotice, scheduleReminders) }
-    val outbox: Outbox by lazy { Outbox(outgoing, api, applications, scope, isOnline, scheduleSending) }
+    val applications: ApplicationRepository get() = roomApplications
+    val reminders: Reminders by lazy { Reminders(RoomReminderStore(saved), stepNotice, reminderSchedule) }
+    val outbox: Outbox by lazy { RoomOutbox(outgoing, api, roomApplications, scope, network, sendingSchedule) }
+    private val profiles: ProfileRepository by lazy { ServerProfileRepository(api, roomApplications) }
+    private val appResume by lazy { AppResume(looks, applications, outbox) }
     val account: Account by lazy {
-        Account(
-            sessions,
-            api,
-            google,
-            outbox,
-            applications,
-            scope,
-            clearTables = { database.clear() },
-            onEntered = ::resume,
-        )
+        Account(sessions, api, profiles, google, outbox, applications, scope, appResume)
     }
-    private val deletion by lazy { DataDeletion(api, applications, outbox, scope, sessions, account::clearPhone) }
+    private val deletion by lazy { DataDeletion(profiles, applications, outbox, scope, sessions, account) }
 
     /** The app is open again, or there is a new session: a good moment for everything that waits. */
-    fun resume() {
-        looks.update { it + 1 }
-        applications.resume()
-        outbox.resume()
-    }
+    fun resume() = appResume.resume()
 
     fun applicationsViewModel() = ApplicationsViewModel(applications, outbox)
 
@@ -92,16 +84,13 @@ class ClientContainer(
 
     fun sendingViewModel(screen: Sending) = SendingViewModel(screen.key, outbox)
 
-    fun analysisViewModel(screen: Analysis) = AnalysisViewModel(screen.vacancyId, api, applications, isOnline)
+    fun analysisViewModel(screen: Analysis) = AnalysisViewModel(screen.vacancyId, applications, network)
 
     fun signInViewModel() = SignInViewModel(account)
 
-    fun profileViewModel(): ProfileViewModel {
-        val vacancies = combine(applications.all, outbox.unsent) { saved, unsent -> saved.size + unsent.size }
-        return ProfileViewModel(api, account, vacancies, deletion::deleteEverything)
-    }
+    fun profileViewModel() = ProfileViewModel(profiles, account, applications, outbox, deletion)
 
-    fun criteriaViewModel() = CriteriaViewModel(api, applications::criteriaSaved)
+    fun criteriaViewModel() = CriteriaViewModel(profiles)
 
-    fun cvViewModel() = CvViewModel(api, applications::cvSaved)
+    fun cvViewModel() = CvViewModel(profiles)
 }

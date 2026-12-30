@@ -12,6 +12,7 @@ import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.setTimeZone
 import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.RoomReminderStore
 import com.jobhunter2.app.time
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -213,7 +214,12 @@ class RemindersTest {
         val server = FakeServer(dispatcher) { json(list(*rows)) }
         val applications = repository(server, dispatcher, dao, clock = clock)
         val reminders =
-            Reminders(dao, notice, { days -> planned += days.firstOrNull()?.time.also { plan = days } }, clock)
+            Reminders(
+                RoomReminderStore(dao),
+                notice,
+                { days -> planned += days.firstOrNull()?.time.also { plan = days } },
+                clock,
+            )
         backgroundScope.launch(dispatcher) { reminders.follow() }
         applications.refresh()
         val answer = server.answer

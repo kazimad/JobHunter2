@@ -65,16 +65,29 @@ class ApplicationDaoTest {
                     .map { it.summary }
                     .toSet(),
             )
-            assertEquals(OpenApplication(row("a"), null, null), dao.watch("a").first())
+            assertEquals(OpenApplicationRow(row("a"), null, null), dao.watch("a").first())
             dao.save(vacancy, now)
-            assertEquals(vacancy to false, dao.watch("a").first()?.let { it.vacancy to it.isOutdated })
+            assertEquals(
+                vacancy to false,
+                dao
+                    .watch("a")
+                    .first()
+                    ?.toApplication()
+                    ?.let { it.vacancy to it.isOutdated },
+            )
             dao.outdateAll()
             assertEquals(true, dao.watch("a").first()?.isOutdated)
             dao.replaceAll(listOf(row("b")), now)
             assertNull(dao.watch("a").first())
             // The analysis has left with its row.
             dao.replaceAll(listOf(row("a")), now)
-            assertNull(dao.watch("a").first()?.vacancy)
+            assertNull(
+                dao
+                    .watch("a")
+                    .first()
+                    ?.toApplication()
+                    ?.vacancy,
+            )
         }
 
     /** Spec 006, AC-39 and AC-46. */
@@ -91,17 +104,26 @@ class ApplicationDaoTest {
                 dao
                     .watch("a")
                     .first()
+                    ?.toApplication()
                     ?.vacancy
                     ?.cvMatch
                     ?.requirements,
             )
             dao.forgetComparisons()
-            assertEquals(Vacancy("a", VacancyStatus.DONE), dao.watch("a").first()?.vacancy)
+            assertEquals(
+                Vacancy("a", VacancyStatus.DONE),
+                dao
+                    .watch("a")
+                    .first()
+                    ?.toApplication()
+                    ?.vacancy,
+            )
             assertEquals(
                 "Android Developer",
                 dao
                     .watch("b")
                     .first()
+                    ?.toApplication()
                     ?.vacancy
                     ?.title,
             )
@@ -180,7 +202,12 @@ class ApplicationDaoTest {
             val time =
                 measureTime {
                     val database = open()
-                    val saved = database.applications().watchAll().first()
+                    val saved =
+                        database
+                            .applications()
+                            .watchAll()
+                            .first()
+                            .map { it.toApplication() }
                     assertEquals(500, sections(saved, emptyList(), LocalDate(2026, 12, 25)).sumOf { it.rows.size })
                     database.close()
                 }
@@ -249,7 +276,7 @@ class ApplicationDaoTest {
             }
             val database = open()
             val saved = database.applications().all().single()
-            assertEquals(tomorrow.reminderTime(), saved.reminderAt)
+            assertEquals(tomorrow.reminderTime(), saved.toApplication().reminderAt)
             database.close()
         }
 
@@ -260,14 +287,30 @@ class ApplicationDaoTest {
             dao.replaceAll(listOf(row("a", ApplicationStatus.APPLIED, tomorrow), row("b")), now)
             assertEquals(
                 true to false,
-                dao.watch("a").first()?.isReminderAhead to dao.watch("b").first()?.isReminderAhead,
+                dao
+                    .watch("a")
+                    .first()
+                    ?.toApplication()
+                    ?.isReminderAhead to
+                    dao
+                        .watch("b")
+                        .first()
+                        ?.toApplication()
+                        ?.isReminderAhead,
             )
-            dao.reminded(dao.all())
-            assertEquals(tomorrow to null, dao.find("a")?.let { it.remindedOn to it.reminderAt })
+            dao.reminded(dao.all().map { it.summary })
+            assertEquals(tomorrow to null, dao.find("a")?.toApplication()?.let { it.remindedOn to it.reminderAt })
             dao.replaceAll(listOf(row("a", ApplicationStatus.APPLIED, tomorrow)), now)
-            assertEquals(false, dao.watch("a").first()?.isReminderAhead)
+            assertEquals(
+                false,
+                dao
+                    .watch("a")
+                    .first()
+                    ?.toApplication()
+                    ?.isReminderAhead,
+            )
             dao.change("a", ApplicationPatch(nextStepOn = Change.To(LocalDate(2027, 1, 1))), now)
-            assertEquals(LocalDate(2027, 1, 1).reminderTime(), dao.find("a")?.reminderAt)
+            assertEquals(LocalDate(2027, 1, 1).reminderTime(), dao.find("a")?.toApplication()?.reminderAt)
         }
 
     private fun open() = Room.databaseBuilder<AppDatabase>(context, FILE).build()

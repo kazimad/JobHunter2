@@ -26,7 +26,7 @@ import kotlin.time.Instant
 @Dao
 interface ApplicationDao {
     @Query("select * from applications")
-    fun watchAll(): Flow<List<SavedApplication>>
+    fun watchAll(): Flow<List<SavedApplicationRow>>
 
     @Query("select time from list_refresh")
     fun watchRefresh(): Flow<Long?>
@@ -38,7 +38,7 @@ interface ApplicationDao {
         where a.id = :id
         """,
     )
-    fun watch(id: String): Flow<OpenApplication?>
+    fun watch(id: String): Flow<OpenApplicationRow?>
 
     @Query("select * from changes order by number")
     suspend fun changes(): List<PendingChange>
@@ -49,7 +49,7 @@ interface ApplicationDao {
         val changes = changes()
         val old = all().associateBy { it.id }
         deleteApplications()
-        insertApplications(summaries.mapNotNull { it.with(changes) }.map { SavedApplication(it, old[it.id], now) })
+        insertApplications(summaries.mapNotNull { it.with(changes) }.map { SavedApplicationRow(it, old[it.id], now) })
         deleteLostAnalyses()
         insertRefresh(ListRefresh(now.toEpochMilliseconds()))
     }
@@ -63,7 +63,7 @@ interface ApplicationDao {
         val summary =
             ApplicationSummary(vacancy.id, application, vacancy.summary(old?.vacancy?.createdAt ?: now))
                 .with(changes()) ?: return
-        insertApplications(listOf(SavedApplication(summary, row, now)))
+        insertApplications(listOf(SavedApplicationRow(summary, row, now)))
         if (vacancy.status == VacancyStatus.PROCESSING) {
             deleteAnalysis(vacancy.id)
         } else {
@@ -95,13 +95,10 @@ interface ApplicationDao {
         insertApplications(listOf(row.with(summary, now)))
     }
 
-    /** The user has seen the reminders of [rows], or could not see them without a permission. */
+    /** The user has seen the reminders of [steps], or could not see them without a permission. */
     @Transaction
-    suspend fun reminded(rows: List<SavedApplication>) =
-        rows.forEach { row ->
-            row.summary.application.nextStepOn
-                ?.let { setReminded(row.id, it) }
-        }
+    suspend fun reminded(steps: List<ApplicationSummary>) =
+        steps.forEach { step -> step.application.nextStepOn?.let { setReminded(step.id, it) } }
 
     /** The server does not have it any more. */
     @Transaction
@@ -148,16 +145,16 @@ interface ApplicationDao {
     suspend fun analyses(): List<SavedAnalysis>
 
     @Query("select * from applications")
-    suspend fun all(): List<SavedApplication>
+    suspend fun all(): List<SavedApplicationRow>
 
     @Query("update applications set reminded_on = :date where id = :id")
     suspend fun setReminded(id: String, date: LocalDate)
 
     @Query("select * from applications where id = :id")
-    suspend fun find(id: String): SavedApplication?
+    suspend fun find(id: String): SavedApplicationRow?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertApplications(rows: List<SavedApplication>)
+    suspend fun insertApplications(rows: List<SavedApplicationRow>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAnalysis(row: SavedAnalysis)
@@ -194,11 +191,15 @@ interface ApplicationDao {
 }
 
 /** The server has sent [summary], so its verdict is fresh. [old] is the row that it replaces. */
-private fun SavedApplication(summary: ApplicationSummary, old: SavedApplication?, now: Instant) =
-    (old ?: SavedApplication(summary.id, summary)).copy(isOutdated = false).with(summary, now, isNew = old == null)
+private fun SavedApplicationRow(summary: ApplicationSummary, old: SavedApplicationRow?, now: Instant) =
+    (old ?: SavedApplicationRow(summary.id, summary)).copy(isOutdated = false).with(summary, now, isNew = old == null)
 
 /** A date that appears after 9:00 of its day is late for a reminder: the user sees the step in the list (FR-22). */
-private fun SavedApplication.with(summary: ApplicationSummary, now: Instant, isNew: Boolean = false): SavedApplication {
+private fun SavedApplicationRow.with(
+    summary: ApplicationSummary,
+    now: Instant,
+    isNew: Boolean = false,
+): SavedApplicationRow {
     val date = summary.application.nextStepOn
     if (!isNew && date == this.summary.application.nextStepOn) return copy(summary = summary)
     return copy(summary = summary, remindedOn = date?.takeIf { it.reminderTime() <= now })

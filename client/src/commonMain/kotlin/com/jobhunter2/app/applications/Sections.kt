@@ -81,6 +81,6 @@ internal fun unsentRow(outgoing: Outgoing) =
                 .orEmpty()
                 .take(200),
         status = outgoing.status,
-        createdAt = Instant.fromEpochMilliseconds(outgoing.createdAt),
-        opensAt = outgoing.opensAt?.let(Instant::fromEpochMilliseconds),
+        createdAt = outgoing.createdAt,
+        opensAt = outgoing.opensAt,
     )

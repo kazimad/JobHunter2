@@ -3,15 +3,12 @@ package com.jobhunter2.app.account
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeGoogleAccounts
 import com.jobhunter2.app.FakeOutgoingDao
+import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
-import com.jobhunter2.app.appScope
-import com.jobhunter2.app.clearTables
 import com.jobhunter2.app.json
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.outbox.Outgoing
-import com.jobhunter2.app.repository
+import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -56,7 +53,7 @@ class SignInViewModelTest {
     fun `ac20 another person can refuse and then agree`() =
         test(FakeSessionStore(null, owner = "somebody else")) { viewModel ->
             google.answer = GoogleAnswer.Token("token")
-            outgoing.insert(Outgoing("k", "text", 0))
+            outgoing.insert(OutgoingRow("k", "text", 0))
             repeat(2) {
                 viewModel.onIntent(SignInIntent.SignIn)
                 assertEquals(SignInState(unsent = Unsent(vacancies = 1, changes = 0)), viewModel.state.value)
@@ -84,12 +81,6 @@ class SignInViewModelTest {
                         else -> respond("", HttpStatusCode.NoContent)
                     }
                 }
-            val applications = repository(server, dispatcher, saved, sessions)
-            val scope = appScope(dispatcher)
-            val outbox = Outbox(outgoing, server.api(sessions), applications, scope, { true }, schedule = {})
-            val clear = suspend { clearTables(outgoing, saved) }
-            body(
-                SignInViewModel(Account(sessions, server.api(sessions), google, outbox, applications, scope, clear) {}),
-            )
+            body(SignInViewModel(FakePhone(this, server, dispatcher, outgoing, saved, sessions, google).account))
         }
 }

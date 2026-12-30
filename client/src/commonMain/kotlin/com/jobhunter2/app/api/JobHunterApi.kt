@@ -14,6 +14,7 @@ import com.jobhunter2.api.Vacancy
 import com.jobhunter2.api.VacancyId
 import com.jobhunter2.api.VacancyText
 import com.jobhunter2.app.account.SessionStore
+import com.jobhunter2.app.account.SignInServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -46,7 +47,7 @@ class JobHunterApi(
     private val serverUrl: String,
     private val sessions: SessionStore,
     engine: HttpClientEngine,
-) {
+) : SignInServer {
     private val http =
         HttpClient(engine) {
             // Our server never redirects. A Wi-Fi login page does, and it must not get the session.
@@ -64,14 +65,15 @@ class JobHunterApi(
         }
 
     /** The first step of a sign-in: a number that Google puts into its token (005, FR-3). */
-    suspend fun signInNonce(): ApiResult<SignInNonce> = send(null, HttpMethod.Post, "sign-in", "nonce") { }.read()
+    override suspend fun signInNonce(): ApiResult<SignInNonce> =
+        send(null, HttpMethod.Post, "sign-in", "nonce") { }.read()
 
     /** The server checks the token of Google and opens a session. Nothing is saved here. */
-    suspend fun signIn(idToken: String): ApiResult<SignedIn> =
+    override suspend fun signIn(idToken: String): ApiResult<SignedIn> =
         send(null, HttpMethod.Post, "sign-in") { setJson(json.encodeToString(SignInRequest(idToken))) }.read()
 
     /** Closes [session]. It can be another one than the phone has now, or the phone has none any more. */
-    suspend fun signOut(session: String): ApiFailure? = send(session, HttpMethod.Post, "sign-out") { }.failure
+    override suspend fun signOut(session: String): ApiFailure? = send(session, HttpMethod.Post, "sign-out") { }.failure
 
     /** The session of the next request, null when there is none. */
     suspend fun session(): String? = sessions.session.first()

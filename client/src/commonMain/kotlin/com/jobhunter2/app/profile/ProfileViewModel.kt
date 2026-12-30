@@ -6,12 +6,14 @@ import com.jobhunter2.app.account.Account
 import com.jobhunter2.app.account.Unsent
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.api.ApiResult
-import com.jobhunter2.app.api.JobHunterApi
 import com.jobhunter2.app.mvi.MviViewModel
+import com.jobhunter2.app.outbox.Outbox
 import com.jobhunter2.app.profile.ProfileState.Deletion
+import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.DataDeletion
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -68,11 +70,11 @@ sealed interface ProfileIntent {
 }
 
 class ProfileViewModel internal constructor(
-    private val api: JobHunterApi,
+    private val profiles: ProfileRepository,
     private val account: Account,
-    vacancies: Flow<Int>,
-    /** Null means that nothing is left, neither on the server nor here. */
-    private val deleteEverything: suspend () -> ApiFailure?,
+    applications: ApplicationRepository,
+    outbox: Outbox,
+    private val deletion: DataDeletion,
 ) : MviViewModel<ProfileState, ProfileIntent>(ProfileState()) {
     val state: StateFlow<ProfileState> = states
     private var loading: Job? = null
@@ -93,7 +95,10 @@ class ProfileViewModel internal constructor(
                 load()
             }
         }
-        viewModelScope.launch { vacancies.collect { setState { copy(vacancies = it) } } }
+        viewModelScope.launch {
+            combine(applications.all, outbox.unsent) { saved, unsent -> saved.size + unsent.size }
+                .collect { setState { copy(vacancies = it) } }
+        }
     }
 
     override fun onIntent(intent: ProfileIntent) {
@@ -122,7 +127,7 @@ class ProfileViewModel internal constructor(
     private fun delete() {
         setState { copy(deletion = Deletion.Running) }
         viewModelScope.launch {
-            val failure = deleteEverything()
+            val failure = deletion.deleteEverything()
             if (failure == null) {
                 // An answer that is on its way would show the old profile.
                 loading?.cancel()
@@ -138,7 +143,7 @@ class ProfileViewModel internal constructor(
         loading?.cancel()
         loading =
             viewModelScope.launch {
-                val result = api.profile()
+                val result = profiles.profile()
                 setState {
                     when (result) {
                         is ApiResult.Ok -> {

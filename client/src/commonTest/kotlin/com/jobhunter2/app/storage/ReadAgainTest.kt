@@ -1,8 +1,8 @@
 package com.jobhunter2.app.storage
 
 import com.jobhunter2.app.FakeOutgoingDao
-import com.jobhunter2.app.outbox.Outgoing
 import com.jobhunter2.app.outbox.OutgoingDao
+import com.jobhunter2.app.outbox.OutgoingRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -28,9 +28,9 @@ class ReadAgainTest {
         runTest(UnconfinedTestDispatcher()) {
             val rows = FakeOutgoingDao()
             val looks = MutableStateFlow(0)
-            val seen = mutableListOf<List<Outgoing>>()
+            val seen = mutableListOf<List<OutgoingRow>>()
             backgroundScope.launch { DeafDao(rows).readAgain(looks).watchUnsent().toList(seen) }
-            rows.insert(Outgoing("key", "text", createdAt = 0))
+            rows.insert(OutgoingRow("key", "text", createdAt = 0))
             assertEquals(listOf(0), seen.map { it.size })
             looks.value++
             assertEquals(listOf(0, 1), seen.map { it.size })

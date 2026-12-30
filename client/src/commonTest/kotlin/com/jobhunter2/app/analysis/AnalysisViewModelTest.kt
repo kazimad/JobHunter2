@@ -13,7 +13,7 @@ import com.jobhunter2.app.outbox.OUTGOING_TEXT_LENGTH
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.storage.ApplicationDao
-import com.jobhunter2.app.storage.ApplicationRepository
+import com.jobhunter2.app.storage.RoomApplicationRepository
 import com.jobhunter2.app.time
 import com.jobhunter2.app.viewModelTest
 import io.ktor.client.engine.mock.respond
@@ -548,9 +548,9 @@ class AnalysisViewModelTest {
 
     private fun TestScope.viewModel(
         server: FakeServer,
-        applications: ApplicationRepository = repository(server, UnconfinedTestDispatcher(testScheduler)),
+        applications: RoomApplicationRepository = repository(server, UnconfinedTestDispatcher(testScheduler)),
         isOnline: Boolean = true,
-    ) = AnalysisViewModel("v1", server.api(), applications, { isOnline }, testTimeSource, now)
+    ) = AnalysisViewModel("v1", applications, { isOnline }, testTimeSource, now)
 
     private fun TestScope.pass(time: Duration) {
         advanceTimeBy(time)

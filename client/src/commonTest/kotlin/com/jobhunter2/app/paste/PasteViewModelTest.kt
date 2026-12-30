@@ -5,8 +5,9 @@ import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.appScope
 import com.jobhunter2.app.json
 import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.outbox.OutgoingStatus
+import com.jobhunter2.app.outbox.RoomOutbox
 import com.jobhunter2.app.repository
 import com.jobhunter2.app.viewModelTest
 import kotlinx.coroutines.test.TestScope
@@ -37,7 +38,7 @@ class PasteViewModelTest {
     @Test
     fun `ac39 the refused text is in the field and the corrected one takes its place`() =
         viewModelTest { dispatcher ->
-            dao.insert(Outgoing("old", "short", 0, OutgoingStatus.TEXT_TOO_SHORT))
+            dao.insert(OutgoingRow("old", "short", 0, OutgoingStatus.TEXT_TOO_SHORT))
             val viewModel = PasteViewModel("old", null, outbox(dispatcher))
             assertEquals(PasteState(draft = "short", problem = PasteProblem.TOO_SHORT), viewModel.state.value)
             viewModel.onIntent(PasteIntent.Edit)
@@ -49,7 +50,7 @@ class PasteViewModelTest {
     @Test
     fun `the refused text can be deleted`() =
         viewModelTest { dispatcher ->
-            dao.insert(Outgoing("old", "short", 0, OutgoingStatus.TEXT_TOO_SHORT))
+            dao.insert(OutgoingRow("old", "short", 0, OutgoingStatus.TEXT_TOO_SHORT))
             val viewModel = PasteViewModel("old", null, outbox(dispatcher))
             viewModel.onIntent(PasteIntent.Delete)
             assertTrue(viewModel.state.value.isDeleted)
@@ -68,6 +69,6 @@ class PasteViewModelTest {
 
     private fun TestScope.outbox(context: CoroutineContext): Outbox {
         val server = FakeServer { json("""{"id":"v1"}""") }
-        return Outbox(dao, server.api(), repository(server, context), appScope(context), { true }, { })
+        return RoomOutbox(dao, server.api(), repository(server, context), appScope(context), { true }, { })
     }
 }

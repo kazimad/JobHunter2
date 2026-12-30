@@ -5,16 +5,12 @@ import com.jobhunter2.api.ApplicationStatus
 import com.jobhunter2.app.FakeApplicationDao
 import com.jobhunter2.app.FakeGoogleAccounts
 import com.jobhunter2.app.FakeOutgoingDao
+import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
-import com.jobhunter2.app.account.Account
 import com.jobhunter2.app.api.ApiFailure
-import com.jobhunter2.app.appScope
-import com.jobhunter2.app.clearTables
 import com.jobhunter2.app.json
 import com.jobhunter2.app.list
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.repository
 import com.jobhunter2.app.row
 import com.jobhunter2.app.time
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -150,36 +146,16 @@ class DataDeletionTest {
         assertEquals(1, google.forgotten)
     }
 
-    private class Phone(
-        val outbox: Outbox,
-        val applications: ApplicationRepository,
-        val deletion: DataDeletion,
-    )
-
     private var beforeAnswer: suspend (HttpRequestData) -> Unit = {}
 
     /** The list has the application `v1`. */
-    private fun test(test: suspend TestScope.(Phone) -> Unit) =
+    private fun test(test: suspend TestScope.(FakePhone) -> Unit) =
         runTest {
             val dispatcher = UnconfinedTestDispatcher(testScheduler).also { eager = it }
             val server = FakeServer(dispatcher) { answer(it) }
-            val applications = repository(server, dispatcher, saved, sessions)
-            val scope = appScope(dispatcher)
-            val outbox = Outbox(outgoing, server.api(sessions), applications, scope, { isOnline }, schedule = {})
-            val account =
-                Account(
-                    sessions,
-                    server.api(sessions),
-                    google,
-                    outbox,
-                    applications,
-                    scope,
-                    { clearTables(outgoing, saved) },
-                ) {}
-            val deletion =
-                DataDeletion(server.api(sessions), applications, outbox, scope, sessions, account::clearPhone)
-            applications.refresh()
-            test(Phone(outbox, applications, deletion))
+            val phone = FakePhone(this, server, dispatcher, outgoing, saved, sessions, google) { isOnline }
+            phone.applications.refresh()
+            test(phone)
         }
 
     private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {

@@ -3,27 +3,23 @@ package com.jobhunter2.app.profile
 import com.jobhunter2.app.ACCOUNT
 import com.jobhunter2.app.CRITERIA
 import com.jobhunter2.app.FakeApplicationDao
-import com.jobhunter2.app.FakeGoogleAccounts
 import com.jobhunter2.app.FakeOutgoingDao
+import com.jobhunter2.app.FakePhone
 import com.jobhunter2.app.FakeServer
 import com.jobhunter2.app.FakeSessionStore
 import com.jobhunter2.app.PROFILE
 import com.jobhunter2.app.SESSION
-import com.jobhunter2.app.account.Account
 import com.jobhunter2.app.account.Unsent
 import com.jobhunter2.app.api.ApiFailure
 import com.jobhunter2.app.appScope
-import com.jobhunter2.app.clearTables
 import com.jobhunter2.app.json
-import com.jobhunter2.app.outbox.Outbox
-import com.jobhunter2.app.outbox.Outgoing
+import com.jobhunter2.app.outbox.OutgoingRow
 import com.jobhunter2.app.profile.ProfileState.Deletion
 import com.jobhunter2.app.profile.ProfileState.Saved
-import com.jobhunter2.app.repository
+import com.jobhunter2.app.storage.DataDeletion
 import com.jobhunter2.app.viewModelTest
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +30,6 @@ import kotlin.test.assertNull
 class ProfileViewModelTest {
     private val outgoing = FakeOutgoingDao()
     private val saved = FakeApplicationDao()
-    private val vacancies = MutableStateFlow(0)
     private var answers = 0
     private var deletion: suspend () -> ApiFailure? = { error("Nobody asked to delete") }
 
@@ -78,7 +73,7 @@ class ProfileViewModelTest {
     @Test
     fun `ac43 nothing is deleted without an answer`() =
         test { _, viewModel ->
-            vacancies.value = 21
+            repeat(21) { outgoing.insert(OutgoingRow("k$it", "text", 0)) }
             viewModel.onIntent(ProfileIntent.DeleteEverything)
             assertNull(viewModel.state.value.deletion)
             viewModel.onIntent(ProfileIntent.AskToDelete)
@@ -102,7 +97,6 @@ class ProfileViewModelTest {
             val gate = CompletableDeferred<Unit>()
             deletion = {
                 gate.await()
-                sessions.clear()
                 null
             }
             viewModel.onIntent(ProfileIntent.DeleteEverything)
@@ -151,11 +145,11 @@ class ProfileViewModelTest {
     fun `spec 005 ac17 a sign-out waits for a yes when something is not sent`() {
         val sessions = FakeSessionStore()
         test(sessions) { _, viewModel ->
-            repeat(2) { outgoing.insert(Outgoing("k$it", "text", 0)) }
+            repeat(2) { outgoing.insert(OutgoingRow("k$it", "text", 0)) }
             viewModel.onIntent(ProfileIntent.SignOut)
             assertEquals(Unsent(vacancies = 2, changes = 0), viewModel.state.value.unsent)
             viewModel.onIntent(ProfileIntent.KeepUnsent)
-            assertEquals(ProfileState(isSignedIn = true), viewModel.state.value)
+            assertEquals(ProfileState(isSignedIn = true, vacancies = 2), viewModel.state.value)
             assertEquals(SESSION to 2, sessions.session.value to outgoing.rows.value.size)
 
             viewModel.onIntent(ProfileIntent.SignOut)
@@ -178,25 +172,16 @@ class ProfileViewModelTest {
         body: suspend (FakeServer, ProfileViewModel) -> Unit,
     ) = viewModelTest { dispatcher ->
         val server = FakeServer(dispatcher) { json(PROFILE) }
-        val api = server.api(sessions)
-        val applications = repository(server, dispatcher, saved, sessions)
-        val scope = appScope(dispatcher)
-        val outbox = Outbox(outgoing, api, applications, scope, { true }, schedule = {})
-        val account =
-            Account(
-                sessions,
-                api,
-                FakeGoogleAccounts(),
-                outbox,
-                applications,
-                scope,
-                { clearTables(outgoing, saved) },
-            ) {}
-        val viewModel =
-            ProfileViewModel(api, account, vacancies) {
-                answers++
-                deletion()
+        val phone = FakePhone(this, server, dispatcher, outgoing, saved, sessions)
+        val profiles =
+            object : ProfileRepository by phone.profiles {
+                override suspend fun deleteEverything(): ApiFailure? {
+                    answers++
+                    return deletion()
+                }
             }
-        body(server, viewModel)
+        val deletion =
+            DataDeletion(profiles, phone.applications, phone.outbox, appScope(dispatcher), sessions, phone.account)
+        body(server, ProfileViewModel(profiles, phone.account, phone.applications, phone.outbox, deletion))
     }
 }

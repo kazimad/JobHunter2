@@ -7,34 +7,24 @@ import androidx.room3.PrimaryKey
 import com.jobhunter2.api.Application
 import com.jobhunter2.api.ApplicationPatch
 import com.jobhunter2.api.ApplicationSummary
-import com.jobhunter2.api.CvMatch
 import com.jobhunter2.api.Vacancy
-import com.jobhunter2.api.VacancyStatus
 import com.jobhunter2.api.applyTo
-import com.jobhunter2.app.applications.reminderTime
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
-import kotlin.time.Instant
 
-/** A row of the list: what the server sent, with the changes that it does not have yet. */
+/** [SavedApplication] in the database. */
 @Entity(tableName = "applications")
-data class SavedApplication(
+data class SavedApplicationRow(
     @PrimaryKey val id: String,
     val summary: ApplicationSummary,
-    /** The verdict is about old criteria (spec 004, FR-10). It is in the database, because it must survive a restart. */
     @ColumnInfo(name = "is_outdated") val isOutdated: Boolean = false,
-    /** The step on this day needs no reminder: it has come, or it was too late for it when the date appeared (FR-22). */
     @ColumnInfo(name = "reminded_on") val remindedOn: LocalDate? = null,
 ) {
-    /** When the reminder has to come. Null when there is nothing to wait for. */
-    val reminderAt: Instant? get() = summary.application.waitingStep(remindedOn)?.reminderTime()
+    fun toApplication() = SavedApplication(id, summary, isOutdated, remindedOn)
 }
 
-/** The day of the next step, if its reminder has not come yet. */
-private fun Application.waitingStep(remindedOn: LocalDate?) = nextStepOn.takeIf { it != remindedOn }
-
 /**
- * A finished analysis that the user has opened. [Vacancy.application] is always null here, it is in [SavedApplication].
+ * A finished analysis that the user has opened. [Vacancy.application] is always null here, it is in [SavedApplicationRow].
  * The comparison is [withoutCvQuotes].
  */
 @Entity(tableName = "analyses")
@@ -60,22 +50,14 @@ data class ListRefresh(
     @PrimaryKey val id: Int = 0,
 )
 
-/** Everything about one application. [analysis] is null until the user has opened it with a network. */
-data class OpenApplication(
+/** [OpenApplication] as a query finds it. */
+data class OpenApplicationRow(
     val summary: ApplicationSummary,
     @ColumnInfo(name = "vacancy") val analysis: Vacancy?,
     @ColumnInfo(name = "is_outdated") val isOutdated: Boolean?,
     @ColumnInfo(name = "reminded_on") val remindedOn: LocalDate? = null,
 ) {
-    /** The app has not reminded of the next step yet. */
-    val isReminderAhead: Boolean get() = summary.application.waitingStep(remindedOn) != null
-
-    /** An analysis that still runs is only in the list, so it cannot stay here after the list knows its end. */
-    val vacancy: Vacancy?
-        get() =
-            analysis ?: summary.vacancy
-                .takeIf { it.status == VacancyStatus.PROCESSING }
-                ?.let { Vacancy(summary.id, it.status, sourceUrl = it.sourceUrl) }
+    fun toApplication() = OpenApplication(summary, analysis, isOutdated, remindedOn)
 }
 
 /** The database keeps the same JSON as the server sends, so a new field needs no migration. */
@@ -130,8 +112,3 @@ private fun Application.with(patch: ApplicationPatch): Application {
         note = patch.note.applyTo(note),
     )
 }
-
-/** The CV is not on the phone, so pieces of it are not there either (spec 006, FR-35). */
-fun Vacancy.withoutCvQuotes(): Vacancy = copy(cvMatch = cvMatch?.withoutCvQuotes())
-
-fun CvMatch.withoutCvQuotes(): CvMatch = copy(requirements = requirements?.map { it.copy(cvQuote = null) })

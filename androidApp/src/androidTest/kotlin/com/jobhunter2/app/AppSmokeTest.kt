@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.jobhunter2.app.storage.RoomApplicationRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -138,7 +139,8 @@ class AppSmokeTest {
         val open = { id: String? -> rule.activity.startActivity(MainActivity.openSteps(rule.activity, id)) }
         rule.onNodeWithText(text(R.string.profile_title)).performClick()
         // Without a session the server cannot say that there is no such vacancy.
-        runBlocking { app.client.applications.accepted(ID) }
+        val applications = app.client.applications as RoomApplicationRepository
+        runBlocking { applications.accepted(ID) }
         open(ID)
         waitFor(R.string.analysis_title)
         rule.onNodeWithContentDescription(text(R.string.back)).performClick()
@@ -149,7 +151,7 @@ class AppSmokeTest {
         open("../profile")
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.applications_add)).assertIsDisplayed()
-        runBlocking { app.client.applications.gone(ID) }
+        runBlocking { applications.gone(ID) }
     }
 
     private fun waitFor(
