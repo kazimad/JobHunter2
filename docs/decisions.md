@@ -346,7 +346,8 @@
   keeps it (ADR-021).
 
 ## ADR-019: One Lightsail server with Docker Compose, a certificate for its IP address
-- **Status:** accepted 2026-12-25 (T21), the hosting is chosen by the owner. The server works since 2026-12-25.
+- **Status:** accepted 2026-12-25 (T21), the hosting is chosen by the owner. The server worked until 2026-12-30, then it was
+  deleted (ADR-042).
 - **Context:** the server must run all the time, because analyses continue after the answer (ADR-011), and only one copy of it may work
   with the database. Under load it takes about 320 MB, PostgreSQL about 90 MB. There is one user and no domain.
 - **Decision:**
@@ -876,3 +877,20 @@
 - **Rejected:** Crashlytics in the simulator (iOS keeps the report of a crash on the same Mac anyway, in `~/Library/Logs/DiagnosticReports`).
 - **Consequences:** the app gets a real iPhone, or other people get it: T59 and section 8 of the plan come first. Then the policy changes in the
   same commit (spec 004, FR-27).
+
+## ADR-042: The server is deleted, the code and the data stay
+- **Status:** accepted by the owner, 2026-12-30
+- **Context:** the owner wants no paid services for this project. The server of ADR-019 ran on the free AWS plan, which ends in June 2027, and every
+  analysis cost money in the Claude API.
+- **Decision:**
+  - The Lightsail server and its static IP are deleted.
+  - The key of the Claude API that belonged to the server is disabled.
+  - The Google Cloud project with the sign-in and Firebase stays. Billing is off there, so it costs nothing.
+  - The code and the scripts in `deploy/` stay as they are.
+- **Why deleted and not only stopped:** Lightsail counts the price of a stopped server too, and of a static IP without a server.
+- **Consequences:**
+  - The installed apps have the old address (ADR-018), so they cannot analyse a vacancy or sign in.
+  - The last copy of the database is on the computer of the owner, in `~/JobHunter2-backups`. Its name starts with `final-`, so `pull-backup.sh`
+    does not delete it after 14 days. The owner deletes it by hand.
+  - To come back: a new server with the steps of `deploy/README.md`, a new key of the Claude API, the last copy put back, and a build of the app with
+    the new address. The value of the old key was only on the server.
